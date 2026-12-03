@@ -1,172 +1,43 @@
-# Phone playtest layout (opt-in)
+# Phone playtest shell
 
 | Field | Value |
-|-------|-------|
-| **Status** | `building` |
-| **Blocked on** | none (self-contained UI preference) |
-| **Issue** | none yet |
-| **Chat / PR** | Cloud agent — phone playtest sketch (2026-09-23) |
-| **Updated** | 2026-09-23 |
+| --- | --- |
+| Status | Approved direction, first playable implementation |
+| Updated | 2026-11-27 |
+| Roadmap | [Mobile UI/UX audit](../audits/mobile-ui-ux-audit.md) · [Phase 1 interaction fixes](https://github.com/WanderingImmortal/tales-immortal-path/pull/264) · [Phase 2 navigation](https://github.com/WanderingImmortal/tales-immortal-path/pull/265) |
 
-The [mobile UI and UX audit](../audits/mobile-ui-ux-audit.md) records the shipped phone layout and its test evidence. Its follow-up proposals are pending developer review.
+## Approved shell direction
 
-## Intent
+The developer approved a world-focused phone shell for Phase 3. This replaces the September prototype's action-group dock and sheets in opt-in phone mode. The rollout remains opt-in through **Settings → Phone playtest layout** or `?phone=1`. The preference is saved per browser and the regular layout remains the default.
 
-Play the same game on a phone **without replacing the PC layout you like**. An explicit **Phone playtest layout** toggle switches to a second, playtest-oriented shell: scene and actions first, stats tucked away, log easy to reach. Default remains today’s desktop-first UI (including existing narrow-screen `@media` rules when the toggle is off).
+| Destination | Role |
+| --- | --- |
+| World | Default workspace. Current location, surroundings, map, travel entry points, local actions, sect and faction interfaces. |
+| Cultivation | Existing cultivation actions, Three Refinements and the chambers, techniques and cultivation lessons. |
+| Character | Personal attributes, standing, known people, quests and life history through the existing diary. |
+| Inventory | Existing equipment, travel kit, possessions, resources and associated item actions. |
+| More | Settings, playtest tools and secondary utilities. |
 
-Audience: solo playtest (you), maybe a mate — not store-ready mobile product.
+- A compact identity header, calendar, current activity, event log and labelled navigation stay visible across workspace changes. The workspace owns its own scroll and retains it while the player uses another workspace.
+- The calendar reports the current world date and whether time is paused, running or held. Its controls use the existing clock. Committed activities retain their existing progress, cancellation and settlement rules.
+- The event log opens compact. Players can expand it for more history or minimise it to an unread count. Those choices last across workspace switches. A player reading older events keeps their place when the log grows.
+- The [Phase 2 navigation principles](escape-key-overlay-navigation.md#approved-navigation-principles) apply to temporary surfaces above a workspace. Back follows overlay steps and restores the opener. A protected decision blocks workspace selection for as long as it requires attention.
+- The dark, muted-gold palette and existing typography carry forward. This phase aims for playable 320 × 568 and 390 × 844 portrait layouts and usable 844 × 390 landscape.
 
-## Design principles
+## Implemented behavior
 
-1. **Opt-in only** — PC players never see it unless they turn it on.
-2. **Class-scoped CSS** — new rules live under `.layout-phone-playtest` (on `#app` or `body`), appended at end of `style.css`; avoid editing existing desktop breakpoints except where we must override with higher specificity.
-3. **Same DOM** — reorder with flex `order`, `position: sticky/fixed`, and collapsible sections; no duplicate buttons or parallel screens.
-4. **Persist per browser** — `localStorage` via existing `settings.js` / `wi_ui_settings_v1` (same pattern as `hoverTooltips`).
-5. **Ship in slices** — v1 makes the **main loop** tolerable; chambers/combat get pass/fail fixes in follow-ups.
+[`phone-playtest.js`](../../phone-playtest.js) moves the existing game controls into five named workspace regions. The DOM nodes carry their original listeners. Turning off the preference returns them to their original positions. Inventory uses the same content renderer and item actions as the regular inventory dialog. In phone mode the primary navigation can enter it directly and temporary interfaces keep their usual rules.
 
-## Toggle UX
+The workspace selection, per-workspace scroll and log presentation are session UI state. The log shares the same game history and shows the newest entry first when the player is at the top. When the player scrolls away from the top, the mobile renderer keeps the first visible entry in place across new events. Minimising keeps the reading position, and reopening clears the unread count and restores the previous size. Reading position can move if the oldest visible entry ages out of the existing 100-entry history.
 
-| Where | Control |
-|-------|---------|
-| **Settings panel** (sidebar) | Checkbox: **Phone playtest layout** + one-line hint (“Scene-first mobile shell; PC layout unchanged when off.”) |
-| Optional later | Floating **📝** for playtest notes when mode is on (notes panel stays in DOM; FAB opens sheet) |
+The shell uses a bounded layout with independent workspace and log regions. In short landscape the log is beside the workspace. Phone Back and Escape use the shared overlay stack. Workspace changes leave the world clock free to run under its existing rules. Existing dialogs, chambers and combat screens retain their own presentation.
 
-**On change:** set `document.documentElement` or `#app` class `layout-phone-playtest`, call nothing heavy (no full re-render required unless log dock needs a class).
+## Provisional playtest decisions
 
-**PC + toggle on:** Optional but useful — layout can apply at any width so you can resize the window and preview phone shell without a device.
+- The navigation uses temporary monochrome line icons and short English labels. A setting-specific iconography pass will establish final symbols, treatment and any subsequent emoji changes.
+- The calendar presents numbered years, months and weeks derived from the current world clock. Era names and date conventions remain open. Personal age remains separate in the identity header.
+- The first pass groups sect and faction actions under World, diary and known people under Character, and pill, Alchemy and Forge shortcuts under Inventory. Playtest whether those placements and the Cultivate launcher are easy to find before making the layout the default.
+- Compact log height, the expanded share of portrait space and landscape column widths are first-pass choices. Review the balance with long event entries, dense late-game saves and phone text enlargement before rollout.
+- Device Safari and Android Chrome, screen readers and browser chrome interactions still need hands-on verification. Browser or OS Back and the default phone rollout remain separate decisions.
 
-**Auto-enable:** Defer. Manual toggle avoids surprises; optional `?phone=1` query param for one-tap bookmark on phone is a nice v1.1.
-
-## v1 layout (in-game ` #game-screen`)
-
-Today on narrow viewports: `.main-layout` → **one column**, **sidebar entire block first** (stats + all action groups + playtest panel), then scene — long scroll before “being in the world.”
-
-**Phone playtest mode** target order and chrome:
-
-```text
-┌─────────────────────────────┐
-│ Header (compact)            │
-│ [Realm · age · lifespan]    │  ← slim “hero strip” (subset of hero-panel)
-├─────────────────────────────┤
-│                             │
-│   SCENE (zone, cards, text) │  ← primary flex area
-│                             │
-├─────────────────────────────┤
-│ Chronicle log (peek/expand) │  ← docked; not buried under stats
-├─────────────────────────────┤
-│ Sticky action dock          │  ← 2×N grid, same buttons as today
-│ [Cultivate][Explore][…]     │
-└─────────────────────────────┘
-     [Stats ▲]  [📝 Note]      ← opens drawer / playtest sheet
-```
-
-### Sidebar → drawer
-
-- **Collapsed (default in phone mode):** single row or two rows: realm title, lifespan banner, **4–6 vital chips** (Qi, HP, stones, zone chip optional).
-- **“Stats & more” drawer:** overlay or bottom sheet containing the rest of `hero-panel` (advanced stats, gear strip, settings, playtest panel, secondary action groups if not all fit in dock).
-- **Action dock:** prioritize **Cultivation / Explore / Travel / Inventory** (or whatever `actions-panel-core` already surfaces); overflow “More actions” opens drawer section — reuse existing buttons by moving container in CSS only if possible; if not, duplicate IDs are forbidden → use **flex order** on existing `.sidebar` children:
-  - Split is hard because actions live inside sidebar today.
-
-**DOM-friendly approach (preferred):**
-
-- Keep one `.sidebar`, but in phone mode:
-  - `.hero-panel` → compress + `max-height` + internal collapse (reuse `btnStatsToggle` pattern).
-  - `.actions-panel` → `position: fixed; bottom: 0; left: 0; right: 0; z-index: …` with safe-area padding.
-  - `.scene-panel` → `order: -1` or reorder grid so scene is first in tab order visually.
-- `.main-layout` in phone mode: `display: flex; flex-direction: column;` with explicit `order` on `.scene-panel` (1), `.sidebar` hero strip only visible… 
-
-**Pragmatic v1 cut:** Use CSS grid on `.main-layout` under phone class:
-
-| Area | Source | Phone mode behavior |
-|------|--------|---------------------|
-| Scene | `main.scene-panel` | `order: 1`, `flex: 1 1 auto`, min-height ~45dvh |
-| Stats | `.hero-panel` | `order: 2` → collapse to **summary** via new modifier class toggled by existing “More stats” or auto-collapsed in phone mode |
-| Actions | `.actions-panel` | `order: 3`, fixed bottom dock |
-| Playtest | `.playtest-panel` | Inside drawer or second tab in drawer |
-
-If fixed bottom actions clip content, add `padding-bottom` on `.game-screen` equal to dock height.
-
-### Log panel
-
-- Today: absolute bottom-right; on narrow `@media` goes full width but still **below** sidebar in scroll order.
-- Phone mode: `position: fixed` above action dock; default height ~120px; expand upward (existing `.expanded` toggle).
-
-### Creation screen
-
-- Same class on `#app`: hide side art (already at 900px), single column — **add** sticky **Begin** footer and tighter section spacing under phone class only.
-
-## What stays unchanged
-
-- Wide viewport with toggle **off** → identical to current game.
-- Toggle **off** on phone → current condensed column (no regression).
-- All overlay popups/chambers/combat: **unchanged in v1** except shared bottom-sheet rules where they already exist; file issues as you hit blockers on device.
-
-## Settings / code hooks
-
-| Piece | Likely touch |
-|-------|----------------|
-| `settings.js` | `phonePlaytestLayout: false` default; apply class on init + change |
-| `index.html` | One checkbox in `#settingsPanel` |
-| `style.css` | New section `/* Phone playtest layout (opt-in) */` ~200–400 lines for v1 |
-| `main.js` / `initUiSettings` | Wire toggle (already centralized in settings.js) |
-
-No change to save format, `G`, or action handlers.
-
-## Phases
-
-### v1 — Main loop (first Issue)
-
-- [ ] Setting + `layout-phone-playtest` class
-- [ ] Scene-first column order + bottom action dock + log above dock
-- [ ] Hero summary collapsed by default in phone mode
-- [ ] `padding-bottom` / `safe-area-inset` for notched phones
-- [ ] Manual test: creation → explore → one combat → open inventory popup
-
-### v1.1 — Playtest friction
-
-- [ ] Floating playtest note button (opens existing panel in sheet)
-- [ ] Optional `?phone=1` enables layout once, then respects saved setting
-
-### v2 — Hot paths
-
-- [ ] Creation screen sticky CTA
-- [ ] Combat overlay: taller log, bigger tap targets under phone class only
-- [ ] One cultivation chamber smoke-tested (Qi hub entry)
-
-### Non-goals
-
-- Play Store / APK / Netlify vs GitHub Pages
-- Replacing default `@media` stack when toggle is off
-- Full chamber redesign or cloud saves
-
-## Owner sketch (2026-09-23, informal)
-
-Hub-and-spoke phone shell (not gospel):
-
-```text
-┌──────────────────────────────────────┐
-│ Name · realm · age          [clock]  │  top-left identity · top-right world-clock speeds
-│              (visual)                 │  upper-middle — character / scene focal (eye candy)
-│         [ 🧘 Cultivate ]             │  opens existing Three Refinements hub → Qi / Body / Soul
-│                                      │
-│            (scene / zone)            │  main story space
-│                                      │
-│  [Cultivation][World][Arts][Sect]…   │  sidebar *groups* as buttons → sheet with that group’s actions
-└──────────────────────────────────────┘
-```
-
-- Important things **grouped**; groups are **buttons**; tap group → pick action inside (matches current `action-group-label` buckets).
-- PC sidebar stays untouched when toggle off.
-
-## Open questions
-
-- **Action dock scope:** Show all unlocked actions in dock, or top 6 + “More” scrolling the old panel?
-- **Drawer vs full-screen stats:** Bottom sheet (matches existing popup pattern at 768px) vs slide-over from right?
-- **Enable on PC preview:** Default toggle applies at all widths, or only `@media (max-width: 900px)` unless `?preview=1`?
-
-**Recommendation:** Toggle applies at **all widths** when on (simplest); you preview by narrowing the window. Phone-only gating can come later if desktop accidentally gets toggled.
-
-## Safety
-
-- Recursion audits unchanged unless new init hooks call `ensure*` chains (avoid).
-- Prefer class toggles over `innerHTML` layout rewrites.
+See [Phase 3 screenshot evidence](../audits/mobile-ui-ux-audit/phase-3/README.md) for the five destinations and log states.

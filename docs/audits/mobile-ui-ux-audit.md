@@ -132,9 +132,13 @@ The phone layout still uses its opt-in setting. Wider redesign choices, includin
 
 The developer-approved principles, shared lifecycle and first set of migrated surfaces are recorded in the [overlay navigation design note](../ideas/escape-key-overlay-navigation.md). The coverage includes chamber return, map navigation history, focus and scroll restoration, and dismissing Combat Arts while the fight remains active.
 
+## Phase 3 phone shell
+
+The five primary workspaces replace the opt-in phone action sheets. World opens by default with the current location and nearby actions. Cultivation, Character, Inventory and More have dedicated content regions. The calendar, current activity, event log and labelled navigation stay in place. In short landscape the log takes a separate column and the workspace keeps its own scroll area. See the [approved shell direction and remaining decisions](../ideas/phone-playtest-layout.md) and the [Phase 3 screenshots and verification](mobile-ui-ux-audit/phase-3/README.md).
+
 ## Mobile regression testing
 
-Extend the current Playwright suite, which uses a single 1440 × 1000 Chromium viewport and covers boot, Gather Qi, reload and ownership. Use fresh storage per test. Keep a starter save driven by public UI and controlled seeded fixtures for dense inventory, advanced chambers, founded sect, active activity, combat and forced choice cases. Use deterministic data or seeded randomness where available. Keep optional fonts deterministic in CI and exercise the shipped webfont and its fallback in manual review. [Playwright config](https://github.com/WanderingImmortal/tales-immortal-path/blob/307bf21c8c7edf96582b866865e840b0d88b8da1/playwright.config.js#L5) · [Existing browser tests](https://github.com/WanderingImmortal/tales-immortal-path/blob/307bf21c8c7edf96582b866865e840b0d88b8da1/tests/browser/game.spec.js#L49)
+The original Playwright suite used a single 1440 × 1000 Chromium viewport for boot, Gather Qi, reload and ownership. Phases 1–3 added touch-emulated Chromium coverage. The table below records further regression targets. Use fresh storage per test. Keep a starter save driven by public UI and controlled seeded fixtures for dense inventory, advanced chambers, founded sect, active activity, combat and forced choice cases. Use deterministic data or seeded randomness where available. Keep optional fonts deterministic in CI and exercise the shipped webfont and its fallback in manual review. [Playwright config](https://github.com/WanderingImmortal/tales-immortal-path/blob/307bf21c8c7edf96582b866865e840b0d88b8da1/playwright.config.js#L5) · [Existing browser tests](https://github.com/WanderingImmortal/tales-immortal-path/blob/307bf21c8c7edf96582b866865e840b0d88b8da1/tests/browser/game.spec.js#L49)
 
 | Coverage | Checks |
 | --- | --- |
@@ -145,7 +149,7 @@ Extend the current Playwright suite, which uses a single 1440 × 1000 Chromium v
 | Visual regression | Capture focused screenshots of the scene, hub, map header, combat, calendar active states, creation footer and a full chamber. Pin fonts, data and viewport. Wait for the expected UI state, mask volatile values when necessary, and attach screenshots and traces on failure. |
 | Physical devices | iPhone Safari and Android Chrome in portrait and landscape. Check address bar collapse, notches, home indicator, browser or gesture Back, OS text size, zoom, software keyboard in creation and sect naming, VoiceOver or TalkBack, and reduced motion. Use Playwright WebKit where available for early engine coverage. |
 
-## Developer decisions before implementation
+## Decisions recorded during the original audit
 
 1. **Default mobile layout and supported sizes.** Decide when narrow screens should adopt the phone shell, whether the current opt-in preference stays during rollout, and whether 320 px portrait and short landscape are first-class layouts. Recommended rollout is opt-in until the core journeys and desktop comparisons pass, followed by a separate default change.
 2. **Navigation and shortcut policy.** Choose the labeled dock destinations and the priority between Map, Inventory, Explore and the calendar. Decide whether Cultivate always opens Three Refinements or also offers a last-used chamber shortcut. Decide where the Return action lands after a chamber or a destination sheet.

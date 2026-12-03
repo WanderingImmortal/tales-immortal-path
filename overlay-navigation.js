@@ -163,8 +163,9 @@ function discardOverlaySteps(id) {
     if (steps) steps.length = 0;
 }
 
-function overlayHasChild(id) {
-    return overlayStack.some(entry => entry.parent?.element.id === id);
+function hasActiveOverlaySurface() {
+    syncLegacyOverlays();
+    return !!topOverlaySurface();
 }
 
 function canDismissOverlay(entry) {

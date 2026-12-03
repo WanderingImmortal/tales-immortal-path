@@ -789,6 +789,7 @@ function enterCreatedGame() {
     document.getElementById('load-error').hidden = true;
     document.getElementById('creation-screen').style.display = 'none';
     document.getElementById('game-screen').style.display = 'flex';
+    if (isPhoneWorkspaceMounted()) selectPhoneWorkspace('world');
     if (typeof resetWorldClockForGameStart === 'function') resetWorldClockForGameStart();
     fullRender();
     if (typeof initActionUnlockSnapshot === 'function') initActionUnlockSnapshot();
@@ -1160,11 +1161,16 @@ function toggleAdvancedStats() {
 }
 
 function toggleLogExpand() {
+    if (isPhoneWorkspaceMounted()) {
+        togglePhoneLogExpand();
+        return;
+    }
     const panel = document.getElementById('logPanel');
     const btn = document.getElementById('btnLogExpand');
     const expanded = panel.classList.toggle('expanded');
     btn.textContent = expanded ? '⬇ Collapse' : '⬆ Expand';
     btn.title = expanded ? 'Collapse log' : 'Expand log';
+    btn.setAttribute('aria-expanded', String(expanded));
     if (!expanded) {
         const log = document.getElementById('log');
         log.scrollTop = 0;

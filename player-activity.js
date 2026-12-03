@@ -253,7 +253,7 @@ function playerActivityProgressText(activity) {
     return `${done} session${done === 1 ? '' : 's'} · next in ${fmt(next)}`;
 }
 
-function renderPlayerActivityPanel() {
+function renderPlayerActivityPanel(held = false) {
     if (typeof document === 'undefined') return;
     const panel = document.getElementById('playerActivityPanel');
     if (!panel) return;
@@ -267,7 +267,7 @@ function renderPlayerActivityPanel() {
     if (label) label.textContent = activity.label || 'Activity';
     if (meta) {
         const target = activity.target ? `${activity.target} · ` : '';
-        const state = paused ? 'Paused' : 'Running';
+        const state = paused ? 'Paused' : held ? 'Held' : 'Running';
         meta.textContent = `${target}${state} · ${playerActivityProgressText(activity)}`;
     }
 }

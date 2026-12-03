@@ -769,6 +769,7 @@ function addLog(msg) {
     const entry = typeof msg === 'object' ? msg : { html: msg, cls: '' };
     G.log.unshift(entry);
     if (G.log.length > 100) G.log.pop();
+    if (typeof notePhoneLogEntry === 'function') notePhoneLogEntry();
     renderLog();
     const lastEl = document.getElementById('sceneLastEvent');
     if (lastEl) {
@@ -871,14 +872,20 @@ function renderCombatLog() {
     el.scrollTop = 0;
 }
 
+function renderEventLogEntry(entry) {
+    if (typeof entry === 'string') return `<div class="entry">${entry}</div>`;
+    const cls = entry.cls ? ` ${entry.cls}` : '';
+    return `<div class="entry${cls}">${entry.html}</div>`;
+}
+
 function renderLog() {
     const el = document.getElementById('log');
-    el.innerHTML = G.log.map(entry => {
-        if (typeof entry === 'string') return `<div class="entry">${entry}</div>`;
-        const cls = entry.cls ? ` ${entry.cls}` : '';
-        return `<div class="entry${cls}">${entry.html}</div>`;
-    }).join('');
-    el.scrollTop = 0;
+    if (typeof isPhoneWorkspaceMounted === 'function' && isPhoneWorkspaceMounted()) {
+        renderPhoneEventLog(el, G.log, renderEventLogEntry);
+    } else {
+        el.innerHTML = G.log.map(renderEventLogEntry).join('');
+        el.scrollTop = 0;
+    }
     if (typeof bindRoadEncounterEvents === 'function') bindRoadEncounterEvents();
     if (typeof bindBetrayalAmbushEvents === 'function') bindBetrayalAmbushEvents();
 }

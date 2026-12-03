@@ -17,7 +17,7 @@ The developer approved these principles for Phase 2 on 2026-11-27.
 - Close runs the surface's intended cleanup exactly once. Navigation does not add world advancement, persistence or a second gameplay callback.
 - Desktop Escape, phone Back and explicit Return follow the same parent relationships. Presentation can differ by viewport.
 
-World, Cultivation and Character are intended to become distinct primary workspaces in a later mobile redesign. Surface navigation is session UI state and can be used by a workspace as well as a dialog. Browser and operating system history integration is a separate design decision.
+The [Phase 3 phone shell](phone-playtest-layout.md#approved-shell-direction) establishes World, Cultivation and Character as distinct primary workspaces alongside Inventory and More. Workspace switches stay separate from the overlay stack. Browser and operating system history integration is a separate design decision.
 
 ## Phase 2 implementation
 
@@ -32,12 +32,12 @@ Managed dialogs have accessible names, initial focus and keyboard containment. P
 ### Migrated interfaces
 
 - Three Refinements, Dantian Chamber, Body Chamber and Soul Palace.
-- World, Region, Local and Sect map layers, including the phone World action sheet as a parent.
-- Phone action sheets, Cultivation Stats, Diary, Techniques and action help. Techniques can close independently during combat.
+- World, Region, Local and Sect map layers, including the Phase 2 phone World action sheet as a parent. In Phase 3 the launcher is in the World workspace.
+- Cultivation Stats, Diary, Techniques and action help. Techniques can close independently during combat. Phase 2 also migrated the phone action sheets, which Phase 3 replaces with primary workspaces.
 
 ### Remaining coverage and decisions
 
 - Inventory and its forge handoff, map shortcuts to Market, Factions and NPCs, quest and encounter chains, workshop panels, section-level tabs, and combat or ritual layouts still have legacy entry points. Migrate their cleanup and focus when those flows are reviewed.
 - Previous proposals to reset sub-tabs to a default on the first Escape are superseded by navigation history for the map. Decide what constitutes a navigation step in other multi-view interfaces as they are migrated.
-- Workspace boundaries, browser or operating system Back behavior, and any ability to minimize a committed activity require developer review. Phone mode remains opt-in.
+- Browser or operating system Back behavior and any ability to minimise a committed activity require developer review. Phone mode remains opt-in.
 - The browser suites exercise Chromium touch emulation and desktop keyboard interaction. Screen readers, operating system gestures and physical devices remain separate verification work.

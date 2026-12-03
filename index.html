@@ -7,7 +7,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="style.css?v=110" />
+    <link rel="stylesheet" href="style.css?v=111" />
 </head>
 <body>
 <section id="save-ownership" aria-labelledby="save-ownership-title">
@@ -141,47 +141,69 @@
     </div>
 
     <div id="game-screen" class="game-screen" style="display:none;">
-        <div class="phone-playtest-chrome" id="phonePlaytestChrome" hidden>
-            <header class="phone-top-bar">
-                <button type="button" class="phone-identity" id="phoneOpenCharacter" aria-label="Character stats">
-                    <span class="phone-identity-name" id="phoneHeroName">—</span>
-                    <span class="phone-identity-meta">
-                        <span id="phoneHeroRealm">—</span>
-                        <span class="phone-identity-sep">·</span>
-                        <span id="phoneHeroAge">—</span>
-                    </span>
-                </button>
-                <div class="phone-clock-host" id="phoneClockHost"></div>
-            </header>
-            <div class="phone-focal" id="phoneFocalHost" aria-hidden="true"></div>
-            <button type="button" class="phone-cultivate-cta" id="phoneCultivateCta">🧘 Cultivate</button>
-        </div>
-        <div id="phoneBottomChrome" class="phone-bottom-chrome" hidden>
-            <nav class="phone-group-dock" aria-label="Action groups">
-                <button type="button" class="phone-dock-btn" data-phone-sheet="cultivation" aria-label="Cultivation actions">⚡</button>
-                <button type="button" class="phone-dock-btn" data-phone-sheet="world" aria-label="World">🌍</button>
-                <button type="button" class="phone-dock-btn" data-phone-sheet="arts" aria-label="Arts and gear">🎒</button>
-                <button type="button" class="phone-dock-btn" data-phone-sheet="sect" aria-label="Sect and people">🏯</button>
-                <button type="button" class="phone-dock-btn" data-phone-sheet="more" aria-label="More">⋯</button>
-            </nav>
-        </div>
-        <button type="button" id="phoneOverlayBack" class="phone-overlay-back" hidden aria-label="Back">← Back</button>
-        <div class="phone-group-sheet" id="phoneGroupSheet" hidden>
-            <div class="phone-group-sheet-backdrop" id="phoneGroupSheetBackdrop"></div>
-            <div class="phone-group-sheet-panel overlay-panel" role="dialog" aria-modal="true" aria-labelledby="phoneGroupSheetTitle">
-                <header class="phone-group-sheet-header">
-                    <h3 id="phoneGroupSheetTitle" data-overlay-focus tabindex="-1">Actions</h3>
-                    <button type="button" class="phone-group-sheet-close" id="phoneGroupSheetClose" aria-label="Close">✕</button>
-                </header>
-                <div class="phone-group-sheet-body overlay-scroll" id="phoneGroupSheetBody"></div>
+        <header class="phone-playtest-chrome" id="phonePlaytestChrome" hidden>
+            <div class="phone-identity">
+                <strong id="phoneHeroName">—</strong>
+                <span id="phoneHeroRealm">—</span>
+                <span id="phoneHeroAge">—</span>
             </div>
+            <div id="phoneClockHost"></div>
+        </header>
+        <div class="phone-workspaces" id="phoneWorkspaces" hidden>
+            <section class="phone-workspace" id="phone-world" aria-label="World"></section>
+            <section class="phone-workspace" id="phone-cultivation" aria-labelledby="phoneCultivationTitle" hidden>
+                <h2 id="phoneCultivationTitle">Cultivation</h2>
+                <div class="phone-workspace-actions" id="phoneCultivationArts"></div>
+            </section>
+            <section class="phone-workspace" id="phone-character" aria-labelledby="phoneCharacterTitle" hidden>
+                <h2 id="phoneCharacterTitle">Character</h2>
+            </section>
+            <section class="phone-workspace" id="phone-inventory" aria-labelledby="phoneInventoryTitle" hidden>
+                <h2 id="phoneInventoryTitle">Inventory</h2>
+                <div class="phone-workspace-actions" id="phoneInventoryResources"></div>
+                <div class="phone-workspace-actions" id="phoneInventoryActions"></div>
+            </section>
+            <section class="phone-workspace" id="phone-more" aria-labelledby="phoneMoreTitle" hidden>
+                <h2 id="phoneMoreTitle">More</h2>
+            </section>
         </div>
+        <nav class="phone-navigation" id="phoneNavigation" aria-label="Primary workspaces" hidden>
+            <button type="button" data-phone-workspace="world" aria-controls="phone-world" aria-current="page">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a16 16 0 0 1 0 18 16 16 0 0 1 0-18Z"/></svg>
+                <span>World</span>
+            </button>
+            <button type="button" data-phone-workspace="cultivation" aria-controls="phone-cultivation">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c3 3 4 6 0 10-4-4-3-7 0-10ZM3 10c4 0 6 2 9 7 3-5 5-7 9-7 0 5-3 9-9 9s-9-4-9-9Z"/></svg>
+                <span>Cultivation</span>
+            </button>
+            <button type="button" data-phone-workspace="character" aria-controls="phone-character">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2Z"/></svg>
+                <span>Character</span>
+            </button>
+            <button type="button" data-phone-workspace="inventory" aria-controls="phone-inventory">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h16v11H4zM3 5h18v4H3zM10 13h4"/></svg>
+                <span>Inventory</span>
+            </button>
+            <button type="button" data-phone-workspace="more" aria-controls="phone-more">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg>
+                <span>More</span>
+            </button>
+        </nav>
+        <button type="button" id="phoneOverlayBack" class="phone-overlay-back" hidden aria-label="Back">← Back</button>
         <div id="worldClockBar" class="world-clock-bar" hidden aria-label="Living calendar">
+            <div class="phone-calendar-readout">
+                <span id="phoneCalendarDate"></span>
+                <span id="phoneCalendarState"></span>
+            </div>
             <button type="button" id="worldClockPlayPause" class="world-clock-play" aria-pressed="false" title="Resume the living calendar (Space)">▶ Play</button>
             <div class="world-clock-speeds" role="group" aria-label="Calendar speed">
                 <button type="button" data-clock-speed="slow" class="world-clock-speed" title="1 week / 8s">Slow</button>
                 <button type="button" data-clock-speed="normal" class="world-clock-speed active" title="1 week / 5s">Normal</button>
                 <button type="button" data-clock-speed="fast" class="world-clock-speed" title="1 week / 2.5s">Fast</button>
+            </div>
+            <div class="phone-calendar-activity" id="phoneCalendarActivity" hidden>
+                <span id="phoneCalendarActivityText"></span>
+                <button type="button" id="phoneCalendarActivityStop" hidden></button>
             </div>
             <span id="worldClockActivity" class="world-clock-activity" hidden title=""></span>
             <span id="worldClockAge" class="world-clock-age" title="Age">16y</span>
@@ -239,8 +261,8 @@
                         <span><span class="meta-label">⏳</span> <span id="ageDisplay">16y</span></span>
                         <span><span class="meta-label">🕯️</span> <span id="lifespanDisplay">80y</span></span>
                         <span class="trait-meta" id="traitDisplay" title="Starting trait">🍀 Heavenly Luck</span>
-                        <span><span class="meta-label">💎</span> <span id="stonesStat">20</span></span>
-                        <span><span class="meta-label">💊</span> <span id="pillsStat">3</span></span>
+                        <span id="stonesResource"><span class="meta-label">💎</span><span class="phone-resource-label">Spirit stones</span> <span id="stonesStat">20</span></span>
+                        <span id="pillsResource"><span class="meta-label">💊</span><span class="phone-resource-label">Pills</span> <span id="pillsStat">3</span></span>
                         <span class="alignment-meta alignment-meta-btn" id="btnAlignmentPanel" title="Open Dao Alignment panel"><span class="meta-label">☯️</span> <span id="daoAlignmentDisplay">0 (Neutral)</span></span>
                     </div>
 
@@ -253,7 +275,7 @@
                         <label class="settings-check"><input type="checkbox" id="settingHoverTooltips" /> Show hover tooltips</label>
                         <p class="settings-hint">Action details use the <span class="action-help-inline-demo">?</span> button by default.</p>
                         <label class="settings-check"><input type="checkbox" id="settingPhonePlaytestLayout" /> Phone playtest layout</label>
-                        <p class="settings-hint">Scene-first hub with group menus. PC layout when off.</p>
+                        <p class="settings-hint">Try the five phone workspaces. Turn this off to return to the regular layout.</p>
                     </div>
                     <button type="button" id="btnTutorialLog" class="details-toggle tutorial-log-btn">📖 Cultivation Lessons</button>
                     <div id="advancedStats" class="advanced-stats">
@@ -442,7 +464,7 @@
                         <div class="scene-card-value" id="sceneCultivator">Wandering Immortal</div>
                         <div class="scene-card-sub" id="scenePath">Qi Cultivation</div>
                     </div>
-                    <div class="scene-card">
+                    <div class="scene-card" id="sceneBreakthroughCard">
                         <div class="scene-card-label">Next Breakthrough</div>
                         <div class="scene-card-value" id="sceneBreakRealm">Foundation Establishment</div>
                         <div class="scene-card-sub" id="sceneBreakChance">45% chance</div>
@@ -479,7 +501,11 @@
         <section class="log-panel" id="logPanel">
             <div class="log-header">
                 <span class="log-title">📜 Event Log</span>
-                <button type="button" id="btnLogExpand" class="log-toggle" title="Expand log">⬆ Expand</button>
+                <span id="phoneLogUnread" class="phone-log-unread" role="status" hidden></span>
+                <div class="log-controls">
+                    <button type="button" id="btnLogExpand" class="log-toggle" title="Expand log" aria-controls="log" aria-expanded="false">⬆ Expand</button>
+                    <button type="button" id="btnPhoneLogMinimise" class="log-toggle" aria-controls="log" hidden>Minimise</button>
+                </div>
             </div>
             <div id="log"></div>
         </section>
@@ -1591,9 +1617,9 @@
 <script src="forbidden.js?v=3"></script>
 <script src="npc.js?v=32"></script>
 <script src="quests.js?v=14"></script>
-<script src="ui.js?v=69"></script>
+<script src="ui.js?v=70"></script>
 <script src="action-gates.js?v=6"></script>
-<script src="actions.js?v=45"></script>
+<script src="actions.js?v=46"></script>
 <script src="chamber.js?v=14"></script>
 <script src="body-skeleton-art.js?v=1"></script>
 <script src="body-chamber.js?v=30"></script>
@@ -1605,18 +1631,18 @@
 <script src="cultivation-hub.js?v=6"></script>
 <script src="story-arcs.js?v=6"></script>
 <script src="chronicle-diary.js?v=2"></script>
-<script src="player-activity.js?v=4"></script>
+<script src="player-activity.js?v=5"></script>
 <script src="time-playback.js?v=8"></script>
-<script src="world-clock.js?v=12"></script>
+<script src="world-clock.js?v=13"></script>
 <script src="seclusion-project.js?v=3"></script>
 <script src="combat-spine.js?v=2"></script>
 <script src="combat.js?v=42"></script>
 <script src="playtest-feedback.js?v=1"></script>
 <script src="playtest-mode.js?v=3"></script>
 <script src="settings.js?v=2"></script>
-<script src="phone-playtest.js?v=4"></script>
+<script src="phone-playtest.js?v=5"></script>
 <script src="action-help.js?v=2"></script>
-<script src="overlay-navigation.js?v=1"></script>
-<script src="main.js?v=57"></script>
+<script src="overlay-navigation.js?v=2"></script>
+<script src="main.js?v=58"></script>
 </body>
 </html>

@@ -343,16 +343,18 @@ function renderWorldClockBar() {
     }
 
     if (ageEl) ageEl.textContent = formatWorldClockAge(getPlayerAgeMonths());
-    if (typeof renderPlayerActivityPanel === 'function') renderPlayerActivityPanel();
+    if (typeof renderPlayerActivityPanel === 'function') renderPlayerActivityPanel(hard);
+    const label = getWorldClockActivityLabel();
     if (actEl) {
-        const label = getWorldClockActivityLabel();
         actEl.textContent = label || '';
         actEl.hidden = !label;
         actEl.title = label || '';
     }
 
     bar.querySelectorAll('[data-clock-speed]').forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.clockSpeed === G.worldClock.speed);
+        const active = btn.dataset.clockSpeed === G.worldClock.speed;
+        btn.classList.toggle('active', active);
+        btn.setAttribute('aria-pressed', String(active));
     });
 
     bar.classList.toggle('world-clock-live', isWorldClockLive());
@@ -371,7 +373,8 @@ function renderWorldClockBar() {
             : 'Toggle forage stance — weekly finds while calendar runs';
     }
 
-    const seekingFight = getWorldClockProject()?.id === 'fight_seek';
+    const project = getWorldClockProject();
+    const seekingFight = project?.id === 'fight_seek';
     const fightBtn = document.getElementById('btnCombat');
     if (fightBtn) {
         fightBtn.classList.toggle('action-stance-on', seekingFight);
@@ -379,6 +382,9 @@ function renderWorldClockBar() {
         fightBtn.title = seekingFight
             ? 'Stop seeking a fight (works while the calendar is paused)'
             : '1 week seek · then battle';
+    }
+    if (typeof renderPhoneCalendar === 'function') {
+        renderPhoneCalendar({ play, hard, blurred: _worldClockBlurred, label, exploring, seekingFight, project });
     }
 }
 
@@ -394,7 +400,10 @@ function flushWorldClockWeek() {
     const ok = advanceTimeQuiet(months, activity);
 
     maybeWarnDwellingRentRunway();
-    if (ok && !dedicated && isWorldClockLive()) tickWorldClockStanceWeek();
+    if (ok && !dedicated && isWorldClockLive()) {
+        tickWorldClockStanceWeek();
+        if (getWorldClockStance() === 'explore' && typeof refreshPhoneInventory === 'function') refreshPhoneInventory();
+    }
     emitWorldClockMonthlyDigest();
 
     if (typeof renderStatus === 'function') renderStatus();
@@ -464,6 +473,8 @@ function initWorldClockUi() {
         const tag = (ev.target && ev.target.tagName) || '';
         if (tag === 'INPUT' || tag === 'TEXTAREA' || ev.target?.isContentEditable) return;
         if (ev.target.closest?.('[role="dialog"] button')) return;
+        if (typeof isPhoneWorkspaceMounted === 'function' && isPhoneWorkspaceMounted() &&
+            ev.target.closest?.('button, select, summary, [role="button"]')) return;
         const game = document.getElementById('game-screen');
         if (!game || game.style.display === 'none') return;
         ev.preventDefault();
