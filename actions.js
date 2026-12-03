@@ -568,6 +568,10 @@ function actionDao() {
 // ----- INVENTORY -----
 function actionInventory() {
     if (G.gameOver) return;
+    if (typeof isPhoneWorkspaceMounted === 'function' && isPhoneWorkspaceMounted()) {
+        selectPhoneWorkspace('inventory');
+        return;
+    }
     renderInventoryPopup();
     document.getElementById('inventoryPopup').classList.add('active');
 }

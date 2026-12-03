@@ -1,234 +1,246 @@
 // ============================================
-// PHONE-PLAYTEST.JS — Opt-in mobile playtest shell
+// PHONE-PLAYTEST.JS — Opt-in mobile workspaces
 // ============================================
 
-const PHONE_SHEET_TITLES = {
-    cultivation: '⚡ Cultivation',
-    world: '🌍 World',
-    arts: '🎒 Arts & Gear',
-    sect: '🏯 Sect & People',
-    character: '👤 Character',
-    more: '⋯ More'
-};
-
-const PHONE_MORE_GROUPS = ['quests', 'people', 'playtest'];
-
-let _phoneGroupRestore = new Map();
+const phoneDesktopHomes = new Map();
+let phoneWorkspace = 'world';
+let phoneLogMode = 'compact';
+let phoneLogModeBeforeMinimising = 'compact';
+let phoneLogUnread = 0;
+let phoneLogEntries = [];
+let phoneLogReadingPosition = null;
+let desktopLogWasExpanded = false;
 
 function isPhonePlaytestLayoutEnabled() {
     return !!getUiSetting('phonePlaytestLayout');
 }
 
-function getPhoneGroupEl(key) {
-    if (key === 'more') return null;
-    return document.querySelector(`[data-phone-group="${key}"]`);
+function isPhoneWorkspaceMounted() {
+    return phoneDesktopHomes.size > 0;
 }
 
-function rememberGroupHome(el) {
-    if (!el || _phoneGroupRestore.has(el)) return;
-    _phoneGroupRestore.set(el, {
-        parent: el.parentElement,
-        next: el.nextElementSibling
+function moveToPhoneWorkspace(element, host, before = null) {
+    // Mark the original DOM position so toggling the setting restores the exact desktop order.
+    const home = document.createComment('phone workspace home');
+    element.before(home);
+    phoneDesktopHomes.set(element, home);
+    host.insertBefore(element, before);
+}
+
+function selectPhoneWorkspace(key) {
+    const nav = document.getElementById('phoneNavigation');
+    const destination = nav.querySelector(`[data-phone-workspace="${key}"]`);
+    if (!destination || !isPhoneWorkspaceMounted() || hasActiveOverlaySurface()) return false;
+
+    const focusWasInWorkspace = !!document.activeElement.closest('.phone-workspace');
+    phoneWorkspace = key;
+    nav.querySelectorAll('[data-phone-workspace]').forEach(button => {
+        const active = button === destination;
+        document.getElementById(button.getAttribute('aria-controls')).hidden = !active;
+        if (active) button.setAttribute('aria-current', 'page');
+        else button.removeAttribute('aria-current');
     });
+    refreshPhoneInventory();
+    if (focusWasInWorkspace) destination.focus({ preventScroll: true });
+    return true;
 }
 
-function restoreGroupEl(el) {
-    const home = _phoneGroupRestore.get(el);
-    if (!home || !home.parent) return;
-    if (home.next && home.next.parentElement === home.parent) {
-        home.parent.insertBefore(el, home.next);
-    } else {
-        home.parent.appendChild(el);
-    }
-}
-
-function restoreAllPhoneGroups() {
-    _phoneGroupRestore.forEach((_, el) => restoreGroupEl(el));
-    _phoneGroupRestore.clear();
-}
-
-function closePhoneGroupSheet() {
-    closeOverlaySurface('phoneGroupSheet');
-}
-
-function openPhoneGroupSheet(key, opener) {
-    if (!isPhonePlaytestLayoutEnabled()) return;
-    const body = document.getElementById('phoneGroupSheetBody');
-    const titleEl = document.getElementById('phoneGroupSheetTitle');
-    const sheet = document.getElementById('phoneGroupSheet');
-    if (!body || !titleEl || !sheet) return;
-
-    closePhoneGroupSheet();
-
-    titleEl.textContent = PHONE_SHEET_TITLES[key] || 'Actions';
-    body.innerHTML = '';
-
-    const keys = key === 'more' ? PHONE_MORE_GROUPS : [key];
-    keys.forEach(groupKey => {
-        const el = getPhoneGroupEl(groupKey);
-        if (!el) return;
-        rememberGroupHome(el);
-        body.appendChild(el);
-    });
-
-    if (key === 'more') {
-        const sidebar = document.querySelector('.sidebar');
-        const resetWrap = document.getElementById('phoneSidebarExtras');
-        if (resetWrap && sidebar) {
-            rememberGroupHome(resetWrap);
-            body.appendChild(resetWrap);
-        }
-    }
-
-    openOverlaySurface('phoneGroupSheet', { opener, usesHidden: true, onClose: restoreAllPhoneGroups });
+function refreshPhoneInventory() {
+    if (!isPhoneWorkspaceMounted() || phoneWorkspace !== 'inventory') return;
+    renderInventoryPopup();
 }
 
 function updatePhoneOverlayBack() {
     const btn = document.getElementById('phoneOverlayBack');
-    if (!btn) return;
-    if (!isPhonePlaytestLayoutEnabled()) {
-        btn.hidden = true;
-        return;
-    }
-    btn.hidden = !canDismissTopOverlay();
+    if (btn) btn.hidden = !isPhoneWorkspaceMounted() || !canDismissTopOverlay();
 }
 
 function syncPhonePlaytestHeader() {
-    if (!isPhonePlaytestLayoutEnabled()) return;
-    const nameEl = document.getElementById('phoneHeroName');
-    const realmEl = document.getElementById('phoneHeroRealm');
-    const ageEl = document.getElementById('phoneHeroAge');
-    if (!nameEl || !realmEl || !ageEl) return;
-
-    const cultivator = document.getElementById('sceneCultivator');
-    const age = document.getElementById('ageDisplay');
-    nameEl.textContent = cultivator?.textContent?.trim() || G?.name || '—';
-    if (typeof getRealm === 'function') {
-        const label = getRealm();
-        realmEl.textContent = label + (G?.perfectCultivation ? ' 🌟' : '');
-    } else {
-        realmEl.textContent = document.getElementById('realmDisplay')?.textContent?.trim() || '—';
-    }
-    ageEl.textContent = age?.textContent?.trim() || '—';
+    if (!isPhoneWorkspaceMounted()) return;
+    document.getElementById('phoneHeroName').textContent = G.name || '—';
+    document.getElementById('phoneHeroRealm').textContent = getRealm();
+    document.getElementById('phoneHeroAge').textContent = document.getElementById('ageDisplay').textContent.trim();
 }
 
-function phonePlaytestMountBottomChrome(enabled) {
-    const bottom = document.getElementById('phoneBottomChrome');
-    const log = document.getElementById('logPanel');
-    const dock = document.querySelector('.phone-group-dock');
-    const gameScreen = document.getElementById('game-screen');
-    if (!bottom || !log || !dock || !gameScreen) return;
+function renderPhoneCalendar({ play, hard, blurred, label, exploring, seekingFight, project }) {
+    if (!isPhoneWorkspaceMounted()) return;
+    const month = Math.floor(G.ageMonths);
+    const week = Math.floor((G.ageMonths - month) / WORLD_CLOCK_WEEK_MONTHS) + 1;
+    document.getElementById('phoneCalendarDate').textContent =
+        `Year ${Math.floor(month / 12) + 1} · Month ${month % 12 + 1} · Week ${week}`;
+    const state = document.getElementById('phoneCalendarState');
+    state.textContent = 'Paused';
+    if (play) state.textContent = hard ? (blurred ? 'Held while away' : 'Held by interface') : 'Running';
 
-    if (enabled) {
-        bottom.hidden = false;
-        if (log.parentElement !== bottom) {
-            bottom.insertBefore(log, dock);
-        }
+    const activity = document.getElementById('phoneCalendarActivity');
+    activity.hidden = !!getPlayerActivity();
+    const remaining = project ? ` · ${formatDuration(Math.max(0, project.endsAtMonths - G.ageMonths))} left` : '';
+    document.getElementById('phoneCalendarActivityText').textContent = label
+        ? label + remaining
+        : 'No active activity';
+
+    const stop = document.getElementById('phoneCalendarActivityStop');
+    stop.hidden = !seekingFight && !exploring;
+    stop.dataset.action = seekingFight ? 'btnCombat' : 'btnExplore';
+    stop.textContent = seekingFight ? 'Stop seeking' : 'Stop exploring';
+}
+
+function readPhoneLogPosition(log) {
+    if (log.scrollTop < 2) return null;
+    const edge = log.getBoundingClientRect().top;
+    const index = [...log.children].findIndex(row => row.getBoundingClientRect().bottom > edge);
+    if (index < 0) return null;
+    return { entry: phoneLogEntries[index], offset: log.children[index].getBoundingClientRect().top - edge };
+}
+
+function restorePhoneLogPosition(log, position) {
+    if (!position) {
+        log.scrollTop = 0;
         return;
     }
+    const index = phoneLogEntries.indexOf(position.entry);
+    const row = log.children[index < 0 ? log.children.length - 1 : index];
+    if (row) log.scrollTop += row.getBoundingClientRect().top - log.getBoundingClientRect().top - position.offset;
+}
 
-    bottom.hidden = true;
-    if (log.parentElement === bottom) {
-        gameScreen.appendChild(log);
+function renderPhoneEventLog(log, entries, renderEntry) {
+    if (phoneLogEntries.length === entries.length && entries.every((entry, index) => entry === phoneLogEntries[index])) return;
+    const position = log.hidden ? null : readPhoneLogPosition(log);
+    const prependCount = entries.indexOf(phoneLogEntries[0]);
+    const retained = prependCount >= 0 && entries.slice(prependCount)
+        .every((entry, index) => entry === phoneLogEntries[index]);
+    if (retained) {
+        log.insertAdjacentHTML('afterbegin', entries.slice(0, prependCount).map(renderEntry).join(''));
+        while (log.children.length > entries.length) log.lastElementChild.remove();
+    } else {
+        log.innerHTML = entries.map(renderEntry).join('');
     }
+    phoneLogEntries = entries.slice();
+    if (!log.hidden) restorePhoneLogPosition(log, position);
+}
+
+function renderPhoneLogUnread() {
+    const unread = document.getElementById('phoneLogUnread');
+    unread.hidden = phoneLogMode !== 'minimised';
+    unread.textContent = `${phoneLogUnread} unread`;
+}
+
+function notePhoneLogEntry() {
+    if (!isPhoneWorkspaceMounted() || phoneLogMode !== 'minimised') return;
+    phoneLogUnread += 1;
+    renderPhoneLogUnread();
+}
+
+function setPhoneLogMode(mode) {
+    const panel = document.getElementById('logPanel');
+    const log = document.getElementById('log');
+    const expand = document.getElementById('btnLogExpand');
+    const minimise = document.getElementById('btnPhoneLogMinimise');
+    const position = log.hidden ? phoneLogReadingPosition : readPhoneLogPosition(log);
+    if (mode === 'minimised') {
+        phoneLogModeBeforeMinimising = phoneLogMode;
+        phoneLogReadingPosition = position;
+    } else {
+        phoneLogUnread = 0;
+    }
+    phoneLogMode = mode;
+    panel.dataset.phoneLogMode = mode;
+    panel.classList.toggle('expanded', mode === 'expanded');
+    expand.hidden = mode === 'minimised';
+    expand.textContent = mode === 'expanded' ? 'Compact' : 'Expand';
+    expand.title = mode === 'expanded' ? 'Show compact log' : 'Expand log';
+    expand.setAttribute('aria-expanded', String(mode === 'expanded'));
+    minimise.hidden = false;
+    minimise.textContent = mode === 'minimised' ? 'Show log' : 'Minimise';
+    minimise.setAttribute('aria-expanded', String(mode !== 'minimised'));
+    log.hidden = mode === 'minimised';
+    renderPhoneLogUnread();
+    if (!log.hidden) restorePhoneLogPosition(log, position);
+}
+
+function togglePhoneLogExpand() {
+    setPhoneLogMode(phoneLogMode === 'expanded' ? 'compact' : 'expanded');
 }
 
 function phonePlaytestMoveChrome() {
     const enabled = isPhonePlaytestLayoutEnabled();
     const app = document.getElementById('app');
-    const chrome = document.getElementById('phonePlaytestChrome');
-    const clock = document.getElementById('worldClockBar');
-    const clockHost = document.getElementById('phoneClockHost');
-    const visual = document.getElementById('sceneVisual');
-    const focalHost = document.getElementById('phoneFocalHost');
-    const gameScreen = document.getElementById('game-screen');
-
-    if (!app || !chrome) return;
+    const header = document.getElementById('phonePlaytestChrome');
+    const nav = document.getElementById('phoneNavigation');
+    const workspaces = document.getElementById('phoneWorkspaces');
+    const logPanel = document.getElementById('logPanel');
+    const log = document.getElementById('log');
+    if (enabled === isPhoneWorkspaceMounted()) return;
 
     app.classList.toggle('layout-phone-playtest', enabled);
     document.body.classList.toggle('phone-playtest-active', enabled);
-    chrome.hidden = !enabled;
+    document.querySelector('meta[name="viewport"]').content =
+        `width=device-width, initial-scale=1.0${enabled ? ', viewport-fit=cover' : ''}`;
+    header.hidden = nav.hidden = workspaces.hidden = !enabled;
 
     if (!enabled) {
-        closePhoneGroupSheet();
-        phonePlaytestMountBottomChrome(false);
-        if (clock && gameScreen && clock.parentElement === clockHost) {
-            gameScreen.insertBefore(clock, gameScreen.querySelector('.main-layout'));
-        }
-        if (visual && focalHost && visual.parentElement === focalHost) {
-            const scene = document.querySelector('.scene-panel');
-            if (scene) scene.insertBefore(visual, scene.querySelector('.scene-header'));
-        }
-        updatePhoneOverlayBack();
-        return;
+        phoneDesktopHomes.forEach((home, element) => home.replaceWith(element));
+        phoneDesktopHomes.clear();
+        document.getElementById('btnPhoneLogMinimise').hidden = true;
+        document.getElementById('phoneLogUnread').hidden = true;
+        const expand = document.getElementById('btnLogExpand');
+        expand.hidden = log.hidden = false;
+        logPanel.classList.toggle('expanded', desktopLogWasExpanded);
+        delete logPanel.dataset.phoneLogMode;
+        expand.textContent = desktopLogWasExpanded ? '⬇ Collapse' : '⬆ Expand';
+        expand.title = desktopLogWasExpanded ? 'Collapse log' : 'Expand log';
+        expand.setAttribute('aria-expanded', String(desktopLogWasExpanded));
+        phoneLogEntries = [];
+        renderLog();
+    } else {
+        const move = (selector, id, before = null) => moveToPhoneWorkspace(
+            document.querySelector(selector), document.getElementById(id), before
+        );
+        move('#worldClockBar', 'phoneClockHost');
+        move('.scene-panel', 'phone-world');
+        move('[data-phone-group="world"]', 'phone-world');
+        move('[data-phone-group="sect"]', 'phone-world');
+        move('[data-phone-group="cultivation"]', 'phone-cultivation', document.getElementById('phoneCultivationArts'));
+        move('#sceneBreakthroughCard', 'phone-cultivation', document.querySelector('#phone-cultivation .action-group'));
+        ['#btnTech', '#btnTutorialLog'].forEach(selector => move(selector, 'phoneCultivationArts'));
+        ['character', 'people', 'quests'].forEach(group => move(`[data-phone-group="${group}"]`, 'phone-character'));
+        ['#stonesResource', '#pillsResource'].forEach(selector => move(selector, 'phoneInventoryResources'));
+        ['#btnPill', '#btnAlchemy', '#inventoryHeaderForge'].forEach(selector => move(selector, 'phoneInventoryActions'));
+        ['#travelKitPanel', '#inventorySummary', '#gearBonusPanel', '#gearSlotsGrid', '#inventoryList']
+            .forEach(selector => move(selector, 'phone-inventory'));
+        ['#btnSettingsToggle', '#settingsPanel', '#playtestPanel', '#phoneSidebarExtras']
+            .forEach(selector => move(selector, 'phone-more'));
+        desktopLogWasExpanded = logPanel.classList.contains('expanded');
+        move('#logPanel', 'game-screen', nav);
+        renderLog();
+        selectPhoneWorkspace(phoneWorkspace);
+        syncPhonePlaytestHeader();
+        setPhoneLogMode('compact');
     }
-
-    if (clock && clockHost && clock.parentElement !== clockHost) {
-        clockHost.appendChild(clock);
-    }
-    if (visual && focalHost && visual.parentElement !== focalHost) {
-        focalHost.appendChild(visual);
-    }
-    phonePlaytestMountBottomChrome(true);
-    syncPhonePlaytestHeader();
+    renderWorldClockBar();
     updatePhoneOverlayBack();
-}
-
-function applyPhonePlaytestLayout(enabled) {
-    setUiSetting('phonePlaytestLayout', !!enabled);
-    phonePlaytestMoveChrome();
 }
 
 function initPhonePlaytestLayout() {
     const check = document.getElementById('settingPhonePlaytestLayout');
-    const params = new URLSearchParams(window.location.search);
-    if (params.get('phone') === '1' && check) {
-        applyPhonePlaytestLayout(true);
-        check.checked = true;
-    } else if (check) {
-        check.checked = !!getUiSetting('phonePlaytestLayout');
+    if (new URLSearchParams(window.location.search).get('phone') === '1') {
+        setUiSetting('phonePlaytestLayout', true);
     }
-
-    if (check) {
-        check.addEventListener('change', () => {
-            applyPhonePlaytestLayout(check.checked);
-        });
-    }
-
-    document.getElementById('phoneCultivateCta')?.addEventListener('click', event => {
-        closePhoneGroupSheet();
-        if (typeof openCultivationHub === 'function') openCultivationHub(event.currentTarget);
-        else document.getElementById('btnCultivate')?.click();
-        updatePhoneOverlayBack();
+    check.checked = isPhonePlaytestLayoutEnabled();
+    check.addEventListener('change', () => {
+        setUiSetting('phonePlaytestLayout', check.checked);
+        if (check.checked) document.querySelector('#phoneNavigation [aria-current="page"]').focus();
+        else check.focus();
     });
-
-    document.querySelectorAll('.phone-dock-btn[data-phone-sheet]').forEach(btn => {
-        btn.addEventListener('click', () => {
-            const key = btn.getAttribute('data-phone-sheet');
-            if (key) openPhoneGroupSheet(key, btn);
-        });
+    document.querySelectorAll('[data-phone-workspace]').forEach(button => {
+        button.addEventListener('click', () => selectPhoneWorkspace(button.dataset.phoneWorkspace));
     });
-
-    document.getElementById('phoneOpenCharacter')?.addEventListener('click', event => {
-        openPhoneGroupSheet('character', event.currentTarget);
+    document.getElementById('phoneOverlayBack').addEventListener('click', dismissTopOverlay);
+    document.getElementById('phoneCalendarActivityStop').addEventListener('click', event => {
+        document.getElementById(event.currentTarget.dataset.action)?.click();
     });
-
-    document.getElementById('phoneGroupSheetClose')?.addEventListener('click', closePhoneGroupSheet);
-    document.getElementById('phoneGroupSheetBackdrop')?.addEventListener('click', closePhoneGroupSheet);
-    document.getElementById('phoneOverlayBack')?.addEventListener('click', dismissTopOverlay);
-
-    document.getElementById('phoneGroupSheetBody')?.addEventListener('click', (ev) => {
-        const btn = ev.target.closest('button');
-        if (!btn || document.getElementById('phoneGroupSheet').hidden) return;
-        if (btn.id === 'phoneGroupSheetClose') return;
-        if (btn.classList.contains('phone-dock-btn')) return;
-        if (btn.classList.contains('details-toggle') && btn.id !== 'playtestAdd') {
-            return;
-        }
-        window.setTimeout(() => {
-            if (!overlayHasChild('phoneGroupSheet')) closePhoneGroupSheet();
-        }, 0);
+    document.getElementById('btnPhoneLogMinimise').addEventListener('click', () => {
+        setPhoneLogMode(phoneLogMode === 'minimised' ? phoneLogModeBeforeMinimising : 'minimised');
     });
-
     phonePlaytestMoveChrome();
 }

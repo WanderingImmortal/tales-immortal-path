@@ -46,7 +46,7 @@ function game(disk = storage(), locks) {
         }
     });
     const files = ['data.js', 'legacy.js', 'core.js', 'foundation.js', 'cultivation-tracks.js',
-        'forbidden.js', 'world.js', 'main.js'];
+        'forbidden.js', 'world.js', 'phone-playtest.js', 'main.js'];
     if (locks !== undefined) files.unshift('save-ownership.js');
     for (const file of files) {
         vm.runInContext(fs.readFileSync(path.join(__dirname, '..', file), 'utf8'), context, { filename: file });

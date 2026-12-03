@@ -12322,328 +12322,485 @@ html.at-qi-condensation .action-with-help:has(#btnConsolidate) {
     }
 }
 
-/* ===== PHONE PLAYTEST LAYOUT (opt-in: .layout-phone-playtest on #app) ===== */
+/* ===== PHONE PLAYTEST WORKSPACES (opt-in) ===== */
 
-.layout-phone-playtest {
-    --phone-log-h: 96px;
-    --phone-log-h-expanded: min(38vh, 320px);
-    --phone-dock-h: calc(52px + env(safe-area-inset-bottom, 0));
-    --phone-bottom-h: calc(var(--phone-log-h) + var(--phone-dock-h));
+.phone-calendar-readout,
+.phone-calendar-activity,
+.phone-resource-label {
+    display: none;
 }
 
 body.phone-playtest-active {
-    height: auto;
-    min-height: 100dvh;
-    overflow: auto;
+    padding: max(8px, env(safe-area-inset-top, 0px)) max(8px, env(safe-area-inset-right, 0px))
+        max(8px, env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px));
 }
 
-.layout-phone-playtest header h1 {
-    font-size: 18px;
-    letter-spacing: 2px;
-}
-
-.layout-phone-playtest header .subtitle {
-    font-size: 10px;
-    letter-spacing: 1px;
-}
-
-.layout-phone-playtest #app {
-    padding: 10px 12px 12px;
-}
-
-.layout-phone-playtest .phone-playtest-chrome {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 6px;
-    flex-shrink: 0;
-    padding-bottom: 6px;
-    border-bottom: 1px solid var(--ink-border);
-    margin-bottom: 6px;
-}
-
-.layout-phone-playtest .phone-top-bar {
-    display: flex;
-    align-items: stretch;
-    justify-content: space-between;
-    gap: 8px;
-}
-
-.layout-phone-playtest .phone-identity {
-    flex: 1;
-    min-width: 0;
-    text-align: left;
-    background: var(--ink-paper-raised);
-    border: 1px solid var(--ink-border);
-    border-radius: 8px;
-    padding: 6px 10px;
-    cursor: pointer;
-    font-family: inherit;
-    color: inherit;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-}
-
-.layout-phone-playtest .phone-identity-name {
-    display: block;
-    font-size: 13px;
-    line-height: 1.25;
-    color: var(--ink-accent);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.layout-phone-playtest .phone-identity-meta {
-    display: block;
-    font-size: 10px;
-    line-height: 1.3;
-    color: var(--ink-text-muted);
-    margin-top: 1px;
-}
-
-.layout-phone-playtest .phone-identity-sep {
-    opacity: 0.5;
-    margin: 0 4px;
-}
-
-.layout-phone-playtest .phone-clock-host {
-    flex-shrink: 0;
-    max-width: 48%;
-    display: flex;
-    align-items: stretch;
-}
-
-.layout-phone-playtest .phone-clock-host .world-clock-bar {
-    position: static;
-    right: auto;
-    top: auto;
-    flex-wrap: wrap;
-    align-content: center;
-    width: 100%;
-    max-width: none;
-    font-size: 9px;
-    padding: 4px 6px;
-    gap: 3px;
-    border-radius: 8px;
-}
-
-.layout-phone-playtest .phone-top-bar:has(#playerActivityPanel:not([hidden])) {
-    flex-wrap: wrap;
-}
-
-.layout-phone-playtest .phone-clock-host:has(#playerActivityPanel:not([hidden])) {
-    max-width: 100%;
-    flex: 1 0 100%;
-}
-
-.layout-phone-playtest .player-activity-panel {
-    font-size: 11px;
-}
-
-.layout-phone-playtest .phone-clock-host .world-clock-speed {
-    padding: 2px 5px;
-    font-size: 9px;
-}
-
-.layout-phone-playtest .phone-clock-host .world-clock-play {
-    font-size: 9px;
-    padding: 2px 6px;
-}
-
-.layout-phone-playtest .phone-clock-host .world-clock-age {
-    font-size: 9px;
-    min-width: 0;
-}
-
-.layout-phone-playtest .phone-focal {
-    display: flex;
-    align-items: flex-end;
-    justify-content: center;
-    min-height: 64px;
-    max-height: 88px;
-    margin: 2px auto 0;
-    width: 100%;
-    padding-bottom: 0;
+body.phone-playtest-active:has(#game-screen[style*="display: flex"]) {
+    height: 100dvh;
+    min-height: 0;
+    padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+        env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
     overflow: hidden;
 }
 
-.layout-phone-playtest .phone-focal .scene-visual {
-    position: static;
-    width: auto;
-    max-width: 100px;
-    max-height: 80px;
-    margin: 0;
-    opacity: 0.85;
+#app.layout-phone-playtest:has(#game-screen[style*="display: flex"]) {
+    height: 100%;
+    max-height: none;
+    max-width: min(960px, 100%);
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    overflow: hidden;
 }
 
-.layout-phone-playtest .phone-cultivate-cta {
-    font-family: inherit;
-    font-size: 15px;
-    letter-spacing: 0.03em;
-    margin-top: 8px;
-    padding: 10px 16px;
-    flex-shrink: 0;
-    border-radius: 10px;
-    border: 1px solid rgba(160, 128, 80, 0.55);
-    background: linear-gradient(165deg, rgba(70, 52, 28, 0.85), rgba(40, 30, 18, 0.92));
-    color: #f0e0c4;
-    cursor: pointer;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.45);
+.layout-phone-playtest:has(#game-screen[style*="display: flex"]) > header,
+.layout-phone-playtest .main-layout {
+    display: none;
 }
 
-.layout-phone-playtest .phone-cultivate-cta:active {
-    transform: scale(0.98);
+.layout-phone-playtest #game-screen[style*="display: flex"] {
+    display: grid !important;
+    grid-template: "header" auto "workspace" minmax(0, 1fr) "log" auto "navigation" auto / minmax(0, 1fr);
+    min-height: 0;
+    overflow: hidden;
 }
 
-.layout-phone-playtest .phone-bottom-chrome {
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    z-index: 40;
-    display: flex;
-    flex-direction: column;
-    background: var(--ink-void);
-    border-top: 1px solid var(--ink-border-strong);
-    box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.5);
-}
-
-.layout-phone-playtest .phone-bottom-chrome[hidden] {
+.phone-playtest-chrome[hidden],
+.phone-navigation[hidden] {
     display: none !important;
 }
 
-.layout-phone-playtest .phone-group-dock {
-    display: grid;
-    grid-template-columns: repeat(5, 1fr);
-    gap: 5px;
-    position: relative;
-    flex-shrink: 0;
-    padding: 6px 10px calc(6px + env(safe-area-inset-bottom, 0));
+.phone-playtest-chrome {
+    grid-area: header;
     background: var(--ink-void);
-    border-top: 1px solid var(--ink-border);
+    border-bottom: 1px solid var(--ink-border-strong);
+    text-align: left;
+    padding: 8px 12px 6px;
+    margin: 0;
 }
 
-.layout-phone-playtest .phone-dock-btn {
-    font-family: inherit;
-    font-size: 18px;
-    line-height: 1;
-    padding: 8px 4px;
-    border-radius: 8px;
+.phone-identity,
+.layout-phone-playtest .phone-calendar-readout {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 2px 8px;
+    min-width: 0;
+    color: #c0ad92;
+    line-height: 1.3;
+}
+
+.phone-identity {
+    font-size: 13px;
+    overflow-wrap: anywhere;
+    margin-bottom: 5px;
+}
+
+.phone-identity strong {
+    color: #f0dbb4;
+    font-size: 16px;
+}
+
+.phone-identity span + span::before {
+    content: '·';
+    margin-right: 8px;
+}
+
+#phoneClockHost {
+    min-width: 0;
+}
+
+.layout-phone-playtest .world-clock-bar {
+    position: static;
+    display: grid;
+    grid-template-columns: minmax(72px, 1fr) minmax(0, 2fr);
+    gap: 4px 8px;
+    width: 100%;
+    max-width: none;
+    padding: 4px 0 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    color: #e1d0b6;
+    font: 13px/1.3 Georgia, serif;
+}
+
+.phone-calendar-readout,
+.phone-calendar-activity,
+.layout-phone-playtest .player-activity-panel {
+    grid-column: 1 / -1;
+    justify-content: space-between;
+}
+
+#phoneCalendarState {
+    color: #dfc490;
+}
+
+.world-clock-live #phoneCalendarState {
+    color: #c7d8a2;
+}
+
+.layout-phone-playtest .world-clock-age,
+.layout-phone-playtest .world-clock-activity {
+    display: none;
+}
+
+.layout-phone-playtest .world-clock-speeds {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(44px, 1fr));
+    gap: 4px;
+}
+
+.layout-phone-playtest :is(.world-clock-play, .world-clock-speed, #playerActivityCancel, #phoneCalendarActivityStop) {
+    min-height: 44px;
+    padding: 4px 5px;
+}
+
+.layout-phone-playtest .world-clock-speed {
     border: 1px solid var(--ink-border);
+    color: #d3c0a5;
+}
+
+.layout-phone-playtest .world-clock-speed.active {
+    border-color: #987b50;
+    color: #f0e0c4;
+}
+
+.layout-phone-playtest :is(.phone-calendar-activity, .player-activity-panel) {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    gap: 6px;
+    padding-top: 4px;
+    border-top: 1px solid var(--ink-border);
+    font-size: 13px;
+}
+
+.layout-phone-playtest .phone-calendar-activity[hidden] {
+    display: none;
+}
+
+.layout-phone-playtest .player-activity-text span {
+    font-size: 12px;
+}
+
+#phoneCalendarActivityStop {
+    flex-shrink: 0;
+    color: #efdfc4;
+    border: 1px solid var(--ink-border-strong);
+    border-radius: 6px;
     background: var(--ink-paper-raised);
+    font: inherit;
+    cursor: pointer;
+}
+
+.phone-workspaces {
+    grid-area: workspace;
+    min-block-size: 0;
+    min-inline-size: 0;
+}
+
+.phone-workspace {
+    height: 100%;
+    overflow: auto;
+    overscroll-behavior-block: contain;
+    padding: 10px 12px 14px;
+    font-size: 15px;
+    overflow-wrap: anywhere;
+}
+
+.phone-workspace > h2 {
+    font-size: 22px;
+    font-weight: normal;
+    color: var(--ink-accent);
+    margin: 0 0 10px;
+}
+
+.phone-workspace .scene-panel {
+    overflow: visible;
+    min-height: 0;
+    padding: 12px;
+    margin-bottom: 12px;
+}
+
+.phone-workspace .scene-header {
+    flex-direction: row;
+    text-align: left;
+    padding-right: 0;
+    margin-bottom: 4px;
+}
+
+.phone-workspace .scene-emoji {
+    font-size: 26px;
+}
+
+.phone-workspace .scene-zone-name {
+    font-size: 22px;
+}
+
+.phone-workspace .scene-desc {
+    font-size: 15px;
+    margin: 0;
+}
+
+.phone-workspace .scene-cards,
+.phone-workspace :is(.scene-visual, .scene-quote, .scene-latest) {
+    display: none;
+}
+
+#phone-character .meta-strip > span:has(#ageDisplay) {
+    display: none;
+}
+
+.phone-workspace .action-group,
+.phone-workspace .scene-card,
+.phone-workspace .hero-panel {
+    margin-bottom: 10px;
+}
+
+.phone-workspace :is(.action-group-label, .scene-card-label) {
+    margin-bottom: 6px;
+    font-size: 12px;
+    color: #c6af8c;
+}
+
+#phone-cultivation .action-group-label {
+    display: none;
+}
+
+.phone-workspace .scene-card-sub {
+    color: #ad9981;
+}
+
+.phone-workspace .actions-row,
+.phone-workspace-actions {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(128px, 100%), 1fr));
+    gap: 6px;
+}
+
+.phone-workspace .actions-row > *,
+.phone-workspace-actions > * {
+    min-width: 0;
+}
+
+.phone-workspace .actions-row .action-with-help {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.phone-workspace .action-with-help > button:first-child {
+    min-width: 0;
+}
+
+.phone-workspace button:not([hidden]) {
+    min-height: 44px;
+    touch-action: manipulation;
+}
+
+.phone-workspace :is(.actions-row, .phone-workspace-actions) button:not(.action-help-btn) {
+    overflow-wrap: anywhere;
+    font-size: 14px;
+    line-height: 1.15;
+    white-space: normal;
+}
+
+.phone-workspace .action-help-btn {
+    min-width: 44px;
+    border-radius: 6px;
+}
+
+.phone-workspace #btnCultivate {
+    background: #302315;
+    border-color: #8a6b43;
+    color: #f6e4c8;
+}
+
+.phone-workspace :is(.phone-workspace-actions > button, #btnSettingsToggle) {
+    font-family: inherit;
+    padding: 5px 8px;
+    border: 1px solid var(--ink-border-strong);
+    border-radius: 6px;
+    background: var(--ink-paper-raised);
+    color: #e1c9a6;
+    margin: 0;
+    cursor: pointer;
+}
+
+.phone-workspace .hero-panel {
+    padding: 10px;
+}
+
+.phone-workspace .hero-panel :is(.vital-chips, .meta-strip) {
+    justify-content: start;
+}
+
+.phone-workspace .chip-label,
+.phone-workspace .meta-strip {
+    font-size: 12px;
+}
+
+.phone-workspace .inventory-summary {
+    color: #c7b397;
+    line-height: 1.35;
+    margin: 8px 0;
+}
+
+.phone-workspace .gear-slots-grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(110px, 100%), 1fr));
+}
+
+#phoneInventoryResources {
+    color: #e1c9a6;
+    margin-bottom: 8px;
+}
+
+#phoneInventoryActions {
+    margin-bottom: 10px;
+}
+
+#phoneInventoryResources .phone-resource-label {
+    display: inline;
+    margin-left: 4px;
+}
+
+.phone-workspace .settings-panel,
+.phone-workspace .phone-sidebar-extras {
+    margin-top: 8px;
+}
+
+.phone-workspace .settings-check {
+    min-height: 44px;
+}
+
+.phone-workspace .phone-sidebar-extras {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.layout-phone-playtest .log-panel {
+    grid-area: log;
+    position: static;
+    width: auto;
+    height: auto;
+    max-width: none;
+    min-height: 0;
+    border: 0;
+    border-top: 1px solid var(--ink-border-strong);
+    border-radius: 0;
+    box-shadow: none;
+    transition: none;
+    z-index: auto;
+}
+
+.layout-phone-playtest .log-header {
+    padding: 3px 12px;
+    gap: 6px;
+    letter-spacing: normal;
+    overflow-wrap: anywhere;
+}
+
+.layout-phone-playtest .log-title {
+    color: #e2cba6;
+}
+
+.layout-phone-playtest .log-controls {
+    margin-inline-start: auto;
+    display: flex;
+    gap: 4px;
+}
+
+.layout-phone-playtest .log-toggle {
+    min-height: 44px;
+    padding: 4px 8px;
+    font-size: 13px;
+    touch-action: manipulation;
+}
+
+.phone-log-unread {
+    color: #ceb68d;
+    font-size: 13px;
+}
+
+.layout-phone-playtest #log {
+    flex: none;
+    block-size: 4.75rem;
+    padding: 2px 12px 5px;
+    font-size: 15px;
+    line-height: 1.35;
+    overflow-anchor: none;
+    overscroll-behavior-block: contain;
+}
+
+.layout-phone-playtest .expanded #log {
+    block-size: min(35dvh, 20rem);
+}
+
+.layout-phone-playtest #log .entry {
+    padding: 4px 0;
+    overflow-wrap: anywhere;
+}
+
+.layout-phone-playtest #log button {
+    min-height: 44px;
+}
+
+.phone-navigation {
+    grid-area: navigation;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    background: var(--ink-void);
+    border-top: 1px solid var(--ink-border-strong);
+    padding: 3px 3px 2px;
+    gap: 2px;
+}
+
+.phone-navigation button {
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 3px;
+    min-width: 0;
+    min-height: 48px;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    background: transparent;
+    color: #cfbda2;
+    font: 11px/1.15 system-ui, sans-serif;
+    padding: 2px 0;
+    overflow-wrap: anywhere;
     cursor: pointer;
     touch-action: manipulation;
 }
 
-.layout-phone-playtest .phone-dock-btn:active {
-    background: var(--ink-wash-light);
+.phone-navigation button[aria-current='page'] {
+    color: #fae2b7;
+    background: #281e14;
+    border-color: #84683f;
 }
 
-.layout-phone-playtest .game-screen {
-    overflow: hidden;
-    padding-bottom: var(--phone-bottom-h);
+.phone-navigation svg {
+    width: 18px;
+    height: 18px;
 }
 
-.layout-phone-playtest .main-layout {
-    display: block;
-    overflow-y: auto;
-    max-height: calc(100dvh - var(--phone-bottom-h) - 200px);
-    -webkit-overflow-scrolling: touch;
+.layout-phone-playtest :is(.phone-navigation, .phone-playtest-chrome, .phone-workspace, .log-panel) :focus-visible {
+    outline: 2px solid #edc884;
+    outline-offset: -2px;
 }
 
-.layout-phone-playtest .sidebar {
-    display: none !important;
-}
-
-.layout-phone-playtest .scene-panel {
-    padding: 8px 12px 6px;
-    padding-bottom: 8px;
-    min-height: 120px;
-    font-size: 16px;
-}
-
-.layout-phone-playtest .scene-zone-name {
-    font-size: 20px;
-}
-
-.layout-phone-playtest .scene-desc,
-.layout-phone-playtest .scene-latest p {
-    font-size: 14px;
-}
-
-.layout-phone-playtest .scene-card-label {
-    font-size: 10px;
-}
-
-.layout-phone-playtest .scene-card-value {
-    font-size: 13px;
-}
-
-.layout-phone-playtest .scene-header {
-    flex-direction: row;
-    text-align: left;
-    padding-right: 0;
-}
-
-.layout-phone-playtest .scene-cards {
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-}
-
-.layout-phone-playtest .scene-card-wide {
-    grid-column: 1 / -1;
-}
-
-.layout-phone-playtest .phone-bottom-chrome .log-panel {
-    position: relative;
-    left: auto;
-    right: auto;
-    bottom: auto;
-    width: 100%;
-    max-width: none;
-    height: var(--phone-log-h);
-    flex-shrink: 0;
-    border-radius: 0;
-    border: none;
-    border-bottom: 1px solid var(--ink-border);
-    box-shadow: none;
-    z-index: auto;
-}
-
-.layout-phone-playtest .log-panel .log-header {
-    padding: 5px 10px;
-    font-size: 11px;
-}
-
-.layout-phone-playtest .log-panel .log-title {
-    font-size: 11px;
-}
-
-.layout-phone-playtest .log-panel .log-toggle {
-    font-size: 10px;
-    padding: 3px 8px;
-}
-
-.layout-phone-playtest .log-panel #log {
-    font-size: 14px;
-    line-height: 1.45;
-    padding: 6px 10px;
-}
-
-.layout-phone-playtest .phone-bottom-chrome .log-panel.expanded {
-    height: var(--phone-log-h-expanded);
-    box-shadow: none;
+.layout-phone-playtest :is(.phone-navigation, .phone-playtest-chrome, .phone-workspace, .log-panel) button {
+    -webkit-tap-highlight-color: transparent;
 }
 
 .layout-phone-playtest .phone-overlay-back {
     position: fixed;
-    top: calc(8px + env(safe-area-inset-top, 0));
-    left: 10px;
+    top: calc(8px + env(safe-area-inset-top, 0px));
+    left: calc(10px + env(safe-area-inset-left, 0px));
     z-index: 1105;
-    font-family: inherit;
-    font-size: 14px;
+    min-height: 44px;
+    font: 14px Georgia, serif;
     padding: 8px 14px;
     border-radius: 999px;
     border: 1px solid var(--ink-border-strong);
@@ -12654,145 +12811,35 @@ body.phone-playtest-active {
     box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
 }
 
-.layout-phone-playtest .phone-overlay-back[hidden] {
-    display: none !important;
-}
+@media (orientation: landscape) and (max-height: 480px) {
+    .layout-phone-playtest #game-screen[style*="display: flex"] {
+        grid-template:
+            "header header" auto
+            "workspace log" minmax(0, 1fr)
+            "navigation navigation" auto
+            / minmax(0, 1.45fr) minmax(0, 1fr);
+    }
 
-.layout-phone-playtest .popup-overlay.active {
-    z-index: 1000;
-    justify-content: center;
-    align-items: flex-end;
-    padding: 0;
-}
+    .phone-playtest-chrome {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr);
+        gap: 8px;
+        align-items: start;
+    }
 
-.layout-phone-playtest .popup-overlay.active .popup-box {
-    width: 100% !important;
-    max-width: 100%;
-    height: auto;
-    max-height: min(92dvh, 900px);
-    border-radius: 14px 14px 0 0;
-    border: 1px solid var(--ink-border-strong);
-    border-left: 1px solid var(--ink-border-strong);
-}
+    .phone-identity {
+        padding-top: 6px;
+    }
 
-.layout-phone-playtest .popup-overlay.active .popup-box .close-btn {
-    position: sticky;
-    bottom: 0;
-    top: auto;
-    order: 999;
-    width: calc(100% - 28px);
-    margin: 12px 14px calc(12px + env(safe-area-inset-bottom, 0));
-    padding: 12px;
-    font-size: 15px;
-    background: var(--ink-wash);
-    border-color: var(--ink-border-strong);
-    color: var(--ink-accent);
-}
+    .layout-phone-playtest .log-panel {
+        border-top: 0;
+        border-left: 1px solid var(--ink-border-strong);
+    }
 
-.layout-phone-playtest #btnCultivate {
-    display: none;
-}
-
-.layout-phone-playtest .phone-group-sheet {
-    position: fixed;
-    inset: 0;
-    z-index: 950;
-    display: flex;
-    align-items: flex-end;
-    justify-content: center;
-}
-
-.layout-phone-playtest .phone-group-sheet[hidden] {
-    display: none !important;
-}
-
-.layout-phone-playtest .phone-group-sheet-backdrop {
-    position: absolute;
-    inset: 0;
-    background: var(--overlay-dim);
-}
-
-.layout-phone-playtest .phone-group-sheet-panel {
-    position: relative;
-    z-index: 1;
-    width: 100%;
-    max-height: min(78vh, 640px);
-    background: var(--ink-paper-panel);
-    border: 1px solid var(--ink-border-strong);
-    border-radius: 14px 14px 0 0;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-    box-shadow: 0 -12px 40px var(--ink-shadow);
-}
-
-.layout-phone-playtest .phone-group-sheet-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 12px 16px;
-    border-bottom: 1px solid var(--ink-border);
-    flex-shrink: 0;
-}
-
-.layout-phone-playtest .phone-group-sheet-header h3 {
-    margin: 0;
-    font-size: 17px;
-    font-weight: normal;
-    color: var(--ink-accent);
-}
-
-.layout-phone-playtest .phone-group-sheet-close {
-    font-family: inherit;
-    font-size: 18px;
-    border: none;
-    background: transparent;
-    color: var(--ink-text-muted);
-    cursor: pointer;
-    padding: 4px 8px;
-}
-
-.layout-phone-playtest .phone-group-sheet-body {
-    overflow-y: auto;
-    padding: 12px 14px calc(16px + env(safe-area-inset-bottom, 0));
-    -webkit-overflow-scrolling: touch;
-}
-
-.layout-phone-playtest .phone-group-sheet-body .action-group-label {
-    margin-bottom: 8px;
-}
-
-.layout-phone-playtest .phone-group-sheet-body .actions-row,
-.layout-phone-playtest .phone-group-sheet-body .actions-row-wrap {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 8px;
-}
-
-.layout-phone-playtest .phone-group-sheet-body .action-group {
-    margin-bottom: 16px;
-}
-
-.layout-phone-playtest .phone-group-sheet-body .hero-panel {
-    border: none;
-    padding: 0;
-    background: transparent;
-}
-
-.layout-phone-playtest .phone-sidebar-extras {
-    margin-top: 12px;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-}
-
-body.phone-sheet-open {
-    overflow: hidden;
-}
-
-.layout-phone-playtest #app {
-    max-height: none;
-    height: auto;
-    overflow: visible;
+    .layout-phone-playtest .log-panel.expanded #log {
+        flex: 1;
+        block-size: auto;
+    }
 }
 
 .layout-phone-playtest .sect-map-scene {
@@ -12848,49 +12895,6 @@ body.phone-sheet-open {
     width: 100%;
     min-height: 44px;
     box-sizing: border-box;
-}
-
-@media (min-width: 901px) {
-    .layout-phone-playtest .phone-bottom-chrome {
-        max-width: 480px;
-        left: 50%;
-        transform: translateX(-50%);
-    }
-}
-
-@media (orientation: landscape) and (max-height: 480px) {
-    .layout-phone-playtest {
-        --phone-log-h: 64px;
-        --phone-log-h-expanded: min(38dvh, 160px);
-    }
-
-    .layout-phone-playtest .game-screen {
-        min-height: 0;
-        padding-bottom: 0;
-    }
-
-    .layout-phone-playtest > header,
-    .layout-phone-playtest .phone-top-bar {
-        padding-bottom: 4px;
-        margin-bottom: 6px;
-    }
-
-    .layout-phone-playtest .phone-focal {
-        display: none;
-    }
-
-    .layout-phone-playtest .main-layout {
-        min-height: 56px;
-    }
-
-    .layout-phone-playtest .phone-bottom-chrome {
-        /* Keep expanded log and dock below the scene at short heights. */
-        position: static;
-        order: 1;
-        flex-shrink: 0;
-        max-width: none;
-        transform: none;
-    }
 }
 
 /* Overlay layout primitives. Existing panels retain their own width and theme. */

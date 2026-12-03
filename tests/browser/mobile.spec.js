@@ -11,10 +11,19 @@ async function createCharacter(page, { phone = true } = {}) {
     await page.evaluate(() => window.scrollTo(0, 0));
 }
 
-async function openPhoneAction(page, group, button) {
-    await page.locator(`[data-phone-sheet="${group}"]`).tap();
+function workspaceButton(page, name) {
+    return page.locator(`[data-phone-workspace="${name}"]`);
+}
+
+async function selectWorkspace(page, name) {
+    await tapInViewport(page, workspaceButton(page, name));
+    await expect(workspaceButton(page, name)).toHaveAttribute('aria-current', 'page');
+    await expect(page.locator(`#phone-${name}`)).toBeVisible();
+}
+
+async function openPhoneAction(page, workspace, button) {
+    await selectWorkspace(page, workspace);
     await page.locator(button).tap();
-    await expect(page.locator('#phoneGroupSheet')).toBeHidden();
 }
 
 async function tapInViewport(page, locator) {
@@ -47,6 +56,8 @@ test('active seclusion keeps Pause and Emerge available through dismissal attemp
     await page.touchscreen.tap(backBox.x + backBox.width / 2, backBox.y + backBox.height / 2);
     await expect(overlay).toBeVisible();
     await expect(back).toBeHidden();
+    expect(await page.evaluate(() => selectPhoneWorkspace('inventory'))).toBe(false);
+    await expect(workspaceButton(page, 'cultivation')).toHaveAttribute('aria-current', 'page');
     await page.keyboard.press('Escape');
     await expect(overlay).toBeVisible();
     expect(await page.evaluate(() => dismissTopOverlay())).toBe(false);
@@ -84,7 +95,8 @@ for (const phone of [true, false]) {
     test(`Three Refinements scrolls and opens Dantian at 320 px in ${phone ? 'phone mode' : 'the default layout'}`, async ({ game: { page } }) => {
         await page.setViewportSize({ width: 320, height: 568 });
         await createCharacter(page, { phone });
-        const cultivate = page.locator(phone ? '#phoneCultivateCta' : '#btnCultivate');
+        if (phone) await selectWorkspace(page, 'cultivation');
+        const cultivate = page.locator('#btnCultivate');
         await cultivate.tap();
         const shell = page.locator('.cultivation-hub-shell');
         await expect(shell.getByRole('heading', { name: /Three Refinements/ })).toBeInViewport({ ratio: 1 });
@@ -137,10 +149,9 @@ test('founding a sect and reopening a closed map show usable Sect grounds', asyn
     await page.locator('#playtestDevToggle').tap();
     await page.locator('[data-playtest-opt="freeActionGates"]').tap();
     await page.locator('#playtestGrantRealm').tap();
-    await expect(page.locator('#phoneGroupSheet')).toBeHidden();
     await openPhoneAction(page, 'more', '#playtestGrantRealm');
     await openPhoneAction(page, 'more', '#playtestGrant500');
-    await openPhoneAction(page, 'sect', '#btnSect');
+    await openPhoneAction(page, 'world', '#btnSect');
 
     await page.locator('#sectFoundNameInput').fill('Cloud Gate Sect');
     const before = await readProgress(page);
@@ -158,7 +169,7 @@ test('founding a sect and reopening a closed map show usable Sect grounds', asyn
 
     await page.locator('#mapClose').tap();
     await page.reload();
-    await openPhoneAction(page, 'sect', '#btnSect');
+    await openPhoneAction(page, 'world', '#btnSect');
     await expect(page.locator('#mapTabSect')).toHaveAttribute('aria-selected', 'true');
     await expect(courtyard).toBeVisible();
 
@@ -171,15 +182,15 @@ test('founding a sect and reopening a closed map show usable Sect grounds', asyn
 test('Cultivate is touch-operable at first paint in short landscape with either log height', async ({ game: { page } }) => {
     await page.setViewportSize({ width: 844, height: 390 });
     await createCharacter(page);
-    const cultivate = page.locator('#phoneCultivateCta');
+    await selectWorkspace(page, 'cultivation');
+    const cultivate = page.locator('#btnCultivate');
     await tapInViewport(page, cultivate);
     await expect(page.locator('#cultivationHubOverlay')).toBeVisible();
     await page.getByRole('button', { name: 'Back', exact: true }).tap();
     await expect(page.locator('#cultivationHubOverlay')).toBeHidden();
 
-    await tapInViewport(page, page.getByRole('button', { name: 'World', exact: true }));
-    await expect(page.locator('#phoneGroupSheet')).toBeVisible();
-    await page.locator('#phoneGroupSheetClose').tap();
+    await selectWorkspace(page, 'world');
+    await selectWorkspace(page, 'cultivation');
     await tapInViewport(page, page.locator('#btnLogExpand'));
     await expect(page.locator('#logPanel')).toHaveClass(/expanded/);
     await page.evaluate(() => window.scrollTo(0, 0));
@@ -189,7 +200,7 @@ test('Cultivate is touch-operable at first paint in short landscape with either 
     await expect(page.locator('#qiChamberOverlay')).toBeVisible();
 });
 
-test('phone Back retraces map layers and restores scene clock and sheet focus', async ({ game: { page } }) => {
+test('phone Back retraces map layers and restores the workspace clock and launcher focus', async ({ game: { page } }) => {
     await createCharacter(page);
     const clockStart = new Date('2026-01-01T00:00:00Z');
     await page.clock.install({ time: clockStart });
@@ -199,13 +210,13 @@ test('phone Back retraces map layers and restores scene clock and sheet focus', 
     await expect(play).toContainText('Pause');
     const before = await page.evaluate(() => ({ age: G.ageMonths, save: localStorage.getItem('xianxia_save') }));
 
-    const world = page.locator('[data-phone-sheet="world"]');
-    await world.tap();
+    await selectWorkspace(page, 'world');
     const mapButton = page.locator('#btnMap');
     await mapButton.tap();
     await expect(page.getByRole('dialog', { name: /World Map/ })).toBeVisible();
     await expect(page.locator('#mapTitle')).toBeFocused();
     await expect(play).toContainText('Held');
+    await expect(page.locator('#phoneCalendarState')).toHaveText('Held by interface');
     await expect(page.locator('body')).toHaveClass(/overlay-scroll-locked/);
     const content = page.locator('#mapPopup .overlay-scroll');
     const scrollY = await page.evaluate(() => window.scrollY);
@@ -236,16 +247,15 @@ test('phone Back retraces map layers and restores scene clock and sheet focus', 
     await back.tap();
     await expect(mapButton).toBeFocused();
     await expect(play).toContainText('Pause');
-    await back.tap();
-    await expect(world).toBeFocused();
+    await expect(back).toBeHidden();
+    await expect(workspaceButton(page, 'world')).toHaveAttribute('aria-current', 'page');
     await expect(page.locator('body')).not.toHaveClass(/overlay-scroll-locked/);
     expect(await page.evaluate(() => ({ age: G.ageMonths, save: localStorage.getItem('xianxia_save') }))).toEqual(before);
 });
 
 test('a nested stats guide keeps keyboard focus within the dialog and returns to Character', async ({ game: { page } }) => {
     await createCharacter(page);
-    const character = page.locator('#phoneOpenCharacter');
-    await character.tap();
+    await selectWorkspace(page, 'character');
     const guideButton = page.locator('#btnStatGuide');
     await guideButton.tap();
     const guide = page.getByRole('dialog', { name: /Cultivation Stats/ });
@@ -257,14 +267,14 @@ test('a nested stats guide keeps keyboard focus within the dialog and returns to
     await expect(close).toBeFocused();
     await close.tap();
     await expect(guideButton).toBeFocused();
-    await page.getByRole('button', { name: 'Back', exact: true }).tap();
-    await expect(character).toBeFocused();
+    await expect(page.getByRole('button', { name: 'Back', exact: true })).toBeHidden();
+    await expect(workspaceButton(page, 'character')).toHaveAttribute('aria-current', 'page');
 });
 
 test('the other cultivation chambers return to their cards', async ({ game: { page } }) => {
     await createCharacter(page);
     const back = page.getByRole('button', { name: 'Back', exact: true });
-    await page.locator('#phoneCultivateCta').tap();
+    await openPhoneAction(page, 'cultivation', '#btnCultivate');
     for (const { card, chamber, flag, close } of [
         { card: '#cultivationHubBody', chamber: '#bodyChamberOverlay', flag: 'inBodyChamber', close: '#bodyChamberReturn' },
         { card: '#cultivationHubSoul', chamber: '#soulChamberOverlay', flag: 'inSoulChamber', close: null }
@@ -278,7 +288,7 @@ test('the other cultivation chambers return to their cards', async ({ game: { pa
         expect(await page.evaluate(key => G[key], flag)).toBe(false);
     }
     await back.tap();
-    await expect(page.locator('#phoneCultivateCta')).toBeFocused();
+    await expect(page.locator('#btnCultivate')).toBeFocused();
 });
 
 test('combat techniques dismiss by Escape and phone Back while combat stays committed', async ({ game: { page } }) => {
@@ -309,4 +319,199 @@ test('combat techniques dismiss by Escape and phone Back while combat stays comm
     await expect(techButton).toBeFocused();
     await expect(combat).toBeVisible();
     expect(await state()).toEqual(before);
+});
+
+for (const viewport of [
+    { width: 320, height: 568 },
+    { width: 390, height: 844 },
+    { width: 844, height: 390 }
+]) {
+    test(`the five labelled workspaces fit and accept taps at ${viewport.width} × ${viewport.height}`, async ({ game: { page } }) => {
+        await page.setViewportSize(viewport);
+        await createCharacter(page);
+        const nav = page.getByRole('navigation', { name: 'Primary workspaces' });
+        const calendar = page.locator('#worldClockBar');
+        const date = page.locator('#phoneCalendarDate');
+        const log = page.locator('#logPanel');
+        await expect(workspaceButton(page, 'world')).toHaveAttribute('aria-current', 'page');
+        await expect(page.locator('#sceneZoneName')).toContainText('Redwell');
+        await expect(page.locator('#phonePlaytestChrome')).toContainText('Mei Mobile');
+        await expect(date).toHaveText(/^Year \d+ · Month \d+ · Week [1-4]$/);
+        const before = await page.evaluate(() => ({ age: G.ageMonths, save: localStorage.getItem('xianxia_save') }));
+        const shared = await page.evaluateHandle(() => [document.getElementById('worldClockBar'), document.getElementById('logPanel')]);
+
+        for (const [label, content] of [
+            ['Cultivation', '#btnCultivate'],
+            ['Character', '#btnStatGuide'],
+            ['Inventory', '#gearSlotsGrid .gear-slot-card'],
+            ['More', '#btnSettingsToggle'],
+            ['World', '#btnMap']
+        ]) {
+            const button = nav.getByRole('button', { name: label, exact: true });
+            const box = await button.boundingBox();
+            expect(box.width).toBeGreaterThanOrEqual(44);
+            expect(box.height).toBeGreaterThanOrEqual(44);
+            await selectWorkspace(page, label.toLowerCase());
+            await expect(page.locator(content).first()).toBeVisible();
+            await expect(nav.locator('[aria-current="page"]')).toHaveCount(1);
+            await expect(calendar).toBeInViewport({ ratio: 1 });
+            await expect(log).toBeInViewport({ ratio: 1 });
+        }
+        await nav.getByRole('button', { name: 'Character', exact: true }).focus();
+        await page.keyboard.press('Space');
+        await expect(workspaceButton(page, 'character')).toHaveAttribute('aria-current', 'page');
+        await expect(page.locator('#phoneCalendarState')).toHaveText('Paused');
+        const characterScroll = await page.locator('#phone-character').evaluate(element => {
+            element.scrollTop = 130;
+            return element.scrollTop;
+        });
+        expect(characterScroll).toBeGreaterThan(0);
+        await selectWorkspace(page, 'world');
+        await selectWorkspace(page, 'character');
+        expect(await page.locator('#phone-character').evaluate(element => element.scrollTop)).toBe(characterScroll);
+        expect(await shared.evaluate(([clock, logPanel]) =>
+            clock === document.getElementById('worldClockBar') && logPanel === document.getElementById('logPanel')
+        )).toBe(true);
+        expect(await page.evaluate(() => ({
+            width: document.documentElement.scrollWidth,
+            height: document.documentElement.scrollHeight
+        }))).toEqual(viewport);
+        expect(await page.evaluate(() => ({ age: G.ageMonths, save: localStorage.getItem('xianxia_save') }))).toEqual(before);
+    });
+}
+
+test('calendar speed, playback and a committed session survive switching workspaces', async ({ game: { page } }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await createCharacter(page);
+    const clockStart = new Date('2026-01-01T00:00:00Z');
+    await page.clock.install({ time: clockStart });
+    await page.clock.pauseAt(new Date(clockStart.getTime() + 1000));
+    const play = page.locator('#worldClockPlayPause');
+    const fast = page.getByRole('button', { name: 'Fast', exact: true });
+    const state = page.locator('#phoneCalendarState');
+    const date = page.locator('#phoneCalendarDate');
+    await expect(state).toHaveText('Paused');
+    await tapInViewport(page, fast);
+    await expect(fast).toHaveAttribute('aria-pressed', 'true');
+    expect(await fast.evaluate(button => button.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
+
+    await openPhoneAction(page, 'cultivation', '#btnCultivate');
+    await page.locator('#cultivationHubFocus').tap();
+    await expect(page.locator('#cultivationHubOverlay')).toBeHidden();
+    const activity = page.locator('#playerActivityPanel');
+    const activityText = page.locator('#phoneCalendarActivityText');
+    const stopExploring = page.locator('#phoneCalendarActivityStop');
+    const initialDate = await date.textContent();
+    await expect(activity).toContainText('Focused cultivation');
+    await expect(state).toHaveText('Paused');
+    await tapInViewport(page, play);
+    await expect(state).toHaveText('Running');
+    await selectWorkspace(page, 'character');
+    await tapInViewport(page, play);
+    await expect(state).toHaveText('Paused');
+    await expect(activity).toContainText('Paused');
+    const pausedAge = await page.evaluate(() => G.ageMonths);
+    await page.clock.runFor(2700);
+    expect(await page.evaluate(() => G.ageMonths)).toBe(pausedAge);
+    await selectWorkspace(page, 'inventory');
+    await expect(fast).toHaveAttribute('aria-pressed', 'true');
+    await tapInViewport(page, play);
+    await page.clock.runFor(2700);
+    expect(await page.evaluate(() => G.ageMonths)).toBe(pausedAge + 0.25);
+    await expect(date).not.toHaveText(initialDate);
+    await expect(activity).toContainText('left');
+    await tapInViewport(page, activity.getByRole('button', { name: 'Cancel', exact: true }));
+    await expect(activity).toBeHidden();
+    await expect(state).toHaveText('Paused');
+    await expect(activityText).toHaveText('No active activity');
+    await expect(stopExploring).toBeHidden();
+    expect(await page.evaluate(() => ({
+        age: G.ageMonths, activity: getPlayerActivity(), requested: isWorldClockPlayRequested()
+    }))).toEqual({ age: pausedAge + 0.25, activity: null, requested: false });
+
+    await openPhoneAction(page, 'world', '#btnExplore');
+    await selectWorkspace(page, 'more');
+    await expect(activityText).toHaveText('Exploring');
+    await expect(stopExploring).toHaveAccessibleName('Stop exploring');
+    await tapInViewport(page, stopExploring);
+    await expect(activityText).toHaveText('No active activity');
+    await expect(stopExploring).toBeHidden();
+    expect(await page.evaluate(() => getWorldClockStance())).toBe(null);
+    await expect(page.locator('#log .entry').first()).toContainText('You stop exploring.');
+});
+
+test('log modes preserve history and anchor across navigation and new events', async ({ game: { page } }) => {
+    await createCharacter(page);
+    const panel = page.locator('#logPanel');
+    const log = page.locator('#log');
+    const workspace = page.locator('#phone-world');
+    const addEntries = (count, prefix) => page.evaluate(({ count, prefix }) => {
+        for (let index = 1; index <= count; index++) addLog(`${prefix} ${index}`);
+    }, { count, prefix });
+    const firstVisibleEvent = () => log.evaluate(element => {
+        const top = element.getBoundingClientRect().top;
+        const row = [...element.children].find(entry => entry.getBoundingClientRect().bottom > top);
+        return { text: row.textContent, offset: row.getBoundingClientRect().top - top };
+    });
+    const expectReadingPosition = async anchor => {
+        const current = await firstVisibleEvent();
+        expect(current.text).toBe(anchor.text);
+        expect(Math.abs(current.offset - anchor.offset)).toBeLessThanOrEqual(1);
+    };
+
+    await expect(panel).toHaveAttribute('data-phone-log-mode', 'compact');
+    await addEntries(30, 'Chronicle entry');
+    const compact = await log.boundingBox();
+    await tapInViewport(page, panel.getByRole('button', { name: 'Expand', exact: true }));
+    await expect(panel).toHaveAttribute('data-phone-log-mode', 'expanded');
+    expect((await log.boundingBox()).height).toBeGreaterThan(compact.height * 2);
+    await log.evaluate(element => { element.scrollTop = 180; });
+    const anchor = await firstVisibleEvent();
+    await selectWorkspace(page, 'more');
+    await expect(panel).toHaveAttribute('data-phone-log-mode', 'expanded');
+    await addEntries(4, 'New event');
+    await expectReadingPosition(anchor);
+
+    await tapInViewport(page, panel.getByRole('button', { name: 'Minimise' }));
+    await expect(log).toBeHidden();
+    await expect(panel.getByRole('status')).toHaveText('0 unread');
+    await selectWorkspace(page, 'world');
+    await addEntries(2, 'While minimised');
+    await expect(panel.getByRole('status')).toHaveText('2 unread');
+    await expect(panel).toHaveAttribute('data-phone-log-mode', 'minimised');
+    await tapInViewport(page, panel.getByRole('button', { name: 'Show log' }));
+    await expect(panel).toHaveAttribute('data-phone-log-mode', 'expanded');
+    await expectReadingPosition(anchor);
+    await expect(log.locator('.entry').first()).toHaveText('While minimised 2');
+    await tapInViewport(page, panel.getByRole('button', { name: 'Compact', exact: true }));
+    await expect(panel).toHaveAttribute('data-phone-log-mode', 'compact');
+    await expect(log).toBeVisible();
+    await expect(workspace).toBeInViewport({ ratio: 1 });
+});
+
+test('the phone preference restores the existing desktop controls and inventory', async ({ game: { page } }) => {
+    await createCharacter(page, { phone: false });
+    const checkbox = page.getByRole('checkbox', { name: 'Phone playtest layout' });
+    await expect(page.locator('#phoneNavigation')).toBeHidden();
+    await page.locator('#btnSettingsToggle').tap();
+    await expect(checkbox).not.toBeChecked();
+    await checkbox.tap();
+    await expect(workspaceButton(page, 'world')).toBeFocused();
+
+    await selectWorkspace(page, 'inventory');
+    await expect(page.locator('#phone-inventory #inventoryList')).toBeVisible();
+    await expect(page.locator('#inventoryPopup')).toBeHidden();
+    await page.locator('#inventoryHeaderForge').tap();
+    await expect(page.locator('#forgeChamberOverlay')).toBeVisible();
+    await page.getByRole('button', { name: 'Back', exact: true }).tap();
+    await expect(page.locator('#forgeChamberOverlay')).toBeHidden();
+    await expect(workspaceButton(page, 'inventory')).toHaveAttribute('aria-current', 'page');
+
+    await selectWorkspace(page, 'more');
+    await checkbox.tap();
+    await expect(page.locator('#phoneNavigation')).toBeHidden();
+    await expect(page.locator('.sidebar #btnSettingsToggle')).toBeVisible();
+    await expect(checkbox).toBeFocused();
+    await page.locator('#btnInventory').tap();
+    await expect(page.locator('#inventoryPopup #inventoryList')).toBeVisible();
 });
