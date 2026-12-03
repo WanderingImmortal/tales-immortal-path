@@ -264,7 +264,9 @@ function returnToCreationAfterReincarnation() {
         return false;
     }
 
-    G = { log: [], gameOver: false };
+    // Creation reads the starter defaults before assigning all of the new life's fields.
+    // Keep the draft unnamed so autosaves cannot write it before creation starts.
+    G = { ...createInitialGameState(), name: '' };
     currentZone = 'dustbone';
     document.getElementById('load-error').hidden = true;
     document.getElementById('game-screen').style.display = 'none';
