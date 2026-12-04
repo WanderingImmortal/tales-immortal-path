@@ -48,6 +48,30 @@ Expand the mortal qi ladder from **7 → 9 realms** (indices `0–8`). Early blo
 - **Soul embryo (owner lean 2026-10-12):** shared auto-awaken from dantian/vessel at idx 3 is **deprecated** — remove or restrict to **spirit track only** when spirit/combat pass ships. Body ladder does **not** depend on embryo. See [`spirit-path-full-design.md`](spirit-path-full-design.md) § Soul embryo policy.
 - **Body vs soul combat (owner lean 2026-10-12):** minimal **realm / dense lifeforce** soul resist; **treasures** (wards, dharma-style gear) as primary counter to soul arts; **Martial Intent** = tempo / stagger / press — **not** soul HP damage (qi Weapon Intent keeps soul-cut at high investment). [`body-martial-intent.md`](body-martial-intent.md).
 
+## Independent player progression (author direction, 2026-12-05)
+
+Qi, Body and Soul each own their realm, progress and breakthrough. The player can practise and advance any of them without choosing a primary path. The ordered indices identify stages within each ladder. Access to a shared system still follows that system’s own design.
+
+### Current implementation and verification
+
+- The character summary and Three Refinements report each path. A chamber works on its own track. Break shows all ready paths when more than one can advance. Existing saves keep their track records and legacy focus, which still supplies compatibility fields for systems such as combat.
+- Qi Condensation uses the stored band and the same overall fill for its label and bar. Late and Peak allow a breakthrough. Later Qi realms use their own seals. Qi’s Foundation Establishment nature stamp belongs to the Qi seal. See [Qi Condensation](qi-condensation-depth.md) and [the Qi method lock](technique-driven-cultivation.md#stamp--lock-q4-q7).
+- External Tempering’s Shell Tempered is a title. Exterior Progress is the Skin and Flesh average. Each layer must meet the Settled floor and the shell must be sealed before bracing. Body’s Nerve Sea follows Body layers. Upper Body realms use the existing placeholder seal flow, and the interface identifies their training as pending. See [External Tempering’s breakthrough axes](body-external-tempering-baseline.md#breakthrough-vs-training-axes-owner-2026-10-16) and [the meridian design lock](body-path-no-meridians.md).
+- Soul readiness uses the Spirit Foundation threshold, the Soul track’s own seal and its existing Soul Mass alternatives. Soul birth from another track still opens the palace depths in the current implementation. See [the Spirit path](spirit-path-full-design.md).
+- Browser regressions cover the individual paths, simultaneous readiness, a successful independent advance, a Body seal after reload, legacy focus and failed-attempt state, and desktop and touch navigation. See [the production browser tests](../../tests/browser/independent-cultivation.spec.js).
+
+### World access
+
+- **Documented Qi-specific requirements.** Weapon Intent follows the Dantian’s realm and can sleep off the Qi focus under its existing rules. Meridians belong to Qi. Redwell’s courtyard is documented as requiring Foundation Establishment, although the purchase and listings compare the saved focus realm. That implementation can admit another path or hide eligibility from a qualified Qi cultivator. The earlier note describes the required realm by name without resolving eligibility by another route. See [Weapon Intent](weapon-intent-cultivation.md), [meridians](body-path-no-meridians.md) and [Redwell](redwell-starter-city.md).
+- **Existing shared gates.** Sect founding and forbidden grounds already use an any-refinement major-realm check. The old Qi Condensation UI could hide Forbidden Grounds even for a qualified Body or Soul cultivator. The shared action display now follows its action gate. See [action gates](../../action-gates.js).
+- **Focus-dependent world code awaiting review.** Regional and location access, danger warnings, and some Dao fragment checks still read the saved focus realm. The Dao action and its fragment checks use different tier sources. Resolve each gate’s ownership before changing who can travel, qualify or buy. See [locations](../../locations.js), [geography](../../world-geography.js), [Redwell and travel](../../qc-depth.js) and [Dao fragment actions](../../main.js).
+
+### Open design questions
+
+- Which rites and scars should Body use at the transitions that currently reuse Qi tribulation scripts?
+- Should Soul continue inheriting a seal on entering a new realm, and when should the deferred soul-embryo policy replace the current cross-path awakening?
+- What world privileges should each Body or Soul realm confer in places currently described by Qi names? Which gates are institutional recognition, and which require a particular technique or capacity?
+
 ## Mortal ladder (draft)
 
 | Idx | Realm | Notes |

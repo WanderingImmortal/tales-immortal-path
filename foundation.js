@@ -39,7 +39,7 @@ function getCultivationPillarTotal() {
 function grantCultivationPillar(pillar, amount, options) {
     if (!amount || !pillar) return 0;
     ensureCultivationBaseState();
-    const caps = getCultivationPillarCaps();
+    const caps = getCultivationPillarCaps(options?.realmIdx);
     const cap = caps[pillar];
     const before = G.cultivationBase[pillar] || 0;
     const next = options?.uncapped || cap == null
@@ -86,15 +86,15 @@ function getMeridianFlowGrant(openCountBefore) {
 
 function applyChamberGatherRootGrant() {
     const amount = CULTIVATION_BASE_BALANCE.pillarGrants?.gatherQiRoot ?? 0.25;
-    return grantCultivationPillar('root', amount);
+    return grantCultivationPillar('root', amount, { realmIdx: getTrackRealmIdx('dantian') });
 }
 
 function applyChamberExpandRootGrant() {
     const amount = CULTIVATION_BASE_BALANCE.pillarGrants?.expandDantianRoot ?? 1.5;
-    return grantCultivationPillar('root', amount);
+    return grantCultivationPillar('root', amount, { realmIdx: getTrackRealmIdx('dantian') });
 }
 
-function checkCultivationDensityMilestones() {
+function checkCultivationDensityMilestones(realmIdx) {
     if (typeof getQiDensity !== 'function') return 0;
     ensureCultivationMilestones();
     const cfg = CULTIVATION_BASE_BALANCE.pillarGrants || {};
@@ -106,14 +106,14 @@ function checkCultivationDensityMilestones() {
         const key = String(t);
         if (total >= t && !G.cultivationMilestones.density[key]) {
             G.cultivationMilestones.density[key] = true;
-            granted += grantCultivationPillar('root', rootPer);
+            granted += grantCultivationPillar('root', rootPer, { realmIdx });
         }
     });
     return granted;
 }
 
-function grantConsolidationStability(amount) {
-    return grantCultivationPillar('stability', amount);
+function grantConsolidationStability(amount, realmIdx) {
+    return grantCultivationPillar('stability', amount, { realmIdx });
 }
 
 function grantMeridianOpenFlow(openCountBefore) {
@@ -127,12 +127,12 @@ function grantMeridianAttemptFlow() {
 
 function grantPerfectFoundationFlow() {
     const amount = CULTIVATION_BASE_BALANCE.pillarGrants?.perfectFoundationFlow ?? 2;
-    return grantCultivationPillar('flow', amount);
+    return grantCultivationPillar('flow', amount, { realmIdx: getTrackRealmIdx('dantian') });
 }
 
-function grantPeakGrindStability() {
+function grantPeakGrindStability(realmIdx) {
     const amount = CULTIVATION_BASE_BALANCE.pillarGrants?.peakGrindStability ?? 1;
-    return grantCultivationPillar('stability', amount);
+    return grantCultivationPillar('stability', amount, { realmIdx });
 }
 
 function formatPillarGrant(pillar, amount) {

@@ -37,12 +37,10 @@ function getConsolidationDef(realmIdx) {
     return CONSOLIDATION_BY_REALM[realmIdx] || null;
 }
 
-function getPathCapstone(realmIdx) {
-    const cap = PATHS[G.path]?.capstone || PATHS.qi.capstone;
-    const idx = realmIdx ?? (typeof getFocusRealmIdxForConsolidation === 'function'
-        ? getFocusRealmIdxForConsolidation()
-        : (G.realmIdx ?? 0));
-    if (G.path === 'body' && idx === 0) {
+function getPathCapstone(realmIdx, track = getFocusTrack()) {
+    const cap = getTrackPathData(track).capstone;
+    const idx = realmIdx ?? getTrackRealmIdx(track);
+    if (track === 'vessel' && idx === 0) {
         return {
             ...cap,
             button: '🏛️ Seal the Shell',
@@ -56,12 +54,12 @@ function getPathCapstone(realmIdx) {
     return cap;
 }
 
-function getStatTotal() {
-    return getCultivationPowerStat() + G.vitality + G.spirit + G.will;
+function getStatTotal(track) {
+    return getCultivationPowerStat(track) + G.vitality + G.spirit + G.will;
 }
 
 function getQiPathProgressPct() {
-    const def = getConsolidationDef(G.realmIdx);
+    const def = getConsolidationDef(getTrackRealmIdx('dantian'));
     if (!def) return 0;
     const peak = def.peak;
     const maxQi = getMaxQi();
@@ -73,7 +71,7 @@ function getQiPathProgressPct() {
     const checks = [
         { w: 0.35, p: Math.min(1, G.qi / Math.max(1, fillNeed)) },
         { w: 0.25, p: Math.min(1, getQiDensity() / densityNeed) },
-        { w: 0.25, p: Math.min(1, getStatTotal() / statNeed) }
+        { w: 0.25, p: Math.min(1, getStatTotal('dantian') / statNeed) }
     ];
     if (meridianNeed > 0) {
         checks.push({ w: 0.15, p: Math.min(1, getMeridianOpenCount() / meridianNeed) });
@@ -82,13 +80,9 @@ function getQiPathProgressPct() {
     return Math.round(checks.reduce((s, c) => s + c.w * c.p, 0) / totalW * 100);
 }
 
-function getChamberLayerPathProgressPct(layerOrder, getLayerProgress, trackRealmIdx) {
+function getChamberLayerPathProgressPct(layerOrder, getLayerProgress, trackRealmIdx = getTrackRealmIdx('spirit')) {
     if (!layerOrder?.length || typeof getLayerProgress !== 'function') return 0;
-    const realmLayerIdx = trackRealmIdx != null
-        ? Math.min(trackRealmIdx, layerOrder.length - 1)
-        : (typeof getTrackRealmIdx === 'function'
-            ? Math.min(getTrackRealmIdx('spirit'), layerOrder.length - 1)
-            : Math.min(G.realmIdx, layerOrder.length - 1));
+    const realmLayerIdx = Math.min(trackRealmIdx, layerOrder.length - 1);
     let totalPct = 0;
     for (let i = 0; i <= realmLayerIdx; i++) {
         totalPct += i < realmLayerIdx ? 100 : getLayerProgress(layerOrder[i]);
@@ -96,27 +90,14 @@ function getChamberLayerPathProgressPct(layerOrder, getLayerProgress, trackRealm
     return Math.round(totalPct / (realmLayerIdx + 1));
 }
 
-function getRealmProgressPct() {
-    const def = getConsolidationDef(G.realmIdx);
-    if (!def) return isRealmConsolidated(G.realmIdx) ? 100 : 0;
+function getRealmProgressPct(track = getFocusTrack()) {
+    const idx = getTrackRealmIdx(track);
+    if (!getConsolidationDef(idx)) return isTrackRealmConsolidated(track, idx) ? 100 : 0;
 
-    let pct;
-    if (G.path === 'body' && typeof getBodyVesselRealmProgressPct === 'function') {
-        pct = getBodyVesselRealmProgressPct(getFocusRealmIdxForConsolidation());
-    } else if (G.path === 'body' && typeof getBodyRealmProgressPct === 'function') {
-        pct = getBodyRealmProgressPct();
-    } else if (G.path === 'soul' && typeof getSpiritTrackProgressPct === 'function') {
-        pct = getSpiritTrackProgressPct();
-    } else if (G.path === 'soul' && typeof getSoulRealmProgressPct === 'function') {
-        pct = getSoulRealmProgressPct();
-    } else {
-        pct = getQiPathProgressPct();
-    }
-
-    if (G.realmPeakGrindBoost) {
-        pct = Math.min(REALM_PROGRESS_TIERS.peakPct, pct + G.realmPeakGrindBoost);
-    }
-    return Math.min(REALM_PROGRESS_TIERS.peakPct, Math.max(0, pct));
+    if (track === 'vessel') return getBodyVesselRealmProgressPct(idx);
+    if (track === 'spirit') return getSpiritTrackProgressPct();
+    if (isQiCondensationRealm(track)) return getQcOverallBandFillPct(track);
+    return clamp(getQiPathProgressPct() + (G.realmPeakGrindBoost || 0), 0, REALM_PROGRESS_TIERS.peakPct);
 }
 
 function getRealmProgressTierFromPct(pct) {
@@ -127,9 +108,9 @@ function getRealmProgressTierFromPct(pct) {
     return 'insufficient';
 }
 
-function getConsolidationTier(realmIdx) {
-    ensureConsolidationState();
-    const entry = G.realmConsolidation[realmIdx ?? G.realmIdx];
+function getConsolidationTier(realmIdx, track = getFocusTrack()) {
+    const idx = realmIdx ?? getTrackRealmIdx(track);
+    const entry = G.cultivation?.[track]?.consolidation?.[idx];
     if (!entry?.done) return null;
     if (entry.perfect) return 'perfect';
     return entry.tier || 'peak';
@@ -140,7 +121,7 @@ function getBreakthroughTierScale(tier) {
 }
 
 function getPeakProgress() {
-    const def = getConsolidationDef(G.realmIdx);
+    const def = getConsolidationDef(getTrackRealmIdx('dantian'));
     if (!def) return { ready: false, reasons: ['No consolidation defined for this realm.'] };
 
     const peak = def.peak;
@@ -158,9 +139,9 @@ function getPeakProgress() {
         ready = false;
         reasons.push(`Density ${getQiDensity()}/${densityNeed} (cultivate to refine)`);
     }
-    if (getStatTotal() < (peak.minTotalStats || 0)) {
+    if (getStatTotal('dantian') < (peak.minTotalStats || 0)) {
         ready = false;
-        reasons.push(`Cultivation ${Math.floor(getStatTotal())}/${peak.minTotalStats}`);
+        reasons.push(`Cultivation ${Math.floor(getStatTotal('dantian'))}/${peak.minTotalStats}`);
     }
     if ((peak.minMeridians || 0) > getMeridianOpenCount()) {
         ready = false;
@@ -171,9 +152,9 @@ function getPeakProgress() {
     return { ready, reasons, fillNeed, densityNeed, def };
 }
 
-function isAtRealmPeak() {
-    return getRealmProgressPct() >= REALM_PROGRESS_TIERS.peakPct
-        && (G.path !== 'qi' || getPeakProgress().ready);
+function isAtRealmPeak(track = getFocusTrack()) {
+    return getRealmProgressPct(track) >= REALM_PROGRESS_TIERS.peakPct
+        && (track !== 'dantian' || getPeakProgress().ready);
 }
 
 function isRealmConsolidated(realmIdx) {
@@ -181,86 +162,33 @@ function isRealmConsolidated(realmIdx) {
     return !!(G.realmConsolidation[realmIdx]?.done);
 }
 
-function syncFocusForConsolidationAction() {
-    const chamberTrack = typeof getActiveChamberTrack === 'function' ? getActiveChamberTrack() : null;
-    if (chamberTrack && typeof syncFocusToCultivationTrack === 'function') {
-        syncFocusToCultivationTrack(chamberTrack);
-        return;
-    }
-    if (typeof ensurePathFocusTrack === 'function') ensurePathFocusTrack();
+function getSealActionTrack() {
+    return getActiveChamberTrack() || getFocusTrack();
 }
 
-function getChamberConsolidateAllowOpts() {
-    if (G.inBodyChamber) return { allowBodyChamber: true };
-    if (G.inSoulChamber) return { allowSoulChamber: true };
-    if (G.inQiChamber) return { allowQiChamber: true };
-    return undefined;
-}
-
-function getFocusRealmIdxForConsolidation() {
-    if (typeof getFocusTrack === 'function' && typeof getTrackRealmIdx === 'function') {
-        return getTrackRealmIdx(getFocusTrack());
-    }
-    return G.realmIdx ?? 0;
-}
-
-function canBreakthroughToNextRealm() {
-    if (typeof getFocusTrack === 'function' && typeof isTrackRealmConsolidated === 'function') {
-        const focus = getFocusTrack();
-        if (focus === 'vessel' || focus === 'spirit') {
-            return isTrackRealmConsolidated(focus, getTrackRealmIdx(focus));
-        }
-    }
-    if (G.path === 'body' && typeof isTrackRealmConsolidated === 'function') {
-        return isTrackRealmConsolidated('vessel', getFocusRealmIdxForConsolidation());
-    }
-    if (typeof isQiCondensationRealm === 'function' && isQiCondensationRealm()) {
-        return typeof hasQcBandBreakthroughReady === 'function' && hasQcBandBreakthroughReady();
-    }
-    return isRealmConsolidated(getFocusRealmIdxForConsolidation());
-}
-
-function canSealAtCurrentProgress() {
-    if (typeof isQiCondensationRealm === 'function' && isQiCondensationRealm()) return false;
-    if (isRealmConsolidated(G.realmIdx)) return false;
-    if (G.path === 'body' && typeof isBodyVesselSpineSettledComplete === 'function'
-        && typeof getBodyVesselSettledFloorBlockReason === 'function') {
-        const focusIdx = typeof getFocusRealmIdxForConsolidation === 'function'
-            ? getFocusRealmIdxForConsolidation()
-            : G.realmIdx;
-        if (getBodyVesselSettledFloorBlockReason(focusIdx)) return false;
-    }
-    const tier = getRealmProgressTierFromPct();
-    return tier === 'settled' || tier === 'peak';
-}
-
-function getConsolidationBlockReason() {
-    if (canBreakthroughToNextRealm()) return null;
-    if (G.path === 'body' && typeof getBodyVesselSettledFloorBlockReason === 'function') {
-        const floor = getBodyVesselSettledFloorBlockReason(getFocusRealmIdxForConsolidation());
+function getSealProgressBlockReason(track) {
+    const idx = getTrackRealmIdx(track);
+    if (isQiCondensationRealm(track)) return 'Gather to Late Qi Condensation to break through.';
+    if (!getConsolidationDef(idx)) return 'No seal is available at this realm.';
+    if (isTrackRealmConsolidated(track, idx)) return 'This realm is already sealed.';
+    if (track === 'vessel') {
+        const floor = getBodyVesselSettledFloorBlockReason(idx);
         if (floor) return floor;
     }
-    if (typeof isQiCondensationRealm === 'function' && isQiCondensationRealm()) {
-        const stage = typeof getQcBandStage === 'function' ? getQcBandStage() : 'early';
-        if (stage === 'early' || stage === 'mid') {
-            return 'Gather qi until Late Qi Condensation, then Break Through — there is no Seal at this realm.';
-        }
-        return 'Reach Late Qi Condensation by gathering qi, then Break Through.';
-    }
-    const def = getConsolidationDef(G.realmIdx);
-    if (!def) return 'Consolidation not available at this realm.';
-    const pct = getRealmProgressPct();
-    const capstone = getPathCapstone();
-    if (G.path === 'body' && typeof getBodyVesselSettledFloorBlockReason === 'function') {
-        const floor = getBodyVesselSettledFloorBlockReason(
-            typeof getFocusRealmIdxForConsolidation === 'function' ? getFocusRealmIdxForConsolidation() : G.realmIdx
-        );
-        if (floor) return floor;
-    }
+    const pct = getRealmProgressPct(track);
     if (pct < REALM_PROGRESS_TIERS.settledPct) {
-        return `${pct}% realm progress — reach ${REALM_PROGRESS_TIERS.settledPct}% (Settled) via cultivation chambers, then ${capstone.settledAction}.`;
+        return `${pct}% realm progress — reach Settled (${REALM_PROGRESS_TIERS.settledPct}%).`;
     }
-    return `${capstone.settledAction} at ${getRealm()} before attempting breakthrough.`;
+    return null;
+}
+
+function canSealAtCurrentProgress(track = getFocusTrack()) {
+    return !getSealProgressBlockReason(track);
+}
+
+function getConsolidationBlockReason(track = getFocusTrack()) {
+    const reason = getSealProgressBlockReason(track);
+    return reason || `${getPathCapstone(undefined, track).settledAction} before attempting breakthrough.`;
 }
 
 function getConsolidationStoneCost(def, perfect) {
@@ -279,9 +207,9 @@ function canAffordConsolidation(def, perfect) {
     return { ok: true, stones };
 }
 
-function canPerfectConsolidation(def) {
+function canPerfectConsolidation(def, track = getFocusTrack()) {
     if (!def?.perfect) return { ok: false, message: 'No perfect path for this realm.' };
-    if (!isAtRealmPeak()) return { ok: false, message: 'Perfect consolidation requires Peak (100%) progress.' };
+    if (!isAtRealmPeak(track)) return { ok: false, message: 'Perfect consolidation requires Peak (100%) progress.' };
     const p = def.perfect;
     if ((p.minMeridians || 0) > getMeridianOpenCount()) {
         return { ok: false, message: `Perfect requires ${p.minMeridians} open meridians.` };
@@ -291,8 +219,8 @@ function canPerfectConsolidation(def) {
     return { ok: true };
 }
 
-function getMiniTribulationPreview() {
-    const severity = 14 + G.realmIdx * 5;
+function getMiniTribulationPreview(track = getFocusTrack()) {
+    const severity = 14 + getTrackRealmIdx(track) * 5;
     let resist = getEffectiveFoundation() * 3 + G.will * 0.9 + G.spirit * 0.9 + getQiDensity() * 2
         + Math.floor((G.lightningResist || 0) / 4);
     if (typeof getTranscendenceTribulationResistPct === 'function') {
@@ -301,8 +229,8 @@ function getMiniTribulationPreview() {
     return { severity, resist: Math.round(resist), likely: resist >= severity };
 }
 
-function resolveConsolidationMiniTribulation() {
-    const { severity, resist, likely } = getMiniTribulationPreview();
+function resolveConsolidationMiniTribulation(track) {
+    const { severity, resist, likely } = getMiniTribulationPreview(track);
     const passed = resist >= severity;
     addLog(passed
         ? `⚡ Mini-tribulation weathered! (${resist} vs ${severity})`
@@ -396,15 +324,11 @@ function getConsolidationDaoSpeedMult() {
     return 1 + (G.consolidationBonuses?.daoSpeedPct || 0);
 }
 
-function getBreakthroughTierForRealm(realmIdx) {
-    return getConsolidationTier(realmIdx) || 'peak';
-}
-
-function getBreakthroughLifespanPreview(realmIdx, tier) {
-    realmIdx = realmIdx ?? G.realmIdx;
-    tier = tier || getBreakthroughTierForRealm(realmIdx);
+function getBreakthroughLifespanPreview(realmIdx, tier, track = getFocusTrack()) {
+    realmIdx = realmIdx ?? getTrackRealmIdx(track);
+    tier = tier || getConsolidationTier(realmIdx, track) || 'peak';
     const scale = getBreakthroughTierScale(tier);
-    const nextCap = getLifespanForRealm(realmIdx);
+    const nextCap = getLifespanForRealm(Math.max(realmIdx + 1, getEffectiveRealmTier()));
     const currentLifespan = getPlayerLifespanMonths();
     const gainedMonths = Math.max(0, nextCap - currentLifespan);
     const scaledGain = Math.floor(gainedMonths * scale.lifespanMult);
@@ -419,12 +343,12 @@ function getBreakthroughLifespanPreview(realmIdx, tier) {
     };
 }
 
-function getPeakGrindEstimate() {
-    const pct = getRealmProgressPct();
+function getPeakGrindEstimate(track = getFocusTrack()) {
+    const pct = getRealmProgressPct(track);
     if (pct >= REALM_PROGRESS_TIERS.peakPct) return { months: 0, pct, canGrind: false };
     if (pct < REALM_PROGRESS_TIERS.settledPct) return { months: null, pct, canGrind: false };
 
-    const cfg = PEAK_GRIND_BY_PATH[G.path] || PEAK_GRIND_BY_PATH.qi;
+    const cfg = PEAK_GRIND_BY_PATH[getTrackPathKey(track)] || PEAK_GRIND_BY_PATH.qi;
     const gap = REALM_PROGRESS_TIERS.peakPct - pct;
     const actions = Math.max(1, Math.ceil(gap / (cfg.progressBoost || 18)));
     return {
@@ -436,14 +360,15 @@ function getPeakGrindEstimate() {
     };
 }
 
-function getBreakthroughTierComparison() {
-    const pct = getRealmProgressPct();
-    const settledPreview = getBreakthroughLifespanPreview(G.realmIdx, 'settled');
-    const peakPreview = getBreakthroughLifespanPreview(G.realmIdx, 'peak');
-    const def = getConsolidationDef(G.realmIdx);
+function getBreakthroughTierComparison(track = getFocusTrack()) {
+    const idx = getTrackRealmIdx(track);
+    const pct = getRealmProgressPct(track);
+    const settledPreview = getBreakthroughLifespanPreview(idx, 'settled', track);
+    const peakPreview = getBreakthroughLifespanPreview(idx, 'peak', track);
+    const def = getConsolidationDef(idx);
     const settledFoundation = def ? Math.floor(def.foundationGain * BREAKTHROUGH_TIER_SCALE.settled.foundationMult) : 0;
     const peakFoundation = def?.foundationGain || 0;
-    const grind = getPeakGrindEstimate();
+    const grind = getPeakGrindEstimate(track);
     return {
         pct,
         tier: getRealmProgressTierFromPct(pct),
@@ -457,20 +382,20 @@ function getBreakthroughTierComparison() {
     };
 }
 
-function executePeakGrind() {
-    if (actionBlocked()) return failConsolidation('Cannot grind right now.');
-    if (isRealmConsolidated(G.realmIdx)) return failConsolidation('This realm is already sealed.');
-    const grind = getPeakGrindEstimate();
+function executePeakGrind(track = getConsolidatePopupTrack()) {
+    if (getActionBlockReason(getChamberActionAllowOpts(track))) return failConsolidation('Cannot grind right now.');
+    if (isTrackRealmConsolidated(track)) return failConsolidation('This realm is already sealed.');
+    const grind = getPeakGrindEstimate(track);
     if (!grind.canGrind) return failConsolidation('Reach Settled (80%) before peak grind.');
 
-    const cfg = PEAK_GRIND_BY_PATH[G.path] || PEAK_GRIND_BY_PATH.qi;
+    const cfg = PEAK_GRIND_BY_PATH[getTrackPathKey(track)] || PEAK_GRIND_BY_PATH.qi;
     if (!advanceTime(cfg.months, cfg.label)) {
         return failConsolidation('Your lifespan ends...');
     }
 
-    if (G.path === 'body' && typeof applyBodyPeakGrindBoost === 'function') {
+    if (track === 'vessel' && typeof applyBodyPeakGrindBoost === 'function') {
         applyBodyPeakGrindBoost(cfg.progressBoost);
-    } else if (G.path === 'soul' && typeof applySoulPeakGrindBoost === 'function') {
+    } else if (track === 'spirit' && typeof applySoulPeakGrindBoost === 'function') {
         applySoulPeakGrindBoost(cfg.progressBoost);
     } else {
         G.realmPeakGrindBoost = (G.realmPeakGrindBoost || 0) + cfg.progressBoost;
@@ -486,9 +411,10 @@ function executePeakGrind() {
         }
     }
 
-    const stabilityGain = typeof grantPeakGrindStability === 'function' ? grantPeakGrindStability() : 0;
-    addLog(`⏳ ${cfg.label} — ${formatDuration(cfg.months)}. Realm progress → ${getRealmProgressPct()}%.${stabilityGain ? ' ' + formatPillarGrant('stability', stabilityGain) + '.' : ''}`);
-    renderConsolidatePopup();
+    const stabilityGain = typeof grantPeakGrindStability === 'function' ? grantPeakGrindStability(getTrackRealmIdx(track)) : 0;
+    addLog(`⏳ ${cfg.label} — ${formatDuration(cfg.months)}. Realm progress → ${getRealmProgressPct(track)}%.${stabilityGain ? ' ' + formatPillarGrant('stability', stabilityGain) + '.' : ''}`);
+    renderConsolidatePopup(track);
+    refreshActiveCultivationChamber();
     fullRender();
     saveState();
     return { success: true };
@@ -496,33 +422,34 @@ function executePeakGrind() {
 
 function executeConsolidation(opts) {
     opts = opts || {};
+    const track = opts.track || getConsolidatePopupTrack();
+    const idx = getTrackRealmIdx(track);
     const perfect = !!opts.perfect;
     const sacrificeTechName = opts.sacrificeTechnique || null;
 
     showConsolidateFeedback('');
-    syncFocusForConsolidationAction();
 
-    if (actionBlocked()) return failConsolidation('Cannot consolidate right now.');
-    if (isRealmConsolidated(G.realmIdx)) return failConsolidation('This realm is already consolidated.');
+    if (getActionBlockReason(getChamberActionAllowOpts(track))) return failConsolidation('Cannot consolidate right now.');
+    if (isTrackRealmConsolidated(track, idx)) return failConsolidation('This realm is already consolidated.');
 
-    const def = getConsolidationDef(G.realmIdx);
+    const def = getConsolidationDef(idx);
     if (!def) return failConsolidation('Consolidation not available.');
 
-    const pct = getRealmProgressPct();
-    const progressTier = getRealmProgressTierFromPct(pct);
-    if (progressTier === 'insufficient' || progressTier === 'hasty') {
-        return failConsolidation(getConsolidationBlockReason());
-    }
+    const blocked = getSealProgressBlockReason(track);
+    if (blocked) return failConsolidation(blocked);
 
-    const sealTier = perfect ? 'perfect' : (progressTier === 'peak' && isAtRealmPeak() ? 'peak' : 'settled');
-    if (perfect && !isAtRealmPeak()) {
+    const pct = getRealmProgressPct(track);
+    const progressTier = getRealmProgressTierFromPct(pct);
+
+    const sealTier = perfect ? 'perfect' : (progressTier === 'peak' && isAtRealmPeak(track) ? 'peak' : 'settled');
+    if (perfect && !isAtRealmPeak(track)) {
         return failConsolidation('Perfect consolidation requires Peak (100%) progress.');
     }
 
     const tierScale = getBreakthroughTierScale(sealTier === 'perfect' ? 'peak' : sealTier);
 
     if (perfect) {
-        const perfectCheck = canPerfectConsolidation(def);
+        const perfectCheck = canPerfectConsolidation(def, track);
         if (!perfectCheck.ok) return failConsolidation(perfectCheck.message);
     } else {
         const afford = canAffordConsolidation(def, false);
@@ -535,7 +462,7 @@ function executeConsolidation(opts) {
     const stoneCost = getConsolidationStoneCost(def, perfect);
     if (G.stones < stoneCost) return failConsolidation(`Need ${stoneCost} Spirit Stones.`);
 
-    if (def.miniTribulation && !resolveConsolidationMiniTribulation()) {
+    if (def.miniTribulation && !resolveConsolidationMiniTribulation(track)) {
         if (!advanceTime(Math.floor(def.months / 2), 'Recovering from failed mini-tribulation')) {
             return failConsolidation('Your lifespan ends...');
         }
@@ -544,11 +471,11 @@ function executeConsolidation(opts) {
 
     consumeConsolidationSpecialCosts(def, sacrificeTechName);
 
-    const capstone = getPathCapstone();
+    const capstone = getPathCapstone(idx, track);
     const activityLabel = sealTier === 'peak' || sealTier === 'perfect'
         ? capstone.peakAction
         : capstone.settledAction;
-    if (!advanceTime(def.months, `${perfect ? 'Perfect' : activityLabel} — ${def.peakLabel}`)) {
+    if (!advanceTime(def.months, `${perfect ? 'Perfect' : activityLabel} — ${getRealm(track)}`)) {
         return failConsolidation('Your lifespan ends...');
     }
 
@@ -562,11 +489,11 @@ function executeConsolidation(opts) {
     }
 
     const grantedStability = typeof grantConsolidationStability === 'function'
-        ? grantConsolidationStability(stabilityGain)
+        ? grantConsolidationStability(stabilityGain, idx)
         : stabilityGain;
     const qiGains = applyConsolidationQiGains(def, perfect, tierScale);
     ensureConsolidationState();
-    G.realmConsolidation[G.realmIdx] = {
+    G.cultivation[track].consolidation[idx] = {
         done: true,
         perfect,
         tier: perfect ? 'perfect' : sealTier,
@@ -575,78 +502,64 @@ function executeConsolidation(opts) {
         foundationGain: grantedStability,
         stabilityGain: grantedStability
     };
-    if (typeof syncConsolidationToFocusTrack === 'function') syncConsolidationToFocusTrack();
-    G.realmPeakGrindBoost = 0;
+    if (track === 'dantian') G.realmPeakGrindBoost = 0;
 
     const tierLabel = perfect ? 'Perfect' : getBreakthroughTierScale(sealTier).label;
-    addLog(`🏛️ ${getRealm()} sealed (${tierLabel}). ${formatPillarGrant('stability', grantedStability)}, +${qiGains.maxQiGain || 0} Max Qi cap, +${qiGains.densityGain || 0} Density.`);
+    addLog(`🏛️ ${getRealm(track)} sealed (${tierLabel}). ${formatPillarGrant('stability', grantedStability)}, +${qiGains.maxQiGain || 0} Max Qi cap, +${qiGains.densityGain || 0} Density.`);
     addLog(`   ↳ "${perfect ? def.perfect.flavor : (sealTier === 'peak' ? capstone.peakFlavor : capstone.settledFlavor)}"`);
     if (stoneCost > 0) addLog(`   ↳ −${stoneCost} Spirit Stones.`);
 
     if (typeof stampFoundationNatureAtFeSeal === 'function') {
-        stampFoundationNatureAtFeSeal();
+        stampFoundationNatureAtFeSeal({ track });
     }
 
     document.getElementById('consolidatePopup')?.classList.remove('active');
     showConsolidateFeedback('');
+    refreshActiveCultivationChamber();
     fullRender();
     saveState();
     return { success: true, message: `${formatPillarGrant('stability', grantedStability)}.` };
 }
 
-function actionConsolidate() {
-    syncFocusForConsolidationAction();
-    if (typeof isQiCondensationRealm === 'function' && isQiCondensationRealm()) {
-        addLog('🏛️ There is no Seal at Qi Condensation — gather to Late, then Break Through.');
-        fullRender();
-        return;
-    }
-    const chamberOpts = typeof getChamberConsolidateAllowOpts === 'function'
-        ? getChamberConsolidateAllowOpts()
-        : undefined;
-    const block = typeof getActionBlockReason === 'function'
-        ? getActionBlockReason(chamberOpts)
-        : (actionBlocked() ? 'Cannot act right now.' : null);
+let consolidatePopupTrack = null;
+
+function getConsolidatePopupTrack() {
+    return document.getElementById('consolidatePopup')?.classList.contains('active')
+        ? consolidatePopupTrack || getSealActionTrack()
+        : getSealActionTrack();
+}
+
+function actionConsolidate(track = getSealActionTrack()) {
+    const block = getActionBlockReason(getChamberActionAllowOpts(track)) || getSealProgressBlockReason(track);
     if (block) {
-        addLog(`🔒 ${block}`);
-        if (typeof showActionBlockBanner === 'function') showActionBlockBanner(block, true);
+        addLog(`🏛️ ${block}`);
+        showActionBlockBanner(block, true);
         fullRender();
         return;
     }
-    const def = getConsolidationDef(G.realmIdx);
-    if (!def) {
-        addLog(`🏛️ No consolidation rite exists for ${getRealm()}.`);
-        fullRender();
-        return;
-    }
-    if (isRealmConsolidated(G.realmIdx)) {
-        addLog(`🏛️ You have already sealed ${getRealm()}.`);
-        fullRender();
-        return;
-    }
+    consolidatePopupTrack = track;
     showConsolidateFeedback('');
-    renderConsolidatePopup();
+    renderConsolidatePopup(track);
     document.getElementById('consolidatePopup')?.classList.add('active');
     if (typeof triggerTutorial === 'function') triggerTutorial('first_consolidation');
 }
 
-function renderConsolidatePopup() {
-    const def = getConsolidationDef(G.realmIdx);
+function renderConsolidatePopup(track = getConsolidatePopupTrack()) {
+    const def = getConsolidationDef(getTrackRealmIdx(track));
     if (!def) return;
 
-    const capstone = getPathCapstone();
-    const pct = getRealmProgressPct();
+    const capstone = getPathCapstone(undefined, track);
+    const pct = getRealmProgressPct(track);
     const progressTier = getRealmProgressTierFromPct(pct);
-    const progress = getPeakProgress();
-    const perfectCheck = canPerfectConsolidation(def);
+    const perfectCheck = canPerfectConsolidation(def, track);
     const afford = canAffordConsolidation(def, false);
     const affordPerfect = canAffordConsolidation(def, true);
-    const mini = def.miniTribulation ? getMiniTribulationPreview() : null;
-    const comparison = getBreakthroughTierComparison();
+    const mini = def.miniTribulation ? getMiniTribulationPreview(track) : null;
+    const comparison = getBreakthroughTierComparison(track);
 
-    document.getElementById('consolidateTitle').textContent = `${capstone.button} — ${getRealm()}`;
+    document.getElementById('consolidateTitle').textContent = `${capstone.button} — ${getRealm(track)}`;
     document.getElementById('consolidatePeak').textContent = progressTier === 'peak'
-        ? `✅ ${def.peakLabel} (${pct}%)`
+        ? `✅ Peak (${pct}%)`
         : progressTier === 'settled'
             ? `⏳ Settled (${pct}%) — ${capstone.settledAction} available · Peak grind optional`
             : `⏳ ${pct}% — reach ${REALM_PROGRESS_TIERS.settledPct}% via cultivation chambers`;
@@ -711,97 +624,57 @@ function renderConsolidatePopup() {
     const btnStandard = document.getElementById('consolidateConfirm');
     const btnPerfect = document.getElementById('consolidatePerfect');
     const btnGrind = document.getElementById('consolidatePeakGrind');
-    const canSeal = canSealAtCurrentProgress();
+    const canSeal = canSealAtCurrentProgress(track);
 
     if (btnStandard) {
         btnStandard.disabled = !canSeal || !afford.ok;
-        btnStandard.textContent = progressTier === 'peak' && isAtRealmPeak()
+        btnStandard.textContent = progressTier === 'peak' && isAtRealmPeak(track)
             ? capstone.peakAction
             : capstone.settledAction;
-        btnStandard.title = !canSeal ? getConsolidationBlockReason() : (!afford.ok ? afford.message : 'Seal this realm');
+        btnStandard.title = !canSeal ? getConsolidationBlockReason(track) : (!afford.ok ? afford.message : 'Seal this realm');
     }
     if (btnPerfect) {
-        const blocked = !isAtRealmPeak() || !perfectCheck.ok || !affordPerfect.ok;
+        const blocked = !canSeal || !isAtRealmPeak(track) || !perfectCheck.ok || !affordPerfect.ok;
         btnPerfect.disabled = blocked;
-        btnPerfect.title = !isAtRealmPeak() ? 'Requires Peak (100%) progress'
+        btnPerfect.title = !isAtRealmPeak(track) ? 'Requires Peak (100%) progress'
             : (!perfectCheck.ok ? perfectCheck.message : (!affordPerfect.ok ? affordPerfect.message : def.perfect?.flavor || ''));
     }
     if (btnGrind) {
         const grind = comparison.grind;
-        btnGrind.classList.toggle('hidden', !grind.canGrind || isRealmConsolidated(G.realmIdx));
+        btnGrind.classList.toggle('hidden', !grind.canGrind || isTrackRealmConsolidated(track));
         btnGrind.disabled = !grind.canGrind;
         btnGrind.textContent = `⏳ ${grind.label || 'Peak Grind'} (~${formatDuration(grind.months || 0)})`;
     }
 }
 
-function getConsolidationProgressSummary() {
-    ensureConsolidationState();
-    if (typeof isQiCondensationRealm === 'function' && isQiCondensationRealm()
-        && typeof getQcBandMeterSummary === 'function') {
-        return getQcBandMeterSummary();
-    }
-    if (isRealmConsolidated(G.realmIdx)) {
-        const entry = G.realmConsolidation?.[G.realmIdx];
-        const tierLabel = entry?.perfect ? 'Perfect' : getBreakthroughTierScale(entry?.tier || 'peak').label;
-        return {
-            pct: 100,
-            label: `Sealed (${tierLabel})`,
-            ready: true,
-            consolidated: true,
-            tier: entry?.tier || 'peak',
-            hint: 'Foundation secured — you may breakthrough when ready.'
-        };
-    }
-    const def = getConsolidationDef(G.realmIdx);
-    if (!def) {
-        return { pct: 0, label: '—', ready: false, consolidated: false, hint: '' };
+function getConsolidationProgressSummary(track) {
+    const idx = getTrackRealmIdx(track);
+    if (isQiCondensationRealm(track)) {
+        const store = getQcBandMeterSummary(track);
+        return { ...store, progressText: `Qi Store ${store.pct}% toward Peak` };
     }
 
-    const pct = getRealmProgressPct();
-    const progressTier = getRealmProgressTierFromPct(pct);
-    const capstone = getPathCapstone();
-    const atSettled = progressTier === 'settled' || progressTier === 'peak';
-    const atPeak = progressTier === 'peak' && isAtRealmPeak();
-
+    const tier = getConsolidationTier(idx, track);
+    const capstone = getPathCapstone(idx, track);
+    const finalRealm = getNextRealm(track) === 'MAX';
+    const upperBody = track === 'vessel' && !getVesselRealmSpineDef(idx);
+    const canSeal = !finalRealm && canSealAtCurrentProgress(track);
+    const atPeak = !finalRealm && !upperBody && isAtRealmPeak(track);
+    const prelude = track === 'spirit' && (idx === 0 || !isSoulPalaceDeepUnlocked());
+    const meterLabel = prelude ? 'Spirit Foundation' : capstone.meterLabel || 'Realm Progress';
+    const progressText = finalRealm ? 'Final realm' : upperBody ? 'Upper realm training pending'
+        : `${meterLabel} ${getRealmProgressPct(track)}%`;
     return {
-        pct,
-        label: atPeak ? '🔔 Peak reached!' : `${pct}% · ${getBreakthroughTierScale(progressTier).label}`,
-        ready: atSettled,
-        consolidated: false,
-        tier: progressTier,
-        hint: atPeak
-            ? `Open ${capstone.button} for full rewards.`
-            : atSettled
-                ? `${capstone.settledAction} available — or grind to Peak for full rewards.`
-                : 'Cultivate in chambers to fill realm progress.'
+        progressText,
+        label: tier ? `Sealed (${getBreakthroughTierScale(tier).label})`
+            : atPeak ? 'Peak' : canSeal && !upperBody ? 'Settled' : '',
+        hint: canSeal ? `${capstone.settledAction} available.` : '',
+        consolidated: !!tier
     };
 }
 
-function getConsolidationStatusLabel() {
-    if (typeof isQiCondensationRealm === 'function' && isQiCondensationRealm()) {
-        if (typeof hasQcBandBreakthroughReady === 'function' && hasQcBandBreakthroughReady()) {
-            return typeof isQcAtPeakBand === 'function' && isQcAtPeakBand()
-                ? '✦ Peak — Break Through ready'
-                : '✦ Late — Break Through ready';
-        }
-        return typeof getQcBandLabel === 'function'
-            ? `✦ ${getQcBandLabel()} — gather`
-            : '✦ Gathering qi';
-    }
-    if (isRealmConsolidated(G.realmIdx)) {
-        const entry = G.realmConsolidation?.[G.realmIdx];
-        if (entry?.perfect) return '✅ Sealed (Perfect)';
-        return `✅ Sealed (${getBreakthroughTierScale(entry?.tier || 'peak').label})`;
-    }
-    const pct = getRealmProgressPct();
-    const tier = getRealmProgressTierFromPct(pct);
-    if (tier === 'peak' && isAtRealmPeak()) return '🔔 Peak — ready to seal';
-    if (tier === 'settled' || tier === 'peak') return `⏳ Settled (${pct}%) — can seal`;
-    return `⏳ ${pct}% realm progress`;
-}
-
-function getConsolidationTierTribulationBonus(realmIdx) {
-    const tier = getConsolidationTier(realmIdx);
+function getConsolidationTierTribulationBonus(realmIdx, track) {
+    const tier = getConsolidationTier(realmIdx, track);
     if (!tier) return 0;
     return getBreakthroughTierScale(tier).tribulationSeverityBonus || 0;
 }

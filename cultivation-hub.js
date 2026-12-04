@@ -14,50 +14,29 @@ function hasBodyPhysiqueActivity() {
     return !!G.physique;
 }
 
-function renderCultivationHubCards() {
-    const bodyNote = document.getElementById('cultivationHubBodyNote');
-    const soulNote = document.getElementById('cultivationHubSoulNote');
-    if (bodyNote) {
-        if (typeof hasBodyPhysiqueActivity === 'function' && hasBodyPhysiqueActivity()) {
-            if (typeof isPhysiqueCultivationActive === 'function' && isPhysiqueCultivationActive()) {
-                const status = typeof getPhysiqueCultivationStatusText === 'function'
-                    ? getPhysiqueCultivationStatusText() : 'Physique project active';
-                bodyNote.textContent = `🧬 ${status}`;
-            } else if (G.physique) {
-                bodyNote.textContent = `🧬 ${G.physique.name} equipped`;
-            } else {
-                bodyNote.textContent = '🧬 Physique active';
-            }
-        } else {
-            bodyNote.textContent = typeof getVesselRealm === 'function' ? `Vessel: ${getVesselRealm()}` : '';
-        }
-    }
-    if (soulNote) {
-        if (typeof hasSoulEmbryo === 'function' && hasSoulEmbryo()) {
-            const maturity = typeof getSoulMaturityLabel === 'function' ? getSoulMaturityLabel() : null;
-            soulNote.textContent = maturity
-                ? `✨ Soul born — ${maturity}`
-                : '✨ Soul born — Soul Cultivation unlocked';
-        } else {
-            soulNote.textContent = '🌙 Spirit foundation open · Soul Cultivation locked';
-        }
-    }
-}
-
-function getEmphasisLabel(track) {
-    const labels = { dantian: 'Dantian', vessel: 'Vessel', spirit: 'Spirit' };
-    return labels[track] || track;
-}
-
 function renderCultivationHub() {
-    const pathEl = document.getElementById('cultivationHubPrimaryPath');
-    if (pathEl) {
-        const track = typeof getFocusTrack === 'function' ? getFocusTrack() : null;
-        pathEl.textContent = track && typeof getEmphasisLabel === 'function'
-            ? getEmphasisLabel(track)
-            : (PATHS[G.path]?.name || G.path);
+    const notes = {
+        dantian: 'cultivationHubQiNote',
+        vessel: 'cultivationHubBodyNote',
+        spirit: 'cultivationHubSoulNote'
+    };
+    for (const track of CULTIVATION_TRACKS) {
+        const note = document.getElementById(notes[track]);
+        const progress = getConsolidationProgressSummary(track);
+        const parts = [getRealm(track), progress.progressText];
+        if (!canBreakthroughToNextRealm(track)) {
+            if (!isQiCondensationRealm(track) && progress.label) parts.push(progress.label);
+        } else {
+            parts.push(`Ready for ${getNextRealm(track)}`);
+        }
+        if (track === 'vessel' && hasBodyPhysiqueActivity()) {
+            parts.push(isPhysiqueCultivationActive() ? getPhysiqueCultivationStatusText() : G.physique.name);
+        }
+        if (track === 'spirit' && hasSoulEmbryo()) {
+            parts.push(getSoulMaturityLabel() || 'Soul born');
+        }
+        note.textContent = parts.join(' · ');
     }
-    if (typeof renderCultivationHubCards === 'function') renderCultivationHubCards();
 }
 
 function openCultivationHub(opener) {

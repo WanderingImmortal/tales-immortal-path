@@ -596,6 +596,7 @@ function setupCreation(refreshOnly) {
         G.foundationCracks = 0;
         G._cultivationBaseMigrated = true;
         G.breakAttempts = 0;
+        delete G.trackBreakAttempts;
         G.qiExhausted = false;
         G.combatResource = 0;
         G.maxCombatResource = 0;
@@ -889,7 +890,11 @@ function initOwnedGameUi() {
         else if (typeof openQiChamber === 'function') openQiChamber(event.currentTarget);
         else actionCultivate();
     });
-    document.getElementById('btnConsolidate').addEventListener('click', actionConsolidate);
+    document.getElementById('btnConsolidate').addEventListener('click', () => {
+        const tracks = CULTIVATION_TRACKS.filter(track => canSealAtCurrentProgress(track));
+        if (tracks.length === 1) actionConsolidate(tracks[0]);
+        else openCultivationHub(document.getElementById('btnConsolidate'));
+    });
     document.getElementById('btnExplore').addEventListener('click', actionExplore);
     document.getElementById('btnLookAround')?.addEventListener('click', () => {
         if (typeof actionLookAround === 'function') actionLookAround();

@@ -6,6 +6,7 @@
 // Soul Integration) = realmIdx === 3. Soul embryo gate: realmIdx >= 3 on any track.
 
 const CULTIVATION_TRACKS = ['dantian', 'vessel', 'spirit'];
+const CULTIVATION_TRACK_LABELS = { dantian: 'Qi', vessel: 'Body', spirit: 'Soul' };
 
 const TRACK_TO_LEGACY_PATH = { dantian: 'qi', vessel: 'body', spirit: 'soul' };
 const LEGACY_PATH_TO_TRACK = { qi: 'dantian', body: 'vessel', soul: 'spirit' };
@@ -219,6 +220,7 @@ function syncLegacyPathShims() {
     const track = getFocusTrack();
     G.path = TRACK_TO_LEGACY_PATH[track] || 'qi';
     G.realmIdx = G.cultivation[track]?.realmIdx ?? 0;
+    if (G.trackBreakAttempts) G.breakAttempts = getTrackBreakAttempts(track);
     const leader = typeof getPlayerControlledNpc === 'function' ? getPlayerControlledNpc() : null;
     if (leader?.cultivation === G.cultivation) syncNpcCultivationLegacyFields(leader);
 }
@@ -244,35 +246,16 @@ function prepareGameStateForSave() {
     G._nineRealmLadderMigrated = true;
 }
 
-function getPathDefaultFocusTrack() {
-    const legacy = G.path || 'qi';
-    if (legacy === 'body') return 'vessel';
-    if (legacy === 'soul') return 'spirit';
-    return 'dantian';
+function getTrackBreakAttempts(track = getFocusTrack()) {
+    // Older saves recorded attempts against their saved focus.
+    if (!G.trackBreakAttempts) return track === getFocusTrack() ? (G.breakAttempts || 0) : 0;
+    return G.trackBreakAttempts[track] || 0;
 }
 
-/** Body/soul mains: seal and break use the matching refinement track, not a stale focus. */
-function ensurePathFocusTrack() {
-    if (!G.cultivation && typeof ensureCultivationTracksState === 'function') {
-        ensureCultivationTracksState();
-    }
-    const want = getPathDefaultFocusTrack();
-    if (typeof getFocusTrack === 'function' && getFocusTrack() !== want) {
-        if (typeof setFocusTrack === 'function') setFocusTrack(want);
-    } else if (typeof syncLegacyPathShims === 'function') {
-        syncLegacyPathShims();
-    }
-}
-
-function coerceBreakthroughTrackArg(track) {
-    if (typeof track !== 'string') return null;
-    return normalizeCultivationTrackId(track);
-}
-
-function resolveBreakthroughTrack(explicitTrack) {
-    const coerced = coerceBreakthroughTrackArg(explicitTrack);
-    if (coerced) return coerced;
-    return getPathDefaultFocusTrack();
+function setTrackBreakAttempts(track, attempts) {
+    G.trackBreakAttempts ||= { [getFocusTrack()]: G.breakAttempts || 0 };
+    G.trackBreakAttempts[track] = attempts;
+    G.breakAttempts = getTrackBreakAttempts();
 }
 
 function isTrackRealmConsolidated(track, realmIdx) {
@@ -446,7 +429,6 @@ function regressVesselTrackToCurrentRealmStart() {
         delete G.cultivation.vessel.consolidation[realmIdx];
     }
     if (getFocusTrack() === 'vessel') {
-        G.realmPeakGrindBoost = 0;
         syncRealmConsolidationFromFocusTrack();
     }
 }

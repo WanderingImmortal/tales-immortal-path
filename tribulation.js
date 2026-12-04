@@ -10,19 +10,30 @@ function isTribulationCombat() {
     return !!(G.tribulationCombat && G.inCombat);
 }
 
-function shouldTriggerTribulation() {
+function shouldTriggerTribulation(track) {
+    const realmIdx = track ? getTrackRealmIdx(track) : G.realmIdx;
     const min = TRIBULATION_BALANCE.minRealm;
-    if (G.realmIdx >= min) return true;
+    if (realmIdx >= min) return true;
     const extra = getPlayerTraitBonus('tribulationLikelihoodPct', 0);
-    if (extra > 0 && G.realmIdx >= min - 1) {
+    if (extra > 0 && realmIdx >= min - 1) {
         return Math.random() < extra / 100;
     }
     return false;
 }
 
-function getTribulationSeverity() {
+function getTribulationRealmIdx(state = G.tribulationState) {
+    return state?.track ? getTrackRealmIdx(state.track) : G.realmIdx;
+}
+
+function getTribulationPath() {
+    const track = G.tribulationState?.track;
+    return track ? getTrackPathKey(track) : G.path;
+}
+
+function getTribulationSeverity(track, transitionId) {
+    const realmIdx = track ? getTrackRealmIdx(track) : G.realmIdx;
     if (typeof ensureHeavenLedgerState === 'function') ensureHeavenLedgerState();
-    let severity = TRIBULATION_BALANCE.baseSeverity + G.realmIdx * TRIBULATION_BALANCE.severityPerRealm;
+    let severity = TRIBULATION_BALANCE.baseSeverity + realmIdx * TRIBULATION_BALANCE.severityPerRealm;
     severity += getPlayerTraitBonus('tribulationSeverityPct', 0);
     severity -= Math.floor(getEffectiveFoundation() / 4);
     severity -= Math.floor((G.lightningResist || 0) / 12);
@@ -38,7 +49,7 @@ function getTribulationSeverity() {
         severity = Math.floor(severity * (1 - getPlayerTraitTribulationResistPct() / 100));
     }
     if (typeof getConsolidationTierTribulationBonus === 'function') {
-        severity += getConsolidationTierTribulationBonus(G.realmIdx - 1);
+        severity += getConsolidationTierTribulationBonus(realmIdx - 1, track);
     }
     const theftMult = 1 + (G.heavenTheftCount || 0) * (TRIBULATION_BALANCE.heavenTheftSeverityPerCount || 0.25);
     severity = Math.floor(severity * theftMult);
@@ -46,9 +57,7 @@ function getTribulationSeverity() {
         severity = Math.floor(severity * (TRIBULATION_BALANCE.corruptionNoticedMult || 1.35));
     }
     // Peak QC → slightly harder trib (more realm power, not better break odds).
-    if (typeof isQcAtPeakBand === 'function' && isQcAtPeakBand()) {
-        severity = Math.floor(severity * 1.12) + 2;
-    } else if (G.qcBand?.stage === 'peak') {
+    if ((!track || (track === 'dantian' && transitionId === 'qc_to_fe')) && G.qcBand?.stage === 'peak') {
         severity = Math.floor(severity * 1.12) + 2;
     }
     return Math.max(8, Math.floor(severity));
@@ -127,7 +136,8 @@ function startTribulation(arg) {
     const breakStyle = opts.breakStyle || 'balanced';
     const context = opts.context || 'breakthrough';
     const transitionId = opts.transitionId || null;
-    const path = G.path || 'qi';
+    const track = opts.track || getFocusTrack();
+    const path = getTrackPathKey(track);
     const type = pickTribulationScript(path, transitionId);
     const transition = transitionId ? getTribulationTransitionDef(transitionId) : null;
 
@@ -139,7 +149,7 @@ function startTribulation(arg) {
         };
     }
 
-    let severity = getTribulationSeverity();
+    let severity = getTribulationSeverity(track, transitionId);
     if (transitionId === 'qc_to_fe') {
         severity = Math.max(6, Math.floor(severity * 0.72));
     }
@@ -157,6 +167,7 @@ function startTribulation(arg) {
         active: true,
         type,
         phase: 'omen',
+        track,
         context,
         transitionId,
         breakStyle,
@@ -197,9 +208,9 @@ function getTribulationFlavor() {
     const state = G.tribulationState;
     const scriptFlavor = state?.transitionId && getTribulationScript(state.transitionId)?.flavor;
     if (scriptFlavor) {
-        return { ...TRIBULATION_PATH_FLAVOR[G.path] || TRIBULATION_PATH_FLAVOR.qi, ...scriptFlavor };
+        return { ...TRIBULATION_PATH_FLAVOR[getTribulationPath()] || TRIBULATION_PATH_FLAVOR.qi, ...scriptFlavor };
     }
-    return TRIBULATION_PATH_FLAVOR[G.path] || TRIBULATION_PATH_FLAVOR.qi;
+    return TRIBULATION_PATH_FLAVOR[getTribulationPath()] || TRIBULATION_PATH_FLAVOR.qi;
 }
 
 function getTribulationTypeDef(typeId) {
@@ -211,19 +222,19 @@ function tribulationAdvanceTime(months, label) {
 }
 
 function getLightningResistPower() {
-    if (G.path === 'body') {
+    if (getTribulationPath() === 'body') {
         const vit = typeof getBodyChamberEffectiveVitality === 'function' ? getBodyChamberEffectiveVitality() : G.vitality;
         return vit * 2 + Math.floor(G.maxHp / 15);
     }
-    if (G.path === 'soul') return G.will * 2 + G.spirit + Math.floor(G.realmIdx * 2);
-    return G.qi + G.spirit + Math.floor(G.will * 0.8) + Math.floor(G.realmIdx * 2);
+    if (getTribulationPath() === 'soul') return G.will * 2 + G.spirit + Math.floor(getTribulationRealmIdx() * 2);
+    return G.qi + G.spirit + Math.floor(G.will * 0.8) + Math.floor(getTribulationRealmIdx() * 2);
 }
 
 function getOmenChoices() {
     const flavor = getTribulationFlavor();
     const type = G.tribulationState.type;
     const intro = type === 'heart_demon' ? flavor.heartOmen : flavor.lightningOmen;
-    const path = G.path;
+    const path = getTribulationPath();
 
     const choices = [
         {
@@ -282,7 +293,7 @@ function getTrialChoices() {
                 months: TRIBULATION_BALANCE.trialMonths,
                 score: 0,
                 scarRisk: 4,
-                require: { stat: 'will', min: 8 + G.realmIdx },
+                require: { stat: 'will', min: 8 + getTribulationRealmIdx() },
                 failLog: 'The demon is not an illusion. It strikes true.',
                 fail: { combat: true, months: 2, scarRisk: 14 },
                 log: 'The shadow wavers — but does not vanish. You must still fight.'
@@ -290,7 +301,7 @@ function getTrialChoices() {
         ];
     }
 
-    const path = G.path;
+    const path = getTribulationPath();
     return [
         {
             id: 'barrier',
@@ -345,7 +356,7 @@ function getAftermathChoices() {
             months: TRIBULATION_BALANCE.aftermathMonths + 1,
             scarRisk: 10,
             outcome: passed ? 'transcend' : 'failure',
-            require: { stat: 'will', min: 10 + G.realmIdx },
+            require: { stat: 'will', min: 10 + getTribulationRealmIdx() },
             failLog: 'Your spirit falters. Transcendence slips away.',
             fail: { outcome: passed ? 'success' : 'failure', scarRisk: 6 },
             log: 'You reach beyond survival toward something greater.'
@@ -539,16 +550,16 @@ function tribulationApplyScriptedFailScar(effects) {
 }
 
 function getQcBedrockResistBonus() {
-    const prevRealm = Math.max(0, G.realmIdx - 1);
-    const tier = typeof getConsolidationTier === 'function' ? getConsolidationTier(prevRealm) : null;
+    const prevRealm = Math.max(0, getTribulationRealmIdx() - 1);
+    const tier = typeof getConsolidationTier === 'function' ? getConsolidationTier(prevRealm, G.tribulationState?.track) : null;
     if (tier === 'perfect') return 12;
     if (tier === 'peak' || tier === 'settled') return 8;
     return 1;
 }
 
 function isQcBedrockRushed() {
-    const prevRealm = Math.max(0, G.realmIdx - 1);
-    const tier = typeof getConsolidationTier === 'function' ? getConsolidationTier(prevRealm) : null;
+    const prevRealm = Math.max(0, getTribulationRealmIdx() - 1);
+    const tier = typeof getConsolidationTier === 'function' ? getConsolidationTier(prevRealm, G.tribulationState?.track) : null;
     return !tier || tier === 'hasty';
 }
 
@@ -616,7 +627,7 @@ function resolveLightningTrial(choice) {
         G.will += 1;
         const gamblerPct = getPlayerTraitBonus('tribulationRewardPct', 0);
         if (gamblerPct > 0) {
-            const base = 20 + G.realmIdx * 5;
+            const base = 20 + getTribulationRealmIdx() * 5;
             const payout = Math.max(1, Math.floor(base * (1 + gamblerPct / 100)));
             G.stones += payout;
             addLog(`💎 Heaven's gambler pays out: +${payout} Stones!`);
@@ -657,10 +668,10 @@ function startHeartDemonCombat() {
         return;
     }
     const state = G.tribulationState;
-    const scale = 1 + G.realmIdx * TRIBULATION_BALANCE.heartDemonRealmScale;
+    const scale = 1 + getTribulationRealmIdx() * TRIBULATION_BALANCE.heartDemonRealmScale;
     let enemyHp = Math.floor(G.maxHp * TRIBULATION_BALANCE.heartDemonHpMult * scale);
     let enemyDmg = Math.floor((G.qi + G.vitality + G.spirit + G.will) * 0.35 * TRIBULATION_BALANCE.heartDemonDmgMult * scale);
-    enemyDmg = Math.max(4, enemyDmg + G.realmIdx * 2);
+    enemyDmg = Math.max(4, enemyDmg + getTribulationRealmIdx() * 2);
 
     G.tribulationCombat = true;
     G.inCombat = true;
@@ -669,7 +680,7 @@ function startHeartDemonCombat() {
     G.combatLog = [];
     initCombatResource();
     updateShield();
-    if (G.path === 'soul') G.shield = G.maxShield;
+    if (getTribulationPath() === 'soul') G.shield = G.maxShield;
 
     G.enemy = {
         name: `Heart Demon — ${G.name}`,
@@ -730,7 +741,7 @@ function tribulationCombatDefeat() {
         state.scarRolled = true;
     }
     G.hp = Math.max(1, Math.floor(G.maxHp * 0.25));
-    G.qi = Math.max(1, G.qi - 5 - G.realmIdx);
+    G.qi = Math.max(1, G.qi - 5 - getTribulationRealmIdx());
     G.will = Math.max(1, G.will - 2);
     addLog(`👤 The Heart Demon drives you to your knees. The trial is lost — but you live.`);
     addCombatLog(`💀 Heart Demon overwhelms you...`);
@@ -923,7 +934,7 @@ function getScarRollChance(state) {
 }
 
 function getEligibleScarsForRoll(state) {
-    const realm = G.realmIdx;
+    const realm = getTribulationRealmIdx();
     const type = state.type;
     const transitionId = state.transitionId || null;
     const owned = new Set(getActiveScars().map(s => s.id));
@@ -1078,8 +1089,8 @@ function applyTribulationOutcome(outcome, choice) {
             state.transcendSucceeded = true;
             applyTribulationMark(key, TRIBULATION_TRANSCENDS, 'transcend');
             applyTribulationSuccessBonus(style, true);
-            if (typeof addFame === 'function') addFame(8 + G.realmIdx * 2);
-            else G.fame += 8 + G.realmIdx * 2;
+            if (typeof addFame === 'function') addFame(8 + getTribulationRealmIdx() * 2);
+            else G.fame += 8 + getTribulationRealmIdx() * 2;
             G.tribulationCount++;
             if (typeof recordMilestone === 'function') recordMilestone('passed_tribulation');
             return;
@@ -1112,8 +1123,8 @@ function applyTribulationOutcome(outcome, choice) {
 }
 
 function applyTribulationSuccessBonus(style, isTranscend) {
-    const bonus = 2 + Math.floor(G.realmIdx / 2) + (isTranscend ? 3 : 0);
-    const fameBase = TRIBULATION_BALANCE.successFame + G.realmIdx;
+    const bonus = 2 + Math.floor(getTribulationRealmIdx() / 2) + (isTranscend ? 3 : 0);
+    const fameBase = TRIBULATION_BALANCE.successFame + getTribulationRealmIdx();
     const fameScaled = Math.ceil(fameBase * getPlayerTraitMultPct('tribulationRewardPct', 0));
     const fameAdded = typeof addFame === 'function' ? addFame(fameScaled) : (G.fame += fameScaled, fameScaled);
     const statMult = getPlayerTraitMultPct('tribulationRewardPct', 0);
@@ -1133,7 +1144,7 @@ function applyTribulationSuccessBonus(style, isTranscend) {
 function applyTribulationFailurePenalty(soft) {
     const rawLoss = soft ? 1 : 2;
     const loss = typeof scaleStatDebuff === 'function' ? Math.max(1, scaleStatDebuff(rawLoss)) : rawLoss;
-    G.qi = Math.max(1, G.qi - loss - G.realmIdx);
+    G.qi = Math.max(1, G.qi - loss - getTribulationRealmIdx());
     G.vitality = Math.max(1, G.vitality - loss);
     G.spirit = Math.max(1, G.spirit - loss);
     G.will = Math.max(1, G.will - loss);
@@ -1155,7 +1166,7 @@ function applyTribulationMark(markId, pool, kind) {
         name: def.name,
         kind,
         gainedAtMonths: G.ageMonths,
-        gainedAtRealm: G.realmIdx
+        gainedAtRealm: getTribulationRealmIdx()
     });
 
     if (kind === 'transcend') {
@@ -1219,6 +1230,7 @@ function finishTribulation() {
         resolveChamberCondenseAfterTribulation();
     }
     checkPerfectCultivation();
+    if (typeof refreshActiveCultivationChamber === 'function') refreshActiveCultivationChamber();
     saveState();
     fullRender();
     renderTribulationCue();

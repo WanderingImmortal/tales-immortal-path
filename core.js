@@ -261,9 +261,9 @@ function getMaxCultivationRealmIdx(path) {
 
 function getRealm(track) {
     const t = track || (typeof getFocusTrack === 'function' ? getFocusTrack() : null);
-    if ((!t || t === 'dantian') && typeof isQiCondensationRealm === 'function' && isQiCondensationRealm()
+    if ((!t || t === 'dantian') && typeof isQiCondensationRealm === 'function' && isQiCondensationRealm(t ?? undefined)
         && typeof getQcBandLabel === 'function') {
-        const band = getQcBandLabel();
+        const band = getQcBandLabel(t ?? undefined);
         if (band) return band;
     }
     if (typeof getTrackRealmName === 'function' && t) return getTrackRealmName(t);
@@ -295,16 +295,16 @@ function getNextRealm(track) {
     return (G.realmIdx + 1 < realms.length) ? realms[G.realmIdx + 1] : "MAX";
 }
 
-function getBreakChance() {
+function getBreakChance(track) {
     if (typeof ensureConsolidationState === 'function') ensureConsolidationState();
     const statMult = (typeof getTranscendenceStatMult === 'function' ? getTranscendenceStatMult() : 1)
         * (1 + (G.consolidationBonuses?.allStatsPct || 0));
-    let base = 30 + getEffectiveFoundation() * 2 + (getCultivationPowerStat() + G.vitality + G.spirit + G.will) * 1.5 * statMult;
+    let base = 30 + getEffectiveFoundation() * 2 + (getCultivationPowerStat(track) + G.vitality + G.spirit + G.will) * 1.5 * statMult;
     base += getPlayerTraitBonus('breakthroughPct', 0);
     if (typeof getTalentBreakthroughBonus === 'function') base += getTalentBreakthroughBonus();
     if (G.trait?.bonus?.breakthrough) base += G.trait.bonus.breakthrough;
-    const attemptPenaltyPer = typeof isQiCondensationRealm === 'function' && isQiCondensationRealm() ? 2 : 5;
-    base -= (G.breakAttempts || 0) * attemptPenaltyPer;
+    const attemptPenaltyPer = typeof isQiCondensationRealm === 'function' && isQiCondensationRealm(track) ? 2 : 5;
+    base -= (typeof getTrackBreakAttempts === 'function' ? getTrackBreakAttempts(track) : G.breakAttempts || 0) * attemptPenaltyPer;
     const openCount = G.meridians.filter(m => m).length;
     base += openCount * 2;
     if (typeof getScarBreakthroughBonus === 'function') base += getScarBreakthroughBonus();
@@ -370,9 +370,9 @@ function getQiFillRatio() {
     return G.qi / Math.max(1, getMaxQi());
 }
 
-function getCultivationPowerStat() {
+function getCultivationPowerStat(track) {
     let power = getMaxQi() + getQiDensity() * 6;
-    if (typeof getQcBandPowerBonus === 'function') power += getQcBandPowerBonus();
+    if (typeof getQcBandPowerBonus === 'function') power += getQcBandPowerBonus(track);
     return power;
 }
 

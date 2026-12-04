@@ -187,21 +187,11 @@ function ensureQcDepthState() {
     ensureRedwellSeats();
     ensureWellRingState();
     ensureRedwellLordState();
-    // Early CSS lock before full action render (dao/forbidden default-hidden in HTML too).
-    if (typeof document !== 'undefined' && document.documentElement) {
-        const qc = typeof isQiCondensationRealm === 'function' && isQiCondensationRealm();
-        document.documentElement.classList.toggle('at-qi-condensation', !!qc);
-    }
 }
 
 /** True only when the player is working the dantian @ QC — not body/soul @ idx 0 on another track. */
-function isQiCondensationRealm() {
-    if (typeof getFocusTrack === 'function') {
-        if (getFocusTrack() !== 'dantian') return false;
-        return typeof getTrackRealmIdx === 'function' ? getTrackRealmIdx('dantian') === 0 : (G.realmIdx || 0) === 0;
-    }
-    if (G.path === 'body' || G.path === 'soul') return false;
-    return (G.realmIdx || 0) === 0;
+function isQiCondensationRealm(track = getFocusTrack()) {
+    return track === 'dantian' && getTrackRealmIdx(track) === 0;
 }
 
 /** Root-aware gather units toward Mid/Late/Peak (inferior ≈ slower). */
@@ -221,56 +211,41 @@ function getQcGatherProgressUnits() {
     return Math.max(0, units);
 }
 
-function getQcBandStage() {
+function getQcBandStage(track = getFocusTrack()) {
     ensureQcDepthState();
-    if (!isQiCondensationRealm()) return null;
+    if (!isQiCondensationRealm(track)) return null;
     return G.qcBand.stage || 'early';
 }
 
-function getQcBandLabel() {
-    const stage = getQcBandStage();
+function getQcBandLabel(track = getFocusTrack()) {
+    const stage = getQcBandStage(track);
     return stage ? (QC_BAND_LABELS[stage] || stage) : null;
 }
 
-function getQcBandPowerBonus() {
-    const stage = getQcBandStage();
+function getQcBandPowerBonus(track = getFocusTrack()) {
+    const stage = getQcBandStage(track);
     if (!stage) return 0;
     return QC_BAND_POWER_BONUS[stage] || 0;
 }
 
-function hasQcBandBreakthroughReady() {
-    const stage = getQcBandStage();
+function hasQcBandBreakthroughReady(track = getFocusTrack()) {
+    const stage = getQcBandStage(track);
     return stage === 'late' || stage === 'peak';
 }
 
-function isQcAtPeakBand() {
-    return getQcBandStage() === 'peak';
+function isQcAtPeakBand(track = getFocusTrack()) {
+    return getQcBandStage(track) === 'peak';
 }
 
 /** Call after each successful Gather Qi while in QC. */
 function applyQcGatherBandProgress(amount) {
-    if (!isQiCondensationRealm()) return null;
+    if (!isQiCondensationRealm('dantian')) return null;
     ensureQcDepthState();
     const base = amount != null ? amount : getQcGatherProgressUnits();
     const gain = Math.max(0, Number(base) || 0);
     if (gain <= 0) return null;
     G.qcBand.gatherProgress = (G.qcBand.gatherProgress || 0) + gain;
     return maybeAdvanceQcBand();
-}
-
-function getQcBandProgressPct() {
-    if (!isQiCondensationRealm()) return 0;
-    ensureQcDepthState();
-    const stage = G.qcBand.stage || 'early';
-    const prog = G.qcBand.gatherProgress || 0;
-    const order = QC_BAND_STAGES;
-    const idx = order.indexOf(stage);
-    const next = order[idx + 1];
-    if (!next) return 100;
-    const prevThresh = stage === 'early' ? 0 : (QC_BAND_THRESHOLDS[stage] || 0);
-    const nextThresh = QC_BAND_THRESHOLDS[next] || prevThresh + 1;
-    const span = Math.max(1, nextThresh - prevThresh);
-    return Math.min(100, Math.floor(((prog - prevThresh) / span) * 100));
 }
 
 function maybeAdvanceQcBand() {
@@ -1789,149 +1764,32 @@ function confirmTravelAboveStation(zoneId) {
     return ok;
 }
 
-// ----- Progressive action UI -----
-
-function setActionButtonHidden(btn, hide) {
-    if (!btn) return;
-    btn.hidden = !!hide;
-    btn.classList.toggle('action-realm-hidden', !!hide);
-    if (hide) {
-        btn.setAttribute('aria-hidden', 'true');
-        btn.style.setProperty('display', 'none', 'important');
-    } else {
-        btn.removeAttribute('aria-hidden');
-        btn.style.removeProperty('display');
-    }
-    const wrap = btn.closest('.action-with-help');
-    if (wrap) {
-        wrap.hidden = !!hide;
-        wrap.classList.toggle('action-realm-hidden', !!hide);
-        if (hide) wrap.style.setProperty('display', 'none', 'important');
-        else wrap.style.removeProperty('display');
-    }
-}
-
-function applyQcProgressiveActionUi() {
-    // Belt-and-suspenders: html class + hard hide. Never force-show Dao/Forbidden when leaving QC
-    // (distance policy may still require them hidden at early FE).
-    const qc = typeof isQiCondensationRealm === 'function' && isQiCondensationRealm();
-    document.documentElement.classList.toggle('at-qi-condensation', !!qc);
-    const inCultivationChamber = !!(G.inQiChamber || G.inBodyChamber || G.inSoulChamber);
-
-    const sealBtn = document.getElementById('btnConsolidate');
-    const sealHelp = document.getElementById('helpConsolidate');
-    setActionButtonHidden(sealBtn, qc || inCultivationChamber);
-    if (sealHelp) {
-        sealHelp.hidden = !!qc;
-        if (qc) sealHelp.style.setProperty('display', 'none', 'important');
-        else sealHelp.style.removeProperty('display');
-    }
-
-    if (qc) {
-        setActionButtonHidden(document.getElementById('btnDao'), true);
-        setActionButtonHidden(document.getElementById('btnForbidden'), true);
-        setActionButtonHidden(document.getElementById('btnMeridian'), true);
-    } else if (typeof applyActionShowPolicy === 'function' && typeof ACTION_UNLOCK_BUTTONS !== 'undefined') {
-        ['dao', 'forbidden', 'meridian'].forEach(actionId => {
-            const btn = document.getElementById(ACTION_UNLOCK_BUTTONS[actionId]);
-            if (btn) applyActionShowPolicy(btn, actionId);
-        });
-    }
-
-    const breakBtn = document.getElementById('btnBreakthrough');
-    const breakWrap = breakBtn?.closest('.action-with-help');
-    if (inCultivationChamber && breakWrap) {
-        breakWrap.hidden = true;
-        breakWrap.classList.add('action-realm-hidden');
-        breakWrap.style.setProperty('display', 'none', 'important');
-    } else if (qc) {
-        const stage = getQcBandStage();
-        const showBreak = stage === 'mid' || stage === 'late' || stage === 'peak';
-        if (breakWrap) {
-            breakWrap.hidden = !showBreak;
-            breakWrap.classList.toggle('action-realm-hidden', !showBreak);
-            if (showBreak) breakWrap.style.removeProperty('display');
-            else breakWrap.style.setProperty('display', 'none', 'important');
-        }
-        if (breakBtn) {
-            const ready = hasQcBandBreakthroughReady();
-            if (showBreak && ready) {
-                breakBtn.classList.remove('action-locked');
-                breakBtn.disabled = false;
-                breakBtn.title = breakBtn.dataset.defaultTitle || '';
-            } else if (showBreak) {
-                breakBtn.classList.add('action-locked');
-                breakBtn.disabled = true;
-                breakBtn.title = '🔒 Reach Late Qi Condensation by gathering qi, then Break Through.';
-            }
-        }
-    } else if (breakWrap) {
-        breakWrap.hidden = false;
-        breakWrap.classList.remove('action-realm-hidden');
-        breakWrap.style.removeProperty('display');
-        if (breakBtn) {
-            breakBtn.classList.remove('action-locked');
-            breakBtn.disabled = false;
-            breakBtn.title = breakBtn.dataset.defaultTitle || '';
-        }
-    }
-
-    const sealWrap = sealBtn?.closest('.action-with-help');
-    if (inCultivationChamber && sealWrap) {
-        sealWrap.hidden = true;
-        sealWrap.classList.add('action-realm-hidden');
-        sealWrap.style.setProperty('display', 'none', 'important');
-    } else if (sealWrap && !qc) {
-        sealWrap.hidden = false;
-        sealWrap.classList.remove('action-realm-hidden');
-        sealWrap.style.removeProperty('display');
-    }
-}
-
-function renderQcBandChip() {
-    const el = document.getElementById('qcBandChip');
-    if (!el) return;
-    const label = getQcBandLabel();
-    if (!label || !isQiCondensationRealm()) {
-        el.style.display = 'none';
-        return;
-    }
-    el.style.display = '';
-    const pct = getQcBandProgressPct();
-    const stage = getQcBandStage();
-    const nextHint = stage === 'peak' ? 'Peak' : `→ ${QC_BAND_LABELS[{ early: 'mid', mid: 'late', late: 'peak' }[stage]] || ''}`;
-    el.textContent = stage === 'peak'
-        ? `✦ ${label}`
-        : `✦ ${label} · ${pct}% ${nextHint}`;
-}
-
-function getQcOverallBandFillPct() {
-    if (!isQiCondensationRealm()) return 0;
+function getQcOverallBandFillPct(track = getFocusTrack()) {
+    if (!isQiCondensationRealm(track)) return 0;
     ensureQcDepthState();
-    const prog = G.qcBand.gatherProgress || 0;
-    const peak = QC_BAND_THRESHOLDS.peak || 1;
-    return Math.min(100, Math.floor((prog / peak) * 100));
+    const stageMinimum = QC_BAND_THRESHOLDS[G.qcBand.stage] || 0;
+    const progress = Math.max(stageMinimum, G.qcBand.gatherProgress || 0);
+    return Math.min(100, Math.floor((progress / QC_BAND_THRESHOLDS.peak) * 100));
 }
 
 function renderChamberQcBandMeter() {
     const meter = document.getElementById('chamberBandMeter');
     if (!meter) return;
-    const qc = isQiCondensationRealm();
+    const qc = isQiCondensationRealm('dantian');
     meter.hidden = !qc;
     if (!qc) return;
 
-    const summary = typeof getQcBandMeterSummary === 'function' ? getQcBandMeterSummary() : null;
+    const summary = typeof getQcBandMeterSummary === 'function' ? getQcBandMeterSummary('dantian') : null;
     const labelEl = document.getElementById('chamberBandMeterLabel');
     const hintEl = document.getElementById('chamberBandMeterHint');
     const fillEl = document.getElementById('chamberBandMeterFill');
-    const stage = getQcBandStage();
-    const overall = getQcOverallBandFillPct();
-    const within = getQcBandProgressPct();
+    const stage = getQcBandStage('dantian');
+    const overall = getQcOverallBandFillPct('dantian');
 
     if (labelEl) {
         labelEl.textContent = stage === 'peak'
             ? (summary?.label || 'Peak Qi Condensation')
-            : `${summary?.label || getQcBandLabel()} · ${within}%`;
+            : `${summary?.label || getQcBandLabel('dantian')} · ${overall}% toward Peak`;
     }
     if (hintEl) hintEl.textContent = summary?.hint || 'Gather Qi to deepen your store.';
     if (fillEl) fillEl.style.width = `${overall}%`;
@@ -1942,7 +1800,7 @@ function renderChamberQcBandMeter() {
 }
 
 function applyQcChamberVerbVisibility() {
-    const hide = isQiCondensationRealm();
+    const hide = isQiCondensationRealm('dantian');
     const shell = document.querySelector('#qiChamberOverlay .chamber-shell');
     if (shell) shell.classList.toggle('chamber-qc-mode', hide);
 
@@ -2101,12 +1959,12 @@ function rollExploreFieldMaterial(zoneId) {
     return false;
 }
 
-function getQcBandMeterSummary() {
-    if (!isQiCondensationRealm()) return null;
+function getQcBandMeterSummary(track = getFocusTrack()) {
+    if (!isQiCondensationRealm(track)) return null;
     ensureQcDepthState();
-    const stage = getQcBandStage();
-    const pct = getQcBandProgressPct();
-    const label = getQcBandLabel();
+    const stage = getQcBandStage(track);
+    const pct = getQcOverallBandFillPct(track);
+    const label = getQcBandLabel(track);
     let hint = 'Gather Qi to deepen your store.';
     if (!hasFormalCultivationMethod?.()) {
         hint = 'Bare breath circulates each night — slow. Buy a manual at Redwell, then gather here for focused progress.';
@@ -2116,10 +1974,10 @@ function getQcBandMeterSummary() {
     if (stage === 'mid') hint = 'Mid store holding — gather toward Late to unlock Break Through.';
     if (stage === 'early') hint = 'Early draws — gather until the store settles into Mid.';
     return {
-        pct: stage === 'peak' ? 100 : pct,
+        pct,
         label: label || 'Qi Condensation',
         hint,
-        ready: hasQcBandBreakthroughReady(),
+        ready: hasQcBandBreakthroughReady(track),
         consolidated: false
     };
 }

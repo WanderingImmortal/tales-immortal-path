@@ -309,13 +309,8 @@ function getBodyLayerViewState(layerId) {
     return { visible: active || ghost, active, ghost };
 }
 
-function isBodyPathChamber() {
-    return G.path === 'body';
-}
-
 function getBodyChamberTabOrder() {
     const order = typeof BODY_CHAMBER_LAYER_ORDER !== 'undefined' ? BODY_CHAMBER_LAYER_ORDER : [];
-    if (!isBodyPathChamber()) return order;
     return order.filter(id => id !== 'meridians');
 }
 
@@ -447,12 +442,7 @@ function getBodyVesselRealmProgressPct(vesselIdx) {
         ? (typeof getTrackRealmIdx === 'function' ? getTrackRealmIdx('vessel') : (G.realmIdx ?? 0))
         : vesselIdx;
     if (idx > 3) {
-        let pct = 80;
-        if (typeof isRealmConsolidated === 'function' && isRealmConsolidated(idx)) pct = 100;
-        if (G.realmPeakGrindBoost) {
-            pct = Math.min(100, pct + G.realmPeakGrindBoost);
-        }
-        return Math.min(typeof REALM_PROGRESS_TIERS !== 'undefined' ? REALM_PROGRESS_TIERS.peakPct : 100, pct);
+        return isTrackRealmConsolidated('vessel', idx) ? 100 : 80;
     }
     const spine = getVesselRealmSpineDef(idx);
     if (!spine?.layers?.length) return 0;
@@ -464,21 +454,7 @@ function getBodyVesselRealmProgressPct(vesselIdx) {
     if (spine.requireNervesRefined && !isBodyNervesRefined()) {
         pct = Math.min(pct, (typeof REALM_PROGRESS_TIERS !== 'undefined' ? REALM_PROGRESS_TIERS.peakPct : 100) - 1);
     }
-    if (G.realmPeakGrindBoost) {
-        pct = Math.min(
-            typeof REALM_PROGRESS_TIERS !== 'undefined' ? REALM_PROGRESS_TIERS.peakPct : 100,
-            pct + G.realmPeakGrindBoost
-        );
-    }
     return pct;
-}
-
-function getBodyRealmProgressPct() {
-    if (typeof getBodyVesselRealmProgressPct === 'function') {
-        return getBodyVesselRealmProgressPct();
-    }
-    if (typeof BODY_CHAMBER_LAYER_ORDER === 'undefined') return 0;
-    return getChamberLayerPathProgressPct(BODY_CHAMBER_LAYER_ORDER, getBodyLayerProgress);
 }
 
 function isBodyVesselSpinePeakComplete(vesselIdx) {
@@ -492,21 +468,11 @@ function getVesselTrackBreakthroughBlockReason() {
     if (idx >= max) return 'Vessel cultivation is already at the mortal peak.';
     if (typeof isTrackRealmConsolidated === 'function' && !isTrackRealmConsolidated('vessel', idx)) {
         return typeof getConsolidationBlockReason === 'function'
-            ? getConsolidationBlockReason()
+            ? getConsolidationBlockReason('vessel')
             : 'Seal the Shell (consolidate) before you brace through.';
     }
-    if (idx <= 3 && !isBodyVesselSpineSettledComplete(idx)) {
-        const floor = getBodyVesselSettledFloorBlockReason(idx);
-        if (floor) return floor;
-        const spine = getVesselRealmSpineDef(idx);
-        const pct = getBodyVesselRealmProgressPct(idx);
-        const layers = (spine?.layers || []).map(id => {
-            const p = Math.round(getBodyLayerProgress(id));
-            return `${BODY_CHAMBER_LAYERS[id]?.label || id} ${p}%`;
-        }).join(', ');
-        let extra = spine?.requireNervesRefined && !isBodyNervesRefined() ? ' Refine the Nerve Sea (Nerves tab, once).' : '';
-        return `Body chamber not ready (${pct}%): ${layers}.${extra}`;
-    }
+    const floor = getBodyVesselSettledFloorBlockReason(idx);
+    if (floor) return floor;
     if (typeof isRealmBlockedByTalent === 'function' && isRealmBlockedByTalent(idx + 1)) {
         return typeof getTalentRealmCapMessage === 'function' ? getTalentRealmCapMessage() : 'Root ceiling blocks this realm.';
     }
@@ -536,8 +502,9 @@ function applyBodyPeakGrindBoost(boost) {
 }
 
 function getBodyLayerPrevId(layerId) {
-    const idx = BODY_CHAMBER_LAYER_ORDER.indexOf(layerId);
-    return idx > 0 ? BODY_CHAMBER_LAYER_ORDER[idx - 1] : null;
+    const layers = getBodyChamberTabOrder();
+    const idx = layers.indexOf(layerId);
+    return idx > 0 ? layers[idx - 1] : null;
 }
 
 function isBodyLayerUnlocked(layerId) {
@@ -546,7 +513,7 @@ function isBodyLayerUnlocked(layerId) {
     if (isExternalTemperingVesselRealm()) {
         return isExternalTemperingLayerTab(layerId);
     }
-    if (isBodyPathChamber() && layerId === 'meridians') return false;
+    if (layerId === 'meridians') return false;
     const prev = getBodyLayerPrevId(layerId);
     if (!prev) return true;
     return getBodyLayerProgress(prev) >= (def.unlockPrevPct || 50);
@@ -556,7 +523,7 @@ function getBodyLayerUnlockTitle(layerId) {
     if (isExternalTemperingVesselRealm() && !isExternalTemperingLayerTab(layerId)) {
         return BODY_EXTERNAL_INNER_LOCK_MSG;
     }
-    if (isBodyPathChamber() && layerId === 'meridians') {
+    if (layerId === 'meridians') {
         return 'Meridian work belongs on the qi path — not the flesh chamber.';
     }
     const def = BODY_CHAMBER_LAYERS[layerId];
@@ -641,26 +608,6 @@ function isBodyMeridianOpen(index) {
     return !!(G.meridians && G.meridians[index]);
 }
 
-function openBodyChamberMeridian(index) {
-    if (isBodyPathChamber()) return false;
-    if (!G.meridians) G.meridians = Array(13).fill(false);
-    if (G.meridians[index]) return false;
-    G.meridians[index] = true;
-    grantFoundation(1);
-    if (typeof getMaxQi === 'function') {
-        G.qi = Math.min(getMaxQi(), (G.qi || 0) + 2);
-        if (typeof clampCurrentQi === 'function') clampCurrentQi();
-    }
-    if (index % 3 === 0) {
-        G.vitality = (G.vitality || 0) + 1;
-        G.spirit = (G.spirit || 0) + 1;
-        G.will = (G.will || 0) + 1;
-        if (typeof applyVitalityToMaxHp === 'function') applyVitalityToMaxHp();
-    }
-    if (typeof checkPerfectCultivation === 'function') checkPerfectCultivation();
-    return true;
-}
-
 function bodyChamberActionBlocked() {
     return G.gameOver || G.inCombat
         || (typeof isTribulationActive === 'function' && isTribulationActive());
@@ -670,19 +617,16 @@ function openBodyChamber(opener) {
     if (bodyChamberActionBlocked()) return;
     ensureBodyChamberState();
     ensureExternalSalvePlaytestStarter();
-    if (typeof setFocusTrack === 'function' && typeof getFocusTrack === 'function' && getFocusTrack() !== 'vessel') {
-        setFocusTrack('vessel');
-    }
     G.inBodyChamber = true;
     if (!isBodyLayerUnlocked(G.bodyChamber.activeTab)) {
         G.bodyChamber.activeTab = 'skin';
     }
-    renderBodyChamberUI();
     openOverlaySurface('bodyChamberOverlay', {
         opener,
         suspendParent: true,
         onClose: () => { G.inBodyChamber = false; }
     });
+    renderBodyChamberUI();
     renderStatus();
     syncPhonePlaytestHeader();
 }
@@ -1984,8 +1928,7 @@ function renderBodyChamberUI() {
         if (b.lifeStealPct) parts.push(`🩸 ${b.lifeStealPct}% steal`);
         if (b.bloodDmgPct) parts.push(`🐉 ${b.bloodDmgPct}% blood`);
         const vesselRealm = typeof getVesselRealm === 'function' ? getVesselRealm() : '';
-        const vesselPct = typeof getBodyVesselRealmProgressPct === 'function' ? getBodyVesselRealmProgressPct() : 0;
-        const vesselBit = vesselRealm ? `💪 ${vesselRealm} · ${vesselPct}% vessel peak` : '';
+        const vesselBit = vesselRealm ? `💪 ${vesselRealm}` : '';
         const merged = [vesselBit, ...parts].filter(Boolean);
         summary.textContent = merged.length ? merged.join(' · ') : 'No body refinements yet.';
     }
@@ -1994,7 +1937,7 @@ function renderBodyChamberUI() {
 function runBodyChamberAction(layerId, actionId) {
     if (bodyChamberActionBlocked()) return;
     if (isExternalTemperingVesselRealm() && isExternalTemperingLayerTab(layerId)) return;
-    if (isBodyPathChamber() && layerId === 'meridians') return;
+    if (layerId === 'meridians') return;
     if (!isBodyLayerUnlocked(layerId)) return;
     const actions = BODY_CHAMBER_ACTIONS[layerId];
     const action = actions?.find(a => a.id === actionId);
@@ -2023,10 +1966,6 @@ function runBodyChamberAction(layerId, actionId) {
         }
     }
     applyBodyChamberBonusDelta(action.bonus);
-    let meridianOpened = false;
-    if (action.meridianIndex != null) {
-        meridianOpened = openBodyChamberMeridian(action.meridianIndex);
-    }
     const key = `${layerId}:${actionId}`;
     G.bodyChamber.actionCounts[key] = (G.bodyChamber.actionCounts[key] || 0) + 1;
     G.bodyChamber.layerProgress[layerId] = Math.min(100,
@@ -2039,12 +1978,6 @@ function runBodyChamberAction(layerId, actionId) {
     const layerPct = Math.round(G.bodyChamber.layerProgress[layerId]);
     const bonusText = formatBodyBonusDelta(action.bonus);
     let msg = `💪 ${action.label} complete. ${bonusText} · ${BODY_CHAMBER_LAYERS[layerId].label} ${layerPct}%.`;
-    if (meridianOpened && action.meridianIndex != null) {
-        const mName = typeof getMeridianName === 'function' ? getMeridianName(action.meridianIndex) : 'Meridian';
-        const mIcon = typeof getMeridianIcon === 'function' ? getMeridianIcon(action.meridianIndex) : '☯️';
-        const maxQi = typeof getMaxQi === 'function' ? getMaxQi() : G.maxQi;
-        msg += ` ${mIcon} ${mName} channel opened! Max Qi → ${maxQi}.`;
-    }
     if (prevProgress < 50 && layerPct >= 50) {
         const nextIdx = BODY_CHAMBER_LAYER_ORDER.indexOf(layerId) + 1;
         if (nextIdx < BODY_CHAMBER_LAYER_ORDER.length) {

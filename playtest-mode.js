@@ -149,9 +149,9 @@ function applyPlaytestRealmAdvance(style) {
     else G.realmIdx = newIdx;
     if (typeof syncLegacyPathShims === 'function') syncLegacyPathShims();
 
-    G.breakAttempts = 0;
-    G.realmPeakGrindBoost = 0;
+    setTrackBreakAttempts(track, 0);
     if (track === 'dantian') {
+        G.realmPeakGrindBoost = 0;
         G.maxQiBonus = (G.maxQiBonus || 0) + QI_BALANCE.breakthroughMaxQi + Math.floor(newIdx / 2);
         G.qi = getMaxQi();
         clampCurrentQi();

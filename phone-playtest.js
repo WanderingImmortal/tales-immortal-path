@@ -58,7 +58,12 @@ function updatePhoneOverlayBack() {
 function syncPhonePlaytestHeader() {
     if (!isPhoneWorkspaceMounted()) return;
     document.getElementById('phoneHeroName').textContent = G.name || '—';
-    document.getElementById('phoneHeroRealm').textContent = getRealm();
+    const ready = getReadyBreakthroughTracks();
+    const advanced = CULTIVATION_TRACKS.filter(track => getTrackRealmIdx(track) > 0);
+    document.getElementById('phoneHeroRealm').textContent = ready.length
+        ? `${ready.map(track => CULTIVATION_TRACK_LABELS[track]).join(' / ')} breakthrough ready`
+        : advanced.length === 1 ? getRealm(advanced[0])
+            : advanced.length > 1 ? 'Three Refinements' : 'Qi Condensation · External Tempering · Sea Opening';
     document.getElementById('phoneHeroAge').textContent = document.getElementById('ageDisplay').textContent.trim();
 }
 

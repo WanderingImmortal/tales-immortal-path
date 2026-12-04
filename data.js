@@ -3692,15 +3692,15 @@ const TUTORIAL_STEPS = {
         title: 'Breaking Through',
         emoji: '🌀',
         highlight: '#btnBreakthrough',
-        text: 'Your cultivation presses against the limits of your realm. To advance, you must face the Heavens\' trial.',
-        learnMore: 'Breakthroughs cost 2 years and carry a risk of failure. Foundation, meridians, and consolidation all improve your odds. Failure costs time and may leave scars if tribulation follows.'
+        text: 'Qi, Body, and Soul each have their own breakthrough. Check Three Refinements to see which paths are ready.',
+        learnMore: 'The breakthrough window shows the chosen path and its next realm. Each attempt costs time and can fail. Some breakthroughs open a heavenly tribulation.'
     },
     first_consolidation: {
         id: 'first_consolidation',
         title: 'Solid Foundation',
         emoji: '🏛️',
         highlight: '#btnConsolidate',
-        text: 'You have reached the peak of your realm. To go further, you must first stabilize what you have built — your Foundation must be solid before you can ascend.',
+        text: 'When a path is Settled, you can seal that realm. Peak is optional and improves the seal rewards.',
         learnMore: 'Consolidation locks in your realm\'s gains: Foundation, max Qi, and density. Perfect consolidation at peak power grants the best bonuses. Most realms require consolidation before the next breakthrough.'
     },
     first_alignment: {
@@ -6737,7 +6737,7 @@ const CULTIVATION_ACTION_GUIDE = {
         label: 'Break Through',
         emoji: '🌀',
         flavor: 'Shatter the bottleneck and ascend.',
-        desc: 'Attempt the next cultivation realm. Requires this realm to be sealed first. Success raises stats, max Qi, and lifespan. Odds depend on foundation, density, and consolidation tier.'
+        desc: 'Advance a ready path. Three Refinements shows the requirements and next realm for Qi, Body, and Soul.'
     },
     recuperate: {
         label: 'Recuperate',

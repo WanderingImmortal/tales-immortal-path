@@ -1,8 +1,5 @@
-// ============================================
-// CULTIVATION-CHAMBER-STEPS.JS — Seal / Break per chamber track
-// ============================================
+// Shared realm controls for the three cultivation chambers.
 
-/** Which refinement track this overlay chamber owns (null if not in a chamber). */
 function getActiveChamberTrack() {
     if (G.inQiChamber) return 'dantian';
     if (G.inBodyChamber) return 'vessel';
@@ -10,102 +7,43 @@ function getActiveChamberTrack() {
     return null;
 }
 
-function syncFocusToCultivationTrack(track) {
-    if (typeof ensureCultivationTracksState === 'function') ensureCultivationTracksState();
-    track = typeof normalizeCultivationTrackId === 'function'
-        ? normalizeCultivationTrackId(track)
-        : track;
-    if (typeof setFocusTrack === 'function') setFocusTrack(track);
-    else if (typeof syncLegacyPathShims === 'function') syncLegacyPathShims();
-    if (typeof syncRealmConsolidationFromFocusTrack === 'function') {
-        syncRealmConsolidationFromFocusTrack();
-    }
-}
-
-/** Run seal/break/consolidate logic with the correct track synced (not creation `G.path`). */
-function withCultivationTrack(track, fn, opts) {
-    opts = opts || {};
-    if (typeof ensureCultivationTracksState === 'function') ensureCultivationTracksState();
-    track = typeof normalizeCultivationTrackId === 'function'
-        ? normalizeCultivationTrackId(track)
-        : track;
-    const prev = typeof getFocusTrack === 'function' ? getFocusTrack() : null;
-    syncFocusToCultivationTrack(track);
-    try {
-        return fn();
-    } finally {
-        if (opts.restoreFocus && prev != null && prev !== track && typeof setFocusTrack === 'function') {
-            setFocusTrack(prev);
-            if (typeof syncLegacyPathShims === 'function') syncLegacyPathShims();
-            if (typeof syncRealmConsolidationFromFocusTrack === 'function') {
-                syncRealmConsolidationFromFocusTrack();
-            }
-        }
-    }
-}
-
-function refreshChamberAfterRealmStep() {
-    if (G.inBodyChamber && typeof renderBodyChamberUI === 'function') renderBodyChamberUI();
-    else if (G.inQiChamber && typeof renderChamberUI === 'function') renderChamberUI();
-    else if (G.inSoulChamber && typeof renderSoulChamberUI === 'function') renderSoulChamberUI();
-    else if (typeof fullRender === 'function') fullRender();
+function refreshActiveCultivationChamber() {
+    if (G.inBodyChamber) renderBodyChamberUI();
+    else if (G.inQiChamber) renderChamberUI();
+    else if (G.inSoulChamber) renderSoulChamberUI();
 }
 
 function getTrackSealBreakLabels(track, realmIdx) {
-    track = typeof normalizeCultivationTrackId === 'function' ? normalizeCultivationTrackId(track) : track;
-    if (track === 'vessel' && typeof BODY_VESSEL_REALM_CHAMBER_ACTIONS !== 'undefined') {
-        const def = BODY_VESSEL_REALM_CHAMBER_ACTIONS[realmIdx];
-        if (def) {
-            return {
-                sealLabel: def.sealLabel,
-                breakLabel: def.breakLabel,
-                breakEmoji: def.breakEmoji,
-                breakHint: def.breakHint
-            };
-        }
-    }
-    const cap = typeof getPathCapstone === 'function' ? getPathCapstone() : null;
-    const pathKey = track === 'vessel' ? 'body' : track === 'dantian' ? 'qi' : 'spirit';
-    const pathName = typeof PATHS !== 'undefined' ? PATHS[pathKey]?.realms?.[realmIdx] : '';
-    return {
-        sealLabel: cap?.settledAction || 'Seal this realm',
+    const bodyActions = track === 'vessel' ? BODY_VESSEL_REALM_CHAMBER_ACTIONS[realmIdx] : null;
+    return bodyActions || {
+        sealLabel: getPathCapstone(realmIdx, track).settledAction,
         breakLabel: 'Break Through',
-        breakEmoji: '🌀',
-        breakHint: pathName ? `Cross into ${PATHS[pathKey]?.realms?.[realmIdx + 1] || 'the next realm'}` : 'Attempt breakthrough'
+        breakEmoji: '🌀'
     };
 }
 
-function canTrackChamberBreakthrough(track) {
-    track = typeof normalizeCultivationTrackId === 'function' ? normalizeCultivationTrackId(track) : track;
-    if (track === 'vessel' && typeof canVesselTrackBreakthrough === 'function') {
-        return canVesselTrackBreakthrough();
+function getTrackBreakthroughBlockReason(track) {
+    const idx = getTrackRealmIdx(track);
+    if (getNextRealm(track) === 'MAX') return 'This path is already at its final realm.';
+
+    if (track === 'vessel') {
+        if (!canVesselTrackBreakthrough()) return getVesselTrackBreakthroughBlockReason();
+    } else if (track === 'spirit') {
+        if (!canSpiritTrackBreakthrough()) return getSpiritTrackBreakthroughBlockReason();
+    } else if (isQiCondensationRealm(track)) {
+        if (!hasQcBandBreakthroughReady(track)) return 'Gather Qi until Late Qi Condensation.';
+    } else if (!isTrackRealmConsolidated(track, idx)) {
+        return getConsolidationBlockReason(track);
     }
-    if (track === 'spirit' && typeof canSpiritTrackBreakthrough === 'function') {
-        return canSpiritTrackBreakthrough();
-    }
-    if (track === 'dantian' && typeof getTrackRealmIdx === 'function' && getTrackRealmIdx('dantian') === 0) {
-        return typeof hasQcBandBreakthroughReady === 'function' && hasQcBandBreakthroughReady();
-    }
-    if (typeof canBreakthroughToNextRealm === 'function') return canBreakthroughToNextRealm();
-    return false;
+    return isRealmBlockedByTalent(idx + 1) ? getTalentRealmCapMessage() : null;
 }
 
-function getTrackChamberBreakBlockReason(track) {
-    track = typeof normalizeCultivationTrackId === 'function' ? normalizeCultivationTrackId(track) : track;
-    if (track === 'vessel' && typeof getVesselTrackBreakthroughBlockReason === 'function') {
-        return getVesselTrackBreakthroughBlockReason();
-    }
-    if (track === 'spirit' && typeof getSpiritTrackBreakthroughBlockReason === 'function') {
-        return getSpiritTrackBreakthroughBlockReason();
-    }
-    if (typeof getConsolidationBlockReason === 'function') return getConsolidationBlockReason();
-    return 'Breakthrough not available yet.';
+function canBreakthroughToNextRealm(track = getFocusTrack()) {
+    return !getTrackBreakthroughBlockReason(track);
 }
 
-function getTrackChamberSealBlockReason(track) {
-    if (typeof canSealAtCurrentProgress === 'function' && canSealAtCurrentProgress()) return null;
-    if (typeof getConsolidationBlockReason === 'function') return getConsolidationBlockReason();
-    return 'Not ready to seal.';
+function getReadyBreakthroughTracks() {
+    return CULTIVATION_TRACKS.filter(track => canBreakthroughToNextRealm(track));
 }
 
 function getChamberActionAllowOpts(track) {
@@ -116,72 +54,96 @@ function getChamberActionAllowOpts(track) {
     };
 }
 
-/** Shared Seal + Break row for qi / body / soul chambers. */
 function renderChamberTrackRealmSteps(panel, track) {
-    if (!panel || !track) return;
-    track = typeof normalizeCultivationTrackId === 'function' ? normalizeCultivationTrackId(track) : track;
+    if (!panel) return;
 
-    withCultivationTrack(track, () => {
-        const realmIdx = typeof getTrackRealmIdx === 'function' ? getTrackRealmIdx(track) : (G.realmIdx || 0);
-        const atQc = track === 'dantian' && typeof getTrackRealmIdx === 'function'
-            && getTrackRealmIdx('dantian') === 0;
-        const labels = getTrackSealBreakLabels(track, realmIdx);
-        const consolidated = typeof isTrackRealmConsolidated === 'function'
-            ? isTrackRealmConsolidated(track, realmIdx)
-            : (typeof isRealmConsolidated === 'function' && isRealmConsolidated(realmIdx));
+    const idx = getTrackRealmIdx(track);
+    const progress = getConsolidationProgressSummary(track);
+    const labels = getTrackSealBreakLabels(track, idx);
+    const actionBlock = getActionBlockReason(getChamberActionAllowOpts(track));
+    const breakBlock = getTrackBreakthroughBlockReason(track);
+    const wrap = document.createElement('div');
+    wrap.className = 'chamber-track-realm-steps body-chamber-realm-steps';
 
-        const wrap = document.createElement('div');
-        wrap.className = 'chamber-track-realm-steps body-chamber-realm-steps';
+    const status = document.createElement('p');
+    status.className = 'body-chamber-sub-hint';
+    status.textContent = [
+        progress.progressText,
+        isQiCondensationRealm(track) ? '' : progress.label,
+        breakBlock ? '' : 'Breakthrough ready'
+    ].filter(Boolean).join(' · ');
+    wrap.appendChild(status);
 
-        const head = document.createElement('div');
-        head.className = 'body-chamber-sub-head';
-        head.textContent = `${track === 'dantian' ? 'Dantian' : track === 'vessel' ? 'Vessel' : 'Spirit'} realm step`;
-        wrap.appendChild(head);
+    function appendAction(label, hint, blocked, onClick) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'body-chamber-action-btn body-chamber-realm-step-btn';
+        button.disabled = !!blocked;
+        button.innerHTML = `<span class="body-action-label">${label}</span>`
+            + `<span class="body-action-meta">${hint}</span>`;
+        button.addEventListener('click', onClick);
+        wrap.appendChild(button);
+    }
 
-        if (!atQc) {
-            const canSeal = typeof canSealAtCurrentProgress === 'function' && canSealAtCurrentProgress();
-            if (!consolidated) {
-                const sealBtn = document.createElement('button');
-                sealBtn.type = 'button';
-                sealBtn.className = 'body-chamber-action-btn body-chamber-realm-step-btn';
-                const blocked = typeof getActionBlockReason === 'function'
-                    ? getActionBlockReason(getChamberActionAllowOpts(track))
-                    : null;
-                sealBtn.disabled = !!blocked || !canSeal;
-                sealBtn.innerHTML = `<span class="body-action-label">🏛️ ${labels.sealLabel}</span>`
-                    + `<span class="body-action-meta">${canSeal ? 'Settled — lock gains before breakthrough' : (getTrackChamberSealBlockReason(track) || 'Reach Settled progress')}</span>`;
-                sealBtn.addEventListener('click', () => {
-                    withCultivationTrack(track, () => {
-                        if (typeof actionConsolidate === 'function') actionConsolidate();
-                    });
-                    refreshChamberAfterRealmStep();
-                });
-                wrap.appendChild(sealBtn);
-            } else {
-                const done = document.createElement('p');
-                done.className = 'body-chamber-sub-hint';
-                done.textContent = `✓ ${labels.sealLabel} complete — you may break through.`;
-                wrap.appendChild(done);
-            }
+    if (getNextRealm(track) !== 'MAX') {
+        if (!isQiCondensationRealm(track) && !progress.consolidated && (track !== 'spirit' || !canSpiritTrackBreakthrough())) {
+            const sealBlock = actionBlock || getSealProgressBlockReason(track);
+            appendAction(`🏛️ ${labels.sealLabel}`, sealBlock || 'Seal this realm', sealBlock, () => actionConsolidate(track));
         }
+        appendAction(`${labels.breakEmoji} ${labels.breakLabel}`,
+            actionBlock || breakBlock || `Advance to ${getNextRealm(track)}`,
+            actionBlock || breakBlock, () => openBreakthrough(track));
+    } else if (track === 'dantian' && typeof openTrueReincarnationChoice === 'function') {
+        appendAction('☸️ True Reincarnation', actionBlock || 'Begin a new life', actionBlock, openTrueReincarnationChoice);
+    }
 
-        const canBreak = canTrackChamberBreakthrough(track);
-        const breakHint = labels.breakHint + (atQc ? ' · No Seal needed' : '');
-        const breakBtn = document.createElement('button');
-        breakBtn.type = 'button';
-        breakBtn.className = 'body-chamber-action-btn body-chamber-realm-step-btn';
-        const breakBlock = typeof getActionBlockReason === 'function'
-            ? getActionBlockReason(getChamberActionAllowOpts(track))
-            : null;
-        breakBtn.disabled = !!breakBlock;
-        breakBtn.innerHTML = `<span class="body-action-label">${labels.breakEmoji} ${labels.breakLabel}</span>`
-            + `<span class="body-action-meta">${canBreak ? breakHint : getTrackChamberBreakBlockReason(track)}</span>`;
-        breakBtn.addEventListener('click', () => {
-            if (typeof openBreakthrough === 'function') openBreakthrough(track);
-            refreshChamberAfterRealmStep();
-        });
-        wrap.appendChild(breakBtn);
+    panel.appendChild(wrap);
+}
 
-        panel.appendChild(wrap);
-    }, { restoreFocus: true });
+function setActionButtonHidden(btn, hide) {
+    if (!btn) return;
+    btn.hidden = !!hide;
+    btn.classList.toggle('action-realm-hidden', !!hide);
+    if (hide) {
+        btn.setAttribute('aria-hidden', 'true');
+        btn.style.setProperty('display', 'none', 'important');
+    } else {
+        btn.removeAttribute('aria-hidden');
+        btn.style.removeProperty('display');
+    }
+    const wrap = btn.closest('.action-with-help');
+    if (wrap) {
+        wrap.hidden = !!hide;
+        wrap.classList.toggle('action-realm-hidden', !!hide);
+        if (hide) wrap.style.setProperty('display', 'none', 'important');
+        else wrap.style.removeProperty('display');
+    }
+}
+
+function applyCultivationActionUi() {
+    const inChamber = !!getActiveChamberTrack();
+    setActionButtonHidden(document.getElementById('btnMeridian'), isQiCondensationRealm('dantian'));
+    const seal = document.getElementById('btnConsolidate');
+    const sealTracks = CULTIVATION_TRACKS.filter(track => canSealAtCurrentProgress(track));
+    setActionButtonHidden(seal, inChamber || !sealTracks.length);
+    if (seal) {
+        seal.disabled = !!getActionBlockReason();
+        seal.textContent = sealTracks.length === 1
+            ? getPathCapstone(undefined, sealTracks[0]).button
+            : '🏛️ Seal';
+    }
+    const sealHelp = document.getElementById('helpConsolidate');
+    if (sealHelp) sealHelp.hidden = inChamber || !sealTracks.length;
+
+    const breakthrough = document.getElementById('btnBreakthrough');
+    setActionButtonHidden(breakthrough, inChamber);
+    if (!breakthrough) return;
+    const ready = getReadyBreakthroughTracks();
+    const block = getActionBlockReason();
+    breakthrough.disabled = !!block || ready.length === 0;
+    breakthrough.classList.toggle('action-locked', breakthrough.disabled);
+    breakthrough.textContent = ready.length === 1 ? `🌀 Break (${CULTIVATION_TRACK_LABELS[ready[0]]})` : '🌀 Break';
+    setHoverTooltip(breakthrough, block || (ready.length > 1
+        ? 'Choose a ready path in Three Refinements.'
+        : ready.length === 1 ? `Advance to ${getNextRealm(ready[0])}.` : 'See each path’s next step in Three Refinements.'));
 }

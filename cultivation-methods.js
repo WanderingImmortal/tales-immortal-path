@@ -210,11 +210,8 @@ function getMethodStampsNatureId(method) {
     return 'plain_balanced';
 }
 
-function isQiPathFoundationSealRealm() {
-    if ((G.realmIdx || 0) !== 1) return false;
-    if (G.path === 'qi') return true;
-    if (typeof getFocusTrack === 'function' && getFocusTrack() === 'dantian') return true;
-    return false;
+function isQiPathFoundationSealRealm(track = getFocusTrack()) {
+    return track === 'dantian' && getTrackRealmIdx(track) === 1;
 }
 
 /**
@@ -224,7 +221,7 @@ function isQiPathFoundationSealRealm() {
 function stampFoundationNatureAtFeSeal(options) {
     const opts = options || {};
     ensureCultivationMethodState();
-    if (!opts.force && !isQiPathFoundationSealRealm()) return false;
+    if (!opts.force && !isQiPathFoundationSealRealm(opts.track)) return false;
 
     const method = getActiveCultivationMethod();
     const natureId = getMethodStampsNatureId(method);
@@ -237,7 +234,7 @@ function stampFoundationNatureAtFeSeal(options) {
     G.cultivationMethod.foundationLineage = method?.lineageId || G.cultivationMethod.lineageId || null;
 
     const gradeName = getMethodGradeDef(G.foundationNatureGrade)?.name || G.foundationNatureGrade;
-    addLog(`🏛️ Foundation nature sealed: ${nature.name} (${gradeName} path — ${method?.name || 'unknown'}). Your cultivation path is locked.`);
+    addLog(`🏛️ Foundation nature sealed: ${nature.name} (${gradeName} path — ${method?.name || 'unknown'}). Your Qi method is locked.`);
     addLog(`   ↳ ${nature.desc}`);
     return true;
 }
@@ -467,7 +464,7 @@ function consignMethodScroll(methodId) {
 }
 
 /**
- * Commit / replace primary path.
+ * Commit or replace the active Qi method.
  * Blocked when primaryLocked (FE seal) unless force.
  */
 function setCultivationMethodPrimary(methodId, options) {
@@ -505,7 +502,7 @@ function getWalkCultivationPathBlockReason(methodId) {
     return null;
 }
 
-/** Walk this studied path as your primary cultivation method after confirmation. */
+/** Walk this studied path as your active Qi method after confirmation. */
 function walkCultivationPath(methodId) {
     const method = getCultivationMethodDef(methodId);
     const block = getWalkCultivationPathBlockReason(methodId);

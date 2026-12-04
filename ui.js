@@ -52,23 +52,20 @@ function renderOverlayLifespanChip() {
 }
 
 function renderStatus() {
-    const realm = getRealm();
-    const title = getTitle();
     const fameLevel = getFameLevel();
     const openCount = getMeridianOpenCount();
-    document.getElementById('realmDisplay').textContent = realm + (G.perfectCultivation ? ' 🌟' : '');
-    document.getElementById('titleDisplay').textContent = '— ' + title;
-    const trackStrip = document.getElementById('trackStrip');
-    if (trackStrip && typeof getDantianRealm === 'function') {
-        const embryoBadge = typeof hasSoulEmbryo === 'function' && hasSoulEmbryo()
-            ? (typeof getSoulMaturityLabel === 'function' && getSoulMaturityLabel()
-                ? ` · ✨ ${getSoulMaturityLabel()}`
-                : ' · ✨ soul born')
-            : '';
-        const focus = typeof getFocusTrack === 'function' ? getFocusTrack() : 'dantian';
-        const mark = t => t === focus ? '▸' : '·';
-        trackStrip.textContent = `${mark('dantian')}⚡ ${getDantianRealm()}  ${mark('vessel')}💪 ${getVesselRealm()}  ${mark('spirit')}🧠 ${getSpiritRealm()}${embryoBadge}`;
-    }
+    document.getElementById('realmDisplay').innerHTML = CULTIVATION_TRACKS.map(track => {
+        const progress = getConsolidationProgressSummary(track);
+        const ready = canBreakthroughToNextRealm(track);
+        const realm = getRealm(track);
+        const status = [progress.progressText,
+            isQiCondensationRealm(track) ? '' : progress.label,
+            ready ? 'Breakthrough ready' : progress.hint].filter(Boolean).join(' · ');
+        return `<div class="cultivation-summary-row">
+            <strong>${CULTIVATION_TRACK_LABELS[track]} · ${realm}</strong>
+            <span>${getTitle(track)} · ${status}</span>
+        </div>`;
+    }).join('');
     const ageEl = document.getElementById('ageDisplay');
     ageEl.textContent = formatYears(getPlayerAgeMonths());
     if (typeof renderWorldClockBar === 'function') renderWorldClockBar();
@@ -150,8 +147,6 @@ function renderStatus() {
     document.getElementById('stonesStat').textContent = G.stones;
     document.getElementById('pillsStat').textContent = getTotalPills();
     document.getElementById('techCountStat').textContent = G.techniques.length;
-    document.getElementById('nextRealm').textContent = getNextRealm();
-    document.getElementById('breakChance').textContent = Math.round(getBreakChance()) + '%';
     if (typeof getFoundationPlayerLabel === 'function') {
         const foundationEl = document.getElementById('foundationDisplay');
         if (foundationEl) {
@@ -169,35 +164,6 @@ function renderStatus() {
     } else {
         document.getElementById('foundationDisplay').textContent = getEffectiveFoundation();
     }
-    const consolEl = document.getElementById('consolidationDisplay');
-    if (consolEl && typeof getConsolidationStatusLabel === 'function') {
-        consolEl.textContent = getConsolidationStatusLabel();
-    }
-    if (typeof getConsolidationProgressSummary === 'function') {
-        const prog = getConsolidationProgressSummary();
-        const meter = document.getElementById('consolidationMeter');
-        const fill = document.getElementById('consolidationMeterFill');
-        const label = document.getElementById('consolidationMeterLabel');
-        const hint = document.getElementById('consolidationMeterHint');
-        const meterTitle = document.getElementById('consolidationMeterTitle');
-        const qcMeter = typeof isQiCondensationRealm === 'function' && isQiCondensationRealm();
-        if (meterTitle) {
-            meterTitle.textContent = qcMeter
-                ? 'Qi Store'
-                : (typeof getPathCapstone === 'function' ? (getPathCapstone().meterLabel || 'Realm Progress') : 'Realm Progress');
-        }
-        if (meter) {
-            meter.classList.toggle('hidden', !qcMeter && !getConsolidationDef(G.realmIdx) && !prog.consolidated);
-            meter.classList.toggle('ready', !!prog.ready && !prog.consolidated);
-            meter.classList.toggle('consolidated', !!prog.consolidated);
-            meter.classList.toggle('at-settled', !prog.consolidated && prog.pct >= (typeof REALM_PROGRESS_TIERS !== 'undefined' ? REALM_PROGRESS_TIERS.settledPct : 80));
-            meter.classList.toggle('at-peak', !prog.consolidated && prog.pct >= (typeof REALM_PROGRESS_TIERS !== 'undefined' ? REALM_PROGRESS_TIERS.peakPct : 100));
-        }
-        if (fill) fill.style.width = `${prog.pct}%`;
-        if (label) label.textContent = prog.label;
-        if (hint) hint.textContent = prog.hint || '';
-    }
-    if (typeof renderQcBandChip === 'function') renderQcBandChip();
     const dwellingChip = document.getElementById('dwellingStatusChip');
     if (dwellingChip) {
         const parts = [];
@@ -231,34 +197,12 @@ function renderStatus() {
             }
         });
     }
-    const consolidateBtn = document.getElementById('btnConsolidate');
-    if (consolidateBtn && typeof isRealmConsolidated === 'function') {
-        consolidateBtn.disabled = isRealmConsolidated(G.realmIdx);
-        const capstone = typeof getPathCapstone === 'function' ? getPathCapstone() : null;
-        const sealGuide = typeof CULTIVATION_ACTION_GUIDE !== 'undefined' ? CULTIVATION_ACTION_GUIDE.sealDantian : null;
-        if (capstone) consolidateBtn.textContent = capstone.button;
-        const sealTip = isRealmConsolidated(G.realmIdx)
-            ? 'This realm is already sealed'
-            : (sealGuide?.desc || (capstone ? `${capstone.settledAction} at Settled (80%+) or ${capstone.peakAction} at Peak` : 'Seal realm for Foundation'));
-        if (typeof setHoverTooltip === 'function') setHoverTooltip(consolidateBtn, sealTip);
-        else consolidateBtn.title = sealTip;
-    }
     const cultivateBtn = document.getElementById('btnCultivate');
     if (cultivateBtn) {
         const guide = typeof CULTIVATION_ACTION_GUIDE !== 'undefined' ? CULTIVATION_ACTION_GUIDE.cultivate : null;
         const tip = guide?.desc || 'Choose Qi, Body, or Soul cultivation';
         if (typeof setHoverTooltip === 'function') setHoverTooltip(cultivateBtn, tip);
         else cultivateBtn.title = tip;
-    }
-    const breakBtn = document.getElementById('btnBreakthrough');
-    if (breakBtn) {
-        const guide = typeof CULTIVATION_ACTION_GUIDE !== 'undefined' ? CULTIVATION_ACTION_GUIDE.breakthrough : null;
-        const chance = typeof getBreakChance === 'function' ? getBreakChance() : null;
-        const tip = guide?.desc
-            ? `${guide.desc}${chance != null ? ` Current odds: ~${chance}%.` : ''}`
-            : breakBtn.getAttribute('title') || '';
-        if (typeof setHoverTooltip === 'function') setHoverTooltip(breakBtn, tip);
-        else if (tip) breakBtn.title = tip;
     }
     const recuperateBtn = document.getElementById('btnRecuperate');
     if (recuperateBtn) {
@@ -545,10 +489,13 @@ function renderScenePanel() {
     document.getElementById('sceneZoneDesc').textContent = locDef ? locDef.description : (zone ? zone.description : '');
     document.getElementById('sceneCultivator').textContent = G.name;
     const traitDef = typeof getPlayerTraitDef === 'function' ? getPlayerTraitDef() : G.trait;
-    document.getElementById('scenePath').textContent = PATHS[G.path].name + (traitDef ? ' · ' + traitDef.name : '');
-    document.getElementById('sceneBreakRealm').textContent = getNextRealm();
-    const alignMod = typeof getDaoAlignmentBreakModifierLabel === 'function' ? getDaoAlignmentBreakModifierLabel() : '';
-    document.getElementById('sceneBreakChance').textContent = Math.round(getBreakChance()) + '% chance' + (alignMod ? ' · ' + alignMod : '');
+    document.getElementById('scenePath').textContent = traitDef?.name || '';
+    const notice = document.getElementById('breakthroughNotice');
+    const ready = getReadyBreakthroughTracks();
+    const text = ready.length
+        ? ready.map(track => `${CULTIVATION_TRACK_LABELS[track]} · Ready for ${getNextRealm(track)}`).join(' / ')
+        : 'See each path’s progress in Three Refinements.';
+    if (notice.textContent !== text) notice.textContent = text;
     document.getElementById('sceneSect').textContent = typeof getSectDisplayName === 'function'
         ? getSectDisplayName() : (G.sectName || 'None');
     document.getElementById('sceneDisciples').textContent = G.disciples.length + ' disciple' + (G.disciples.length === 1 ? '' : 's');
@@ -569,10 +516,7 @@ function renderScenePanel() {
             ? getFoundationDisplayText()
             : String(getEffectiveFoundation()));
     const sceneFame = document.getElementById('sceneFame');
-    if (sceneFame) {
-        const consol = typeof getConsolidationStatusLabel === 'function' ? getConsolidationStatusLabel() : '';
-        sceneFame.textContent = fameLevel.title + ' · ' + G.fame + ' fame' + (consol ? ' · ' + consol : '');
-    }
+    if (sceneFame) sceneFame.textContent = fameLevel.title + ' · ' + G.fame + ' fame';
     document.getElementById('sceneQuote').textContent = '"' + quote + '"';
 
     const factionEl = document.getElementById('sceneFaction');
@@ -1187,8 +1131,8 @@ function fullRender() {
     renderNpcPresencePanel();
     if (typeof processTutorialQueue === 'function') processTutorialQueue();
     if (typeof refreshTutorialHighlight === 'function') refreshTutorialHighlight();
-    // Re-assert QC hides last — tutorials / other UI must not leave Dao/Forbidden visible.
-    if (typeof applyQcProgressiveActionUi === 'function') applyQcProgressiveActionUi();
+    // Refresh cultivation actions after tutorial rendering.
+    if (typeof applyCultivationActionUi === 'function') applyCultivationActionUi();
     renderOverlayLifespanChip();
     if (typeof renderWorldClockBar === 'function') renderWorldClockBar();
     if (typeof syncPhonePlaytestHeader === 'function') syncPhonePlaytestHeader();
