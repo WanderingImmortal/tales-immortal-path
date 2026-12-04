@@ -154,6 +154,27 @@ function closeOverlaySurface(id, { returnToParent = true, restoreFocus = true } 
     return true;
 }
 
+function showGameConfirmation({ opener, title, message, confirmLabel, onConfirm }) {
+    const id = 'gameConfirmationOverlay';
+    if (findOverlaySurface(id)) return;
+    document.getElementById('gameConfirmationTitle').textContent = title;
+    document.getElementById('gameConfirmationMessage').textContent = message;
+    const cancel = document.getElementById('gameConfirmationCancel');
+    const accept = document.getElementById('gameConfirmationAccept');
+    accept.textContent = confirmLabel;
+    cancel.onclick = () => closeOverlaySurface(id);
+    accept.onclick = () => {
+        if (closeOverlaySurface(id)) onConfirm();
+    };
+    openOverlaySurface(id, {
+        opener,
+        onClose: () => {
+            cancel.onclick = null;
+            accept.onclick = null;
+        }
+    });
+}
+
 function rememberOverlayStep(id, restore) {
     findOverlaySurface(id)?.steps?.push(restore);
 }

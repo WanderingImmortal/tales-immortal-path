@@ -6806,6 +6806,7 @@ html.at-qi-condensation .action-with-help:has(#btnConsolidate) {
     z-index: 1200;
 }
 
+#gameConfirmationOverlay,
 #tribulationOverlay,
 #breakthroughPopup,
 #factionPlotPopup,
@@ -6837,6 +6838,7 @@ html.at-qi-condensation .action-with-help:has(#btnConsolidate) {
     backdrop-filter: blur(5px);
 }
 
+#gameConfirmationOverlay .popup-box,
 #tribulationOverlay .popup-box,
 #breakthroughPopup .popup-box,
 #factionPlotPopup .popup-box,
@@ -11168,8 +11170,7 @@ html.at-qi-condensation .action-with-help:has(#btnConsolidate) {
     letter-spacing: 0.02em;
 }
 
-.soul-palace-embryo-status,
-.soul-palace-embryo-line {
+.soul-palace-embryo-status {
     font-size: 0.85rem;
     color: var(--ink-text-muted);
     margin: 6px 0 0;
@@ -12955,5 +12956,150 @@ body.overlay-scroll-locked {
 @media (max-width: 768px) {
     .popup-overlay:not(#combatOverlay) .overlay-panel {
         max-block-size: 92dvh;
+    }
+}
+
+#gameConfirmationOverlay {
+    z-index: 1104;
+}
+
+.game-confirmation-box h2 {
+    position: static;
+    padding-right: 18px;
+}
+
+#gameConfirmationMessage {
+    white-space: pre-line;
+    line-height: 1.5;
+    color: var(--ink-text-muted);
+}
+
+.game-confirmation-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 16px;
+}
+
+.game-confirmation-actions .chamber-btn {
+    min-height: 44px;
+}
+
+/* Let the desktop chambers use the width while keeping the phone scroll flow. */
+@media (min-width: 900px) {
+    body:not(.phone-playtest-active) #qiChamberOverlay .chamber-shell {
+        display: grid;
+        grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+        grid-template-areas:
+            "header header"
+            "visual meter"
+            "visual stats"
+            "visual hint"
+            "visual picker"
+            "visual actions";
+        gap: 12px 24px;
+        align-items: start;
+    }
+
+    #qiChamberOverlay .chamber-header { grid-area: header; }
+    #qiChamberOverlay .chamber-band-meter { grid-area: meter; }
+    #qiChamberOverlay .chamber-stage { grid-area: visual; }
+    #qiChamberOverlay .chamber-stats { grid-area: stats; }
+    #qiChamberOverlay .chamber-stats-hint { grid-area: hint; }
+    #qiChamberOverlay .chamber-tech-picker { grid-area: picker; }
+    #qiChamberOverlay .chamber-actions { grid-area: actions; }
+
+    body:not(.phone-playtest-active) #qiChamberOverlay .chamber-stage {
+        width: 100%;
+        align-self: center;
+        margin: 0;
+    }
+
+    body:not(.phone-playtest-active) .chamber-shell.chamber-qc-mode .chamber-actions,
+    body:not(.phone-playtest-active) .chamber-shell.chamber-qc-mode .chamber-btn-return {
+        max-width: none;
+    }
+
+    body:not(.phone-playtest-active) .qi-chamber-realm-steps-host {
+        grid-column: 1 / -1;
+    }
+
+    body:not(.phone-playtest-active) .qi-chamber-realm-steps-host .body-chamber-realm-steps {
+        margin-top: 0;
+        padding-top: 0;
+    }
+
+    body:not(.phone-playtest-active) #bodyChamberOverlay .body-chamber-shell {
+        display: grid;
+        grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+        grid-template-areas:
+            "title title"
+            "subtitle subtitle"
+            "summary summary"
+            "anatomy actions"
+            "support actions"
+            "return return";
+        grid-template-rows: repeat(4, max-content) auto max-content;
+        gap: 8px 24px;
+        width: min(1120px, 96vw);
+        align-items: start;
+    }
+
+    body:not(.phone-playtest-active) :is(.body-chamber-header, .body-chamber-main) {
+        display: contents;
+    }
+
+    .body-chamber-title { grid-area: title; }
+    .body-chamber-subtitle { grid-area: subtitle; }
+    .body-chamber-bonus-summary { grid-area: summary; }
+    .body-chamber-silhouette-col { grid-area: anatomy; }
+    .body-chamber-support { grid-area: support; }
+    .body-chamber-panel { grid-area: actions; }
+    .body-chamber-btn-return { grid-area: return; }
+
+    body:not(.phone-playtest-active) .body-chamber-bonus-summary {
+        margin-top: 0;
+    }
+
+    body:not(.phone-playtest-active) .body-silhouette-svg {
+        max-height: 310px;
+    }
+
+    body:not(.phone-playtest-active) .body-chamber-physique-manage:empty {
+        display: none;
+    }
+
+    body:not(.phone-playtest-active) #soulChamberOverlay .soul-chamber-shell {
+        width: min(1120px, 96vw);
+    }
+
+    body:not(.phone-playtest-active) .soul-chamber-main {
+        grid-template-columns: minmax(220px, 285px) minmax(0, 1fr);
+    }
+
+    body:not(.phone-playtest-active) :is(.body-chamber-actions, .soul-chamber-actions, .chamber-track-realm-steps) {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    body:not(.phone-playtest-active) :is(.body-chamber-actions, .soul-chamber-actions) > * {
+        grid-column: 1 / -1;
+    }
+
+    body:not(.phone-playtest-active) :is(.body-chamber-actions, .soul-chamber-actions)
+        > :is(.body-chamber-action-wrap, .soul-chamber-action-wrap, .soul-chamber-action-btn) {
+        grid-column: auto;
+    }
+
+    body:not(.phone-playtest-active) .chamber-track-realm-steps > :not(.body-chamber-realm-step-btn),
+    body:not(.phone-playtest-active) .qi-chamber-realm-steps-host .body-chamber-realm-step-btn {
+        grid-column: 1 / -1;
+    }
+
+    body:not(.phone-playtest-active) :is(.body-chamber-action-wrap .body-chamber-action-btn, .soul-chamber-action-btn) {
+        height: 100%;
+        margin-bottom: 0;
     }
 }

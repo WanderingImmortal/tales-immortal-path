@@ -163,14 +163,10 @@ function renderChamberTrackRealmSteps(panel, track) {
                 done.textContent = `✓ ${labels.sealLabel} complete — you may break through.`;
                 wrap.appendChild(done);
             }
-        } else {
-            const qcNote = document.createElement('p');
-            qcNote.className = 'body-chamber-sub-hint';
-            qcNote.textContent = 'Qi Condensation has no Seal — reach Late, then Break Through.';
-            wrap.appendChild(qcNote);
         }
 
         const canBreak = canTrackChamberBreakthrough(track);
+        const breakHint = labels.breakHint + (atQc ? ' · No Seal needed' : '');
         const breakBtn = document.createElement('button');
         breakBtn.type = 'button';
         breakBtn.className = 'body-chamber-action-btn body-chamber-realm-step-btn';
@@ -179,7 +175,7 @@ function renderChamberTrackRealmSteps(panel, track) {
             : null;
         breakBtn.disabled = !!breakBlock;
         breakBtn.innerHTML = `<span class="body-action-label">${labels.breakEmoji} ${labels.breakLabel}</span>`
-            + `<span class="body-action-meta">${canBreak ? labels.breakHint : getTrackChamberBreakBlockReason(track)}</span>`;
+            + `<span class="body-action-meta">${canBreak ? breakHint : getTrackChamberBreakBlockReason(track)}</span>`;
         breakBtn.addEventListener('click', () => {
             if (typeof openBreakthrough === 'function') openBreakthrough(track);
             refreshChamberAfterRealmStep();

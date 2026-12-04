@@ -7,7 +7,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="style.css?v=111" />
+    <link rel="stylesheet" href="style.css?v=112" />
 </head>
 <body>
 <section id="save-ownership" aria-labelledby="save-ownership-title">
@@ -785,7 +785,7 @@
     <div class="soul-chamber-shell overlay-panel overlay-scroll" role="dialog" aria-modal="true" aria-labelledby="soulChamberTitle">
         <header class="soul-chamber-header">
             <h2 id="soulChamberTitle" data-overlay-focus tabindex="-1" class="soul-chamber-title">🧠 Soul Palace</h2>
-            <p class="soul-chamber-subtitle">Spirit track — Chapter 1: Spirit Foundation. Chapter 2: Soul Cultivation opens when the soul is born (fourth realm on any path).</p>
+            <p class="soul-chamber-subtitle">Chapter 1: Spirit Foundation · Chapter 2: Soul Cultivation</p>
             <p class="soul-palace-embryo-status" id="soulPalaceEmbryoStatus"></p>
             <p class="soul-mass-status" id="soulMassStatus"></p>
             <p class="soul-chamber-bonus-summary" id="soulChamberBonusSummary"></p>
@@ -829,11 +829,13 @@
         <header class="body-chamber-header">
             <h2 id="bodyChamberTitle" data-overlay-focus tabindex="-1" class="body-chamber-title">💪 Body Cultivation Chamber</h2>
             <p class="body-chamber-subtitle">Refine your form layer by layer — from skin to nerves.</p>
-            <div class="body-chamber-physique-section" id="bodyPhysiqueSection">
-                <div class="body-chamber-physique-project" id="bodyPhysiqueProject" hidden></div>
-                <div class="body-chamber-physique-manage" id="bodyPhysiqueManage"></div>
+            <div class="body-chamber-support">
+                <div class="body-chamber-physique-section" id="bodyPhysiqueSection">
+                    <div class="body-chamber-physique-project" id="bodyPhysiqueProject" hidden></div>
+                    <div class="body-chamber-physique-manage" id="bodyPhysiqueManage"></div>
+                </div>
+                <div class="body-chamber-vessel-rule" id="bodyVesselRuleSection"></div>
             </div>
-            <div class="body-chamber-vessel-rule" id="bodyVesselRuleSection"></div>
             <p class="body-chamber-bonus-summary" id="bodyChamberBonusSummary"></p>
         </header>
 
@@ -1534,6 +1536,18 @@
     </div>
 </div>
 
+<div class="popup-overlay" id="gameConfirmationOverlay">
+    <div class="popup-box game-confirmation-box overlay-panel overlay-scroll" role="dialog" aria-modal="true"
+        aria-labelledby="gameConfirmationTitle" aria-describedby="gameConfirmationMessage">
+        <h2 id="gameConfirmationTitle"></h2>
+        <p id="gameConfirmationMessage"></p>
+        <div class="game-confirmation-actions">
+            <button type="button" class="chamber-btn" id="gameConfirmationCancel" data-overlay-focus>Cancel</button>
+            <button type="button" class="chamber-btn chamber-btn-primary" id="gameConfirmationAccept"></button>
+        </div>
+    </div>
+</div>
+
 <div id="actionHelpPopover" class="action-help-popover overlay-scroll" role="dialog" aria-labelledby="actionHelpTitle" hidden>
     <button type="button" class="action-help-popover-close" id="actionHelpPopoverClose" data-overlay-focus aria-label="Close">×</button>
     <div class="action-help-popover-title" id="actionHelpTitle"></div>
@@ -1554,12 +1568,12 @@
 <script src="legacy.js?v=5"></script>
 <script src="world-scheduler.js?v=9"></script>
 <script src="advance-time-rules.js?v=7"></script>
-<script src="core.js?v=59"></script>
+<script src="core.js?v=60"></script>
 <script src="qi-density.js?v=2"></script>
 <script src="qi-purity.js?v=1"></script>
 <script src="qc-fe-foundation.js?v=1"></script>
 <script src="techniques.js?v=5"></script>
-<script src="cultivation-methods.js?v=3"></script>
+<script src="cultivation-methods.js?v=4"></script>
 <script src="travel-kit.js?v=4"></script>
 <script src="residence-stash.js?v=3"></script>
 <script src="spatial-ring.js?v=1"></script>
@@ -1617,16 +1631,16 @@
 <script src="forbidden.js?v=3"></script>
 <script src="npc.js?v=32"></script>
 <script src="quests.js?v=14"></script>
-<script src="ui.js?v=70"></script>
+<script src="ui.js?v=71"></script>
 <script src="action-gates.js?v=6"></script>
 <script src="actions.js?v=46"></script>
 <script src="chamber.js?v=14"></script>
 <script src="body-skeleton-art.js?v=1"></script>
-<script src="body-chamber.js?v=30"></script>
-<script src="cultivation-chamber-steps.js?v=1"></script>
+<script src="body-chamber.js?v=31"></script>
+<script src="cultivation-chamber-steps.js?v=2"></script>
 <script src="vessel-rules.js?v=3"></script>
 <script src="physique-cultivation.js?v=3"></script>
-<script src="soul-chamber.js?v=6"></script>
+<script src="soul-chamber.js?v=7"></script>
 <script src="soul-mass.js?v=2"></script>
 <script src="cultivation-hub.js?v=6"></script>
 <script src="story-arcs.js?v=6"></script>
@@ -1637,12 +1651,12 @@
 <script src="seclusion-project.js?v=3"></script>
 <script src="combat-spine.js?v=2"></script>
 <script src="combat.js?v=42"></script>
-<script src="playtest-feedback.js?v=1"></script>
+<script src="playtest-feedback.js?v=2"></script>
 <script src="playtest-mode.js?v=3"></script>
 <script src="settings.js?v=2"></script>
 <script src="phone-playtest.js?v=5"></script>
 <script src="action-help.js?v=2"></script>
-<script src="overlay-navigation.js?v=2"></script>
-<script src="main.js?v=58"></script>
+<script src="overlay-navigation.js?v=3"></script>
+<script src="main.js?v=59"></script>
 </body>
 </html>

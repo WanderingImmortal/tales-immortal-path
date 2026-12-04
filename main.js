@@ -917,7 +917,16 @@ function initOwnedGameUi() {
     });
     document.getElementById('btnCombat').addEventListener('click', actionCombat);
     document.getElementById('btnTech').addEventListener('click', event => actionTech(event.currentTarget));
-    document.getElementById('btnReset').addEventListener('click', resetGame);
+    document.getElementById('btnReset').addEventListener('click', event => {
+        if (!canMutateGame()) return;
+        showGameConfirmation({
+            opener: event.currentTarget,
+            title: 'Reset your cultivation journey?',
+            message: 'All progress will be lost.',
+            confirmLabel: 'Reset Journey',
+            onConfirm: resetGame
+        });
+    });
     document.getElementById('btnTrueReincarnation')?.addEventListener('click', () => {
         if (typeof openTrueReincarnationChoice === 'function') openTrueReincarnationChoice();
     });
