@@ -12,6 +12,11 @@
 
 One world clock, one NPC life record. Ordinary time — play, a billed action, or seclusion — should move the same shared world. What the player is doing still changes their own cultivation. This pass does not add routines, recruitment, or sect ecology.
 
+The [calendar and action settlement audit](../audits/calendar-time-settlement.md)
+checks this handoff against merged PR #271. It records current boundary and
+settlement order, remaining split-span discrepancies, and reproducible
+prerequisites for extending player routines.
+
 ## Audit — how time actually advances
 
 There is one simulation clock: `G.ageMonths`, advanced by `processWorldTime` in `world-scheduler.js`. Playback speed (world-clock weeks, seclusion year animation) only decides how often that function is called.
