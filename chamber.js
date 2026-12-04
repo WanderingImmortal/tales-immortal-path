@@ -564,7 +564,7 @@ function resolveChamberCondenseAfterTribulation() {
         applyChamberCoreFormationAdvance();
         addLog(`💎 The golden core stabilizes! You are now a ${getRealm('dantian')} (${getTitle('dantian')}).`);
         addLog(`📈 Max Qi → ${getMaxQi()}, realm power surges through your meridians.`);
-        if (typeof checkPerfectCultivation === 'function') checkPerfectCultivation();
+        if (typeof checkPerfectCultivation === 'function') checkPerfectCultivation('dantian');
     } else {
         G.chamberCoreCondensed = false;
         const loss = cfg.tribFailFoundationLoss || 3;

@@ -30,7 +30,7 @@ function getTribulationPath() {
     return track ? getTrackPathKey(track) : G.path;
 }
 
-function getTribulationSeverity(track, transitionId) {
+function getTribulationSeverity(track) {
     const realmIdx = track ? getTrackRealmIdx(track) : G.realmIdx;
     if (typeof ensureHeavenLedgerState === 'function') ensureHeavenLedgerState();
     let severity = TRIBULATION_BALANCE.baseSeverity + realmIdx * TRIBULATION_BALANCE.severityPerRealm;
@@ -56,8 +56,8 @@ function getTribulationSeverity(track, transitionId) {
     if (G.corruptionNoticed) {
         severity = Math.floor(severity * (TRIBULATION_BALANCE.corruptionNoticedMult || 1.35));
     }
-    // Peak QC → slightly harder trib (more realm power, not better break odds).
-    if ((!track || (track === 'dantian' && transitionId === 'qc_to_fe')) && G.qcBand?.stage === 'peak') {
+    // The existing severity modifier follows the stored Peak Qi band.
+    if (G.qcBand?.stage === 'peak') {
         severity = Math.floor(severity * 1.12) + 2;
     }
     return Math.max(8, Math.floor(severity));
@@ -149,7 +149,7 @@ function startTribulation(arg) {
         };
     }
 
-    let severity = getTribulationSeverity(track, transitionId);
+    let severity = getTribulationSeverity(track);
     if (transitionId === 'qc_to_fe') {
         severity = Math.max(6, Math.floor(severity * 0.72));
     }
@@ -590,7 +590,7 @@ function getQcFirstWatershedResistBonus() {
     const state = G.tribulationState;
     if (!state || state.transitionId !== 'qc_to_fe') return 0;
     let bonus = 12;
-    if (typeof getQcBandPowerBonus === 'function') bonus += getQcBandPowerBonus();
+    if (typeof getQcBandPowerBonus === 'function') bonus += getQcBandPowerBonus(state.track);
     if (G.qcBand?.stage === 'peak') bonus += 4;
     return bonus;
 }
@@ -1132,7 +1132,7 @@ function applyTribulationSuccessBonus(style, isTranscend) {
     G.vitality += Math.floor((bonus / 2) * statMult);
     G.spirit += Math.floor((bonus / 2) * statMult);
     G.will += Math.floor((bonus / 2) * statMult);
-    const foundationGain = grantFoundation(Math.max(2, Math.floor(2 * statMult)));
+    const foundationGain = grantConsolidationStability(Math.max(2, Math.floor(2 * statMult)), getTribulationRealmIdx());
     addLog(`🌟 Tribulation weathered! +${Math.floor(bonus * statMult)} stats, +${fameAdded} Fame, +${foundationGain} Foundation.`);
     if (typeof tryCompleteSectQuests === 'function') tryCompleteSectQuests('tribulation_pass');
     if (typeof onTribulationForFactions === 'function') onTribulationForFactions();
@@ -1229,7 +1229,7 @@ function finishTribulation() {
     if (typeof resolveChamberCondenseAfterTribulation === 'function') {
         resolveChamberCondenseAfterTribulation();
     }
-    checkPerfectCultivation();
+    checkPerfectCultivation(state?.track);
     if (typeof refreshActiveCultivationChamber === 'function') refreshActiveCultivationChamber();
     saveState();
     fullRender();

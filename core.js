@@ -331,10 +331,10 @@ function getFameLevel() {
 
 function getMeridianOpenCount() { return G.meridians.filter(m => m).length; }
 
-function getMaxQi() {
+function getMaxQi(realmIdx = G.realmIdx) {
     const b = QI_BALANCE;
     const foundation = getEffectiveFoundation();
-    const base = b.maxQiBase + G.realmIdx * b.maxQiPerRealm + foundation * b.maxQiPerFoundation
+    const base = b.maxQiBase + realmIdx * b.maxQiPerRealm + foundation * b.maxQiPerFoundation
         + getMeridianOpenCount() * b.maxQiPerMeridian;
     let total = base + (G.maxQiBonus || 0);
     if (typeof getGearBonuses === 'function') total += getGearBonuses().maxQiBonus || 0;
@@ -343,10 +343,10 @@ function getMaxQi() {
     return Math.max(5, total);
 }
 
-function getQiDensity() {
+function getQiDensity(realmIdx = G.realmIdx) {
     const b = QI_BALANCE;
     const foundation = getEffectiveFoundation();
-    const base = b.densityBase + G.realmIdx * b.densityPerRealm + foundation * b.densityPerFoundation;
+    const base = b.densityBase + realmIdx * b.densityPerRealm + foundation * b.densityPerFoundation;
     let total = base + (G.qiDensity || 0);
     if (typeof getGearBonuses === 'function') total += getGearBonuses().qiDensityBonus || 0;
     if (typeof getScarQiRegenMult === 'function') total *= getScarQiRegenMult();
@@ -371,7 +371,8 @@ function getQiFillRatio() {
 }
 
 function getCultivationPowerStat(track) {
-    let power = getMaxQi() + getQiDensity() * 6;
+    const realmIdx = track ? getTrackRealmIdx(track) : G.realmIdx;
+    let power = getMaxQi(realmIdx) + getQiDensity(realmIdx) * 6;
     if (typeof getQcBandPowerBonus === 'function') power += getQcBandPowerBonus(track);
     return power;
 }

@@ -95,7 +95,7 @@ function runCultivateSession(options) {
         ? (Math.random() < scale * statGainBase ? 1 : 0)
         : statGainBase;
     const focusPath = typeof getLegacyPathForTrack === 'function'
-        ? getLegacyPathForTrack(typeof getFocusTrack === 'function' ? getFocusTrack() : 'dantian')
+        ? getLegacyPathForTrack(opts.track || (typeof getFocusTrack === 'function' ? getFocusTrack() : 'dantian'))
         : G.path;
     let buildingNotes = [];
     let titheAmount = 0;

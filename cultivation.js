@@ -32,6 +32,12 @@ function showBreakthroughBlockFeedback(message) {
 function openBreakthrough(track) {
     if (!track) {
         const ready = getReadyBreakthroughTracks();
+        if (!ready.length && getNextRealm('dantian') === 'MAX') {
+            const block = getActionBlockReason();
+            if (block) showBreakthroughBlockFeedback(block);
+            else openTrueReincarnationChoice();
+            return;
+        }
         if (ready.length !== 1) {
             openCultivationHub(document.getElementById('btnBreakthrough'));
             return;
@@ -221,7 +227,6 @@ function executeTrackBreakthrough(style, track) {
 function executeTrackBreakthroughCore(style, track) {
     const realmIdx = typeof getTrackRealmIdx === 'function' ? getTrackRealmIdx(track) : G.realmIdx;
     const qcCrossing = isQiCondensationRealm(track);
-    const qcStage = qcCrossing ? getQcBandStage(track) : null;
     const styleLabel = qcCrossing
         ? ({ balanced: 'Steady Settle', power: 'Force the Basin', wisdom: 'Read the Audit' }[style] || style)
         : style;
@@ -278,7 +283,7 @@ function executeTrackBreakthroughCore(style, track) {
             applyQcBreakthroughEntryBonuses(style);
         }
         if (qcCrossing && typeof applyQcFeFoundationPillarGrant === 'function') {
-            applyQcFeFoundationPillarGrant(style, qcStage);
+            applyQcFeFoundationPillarGrant(style);
         }
         const boost = 3 + Math.floor(Math.random() * 6) + (style === 'power' ? 3 : 0) + (style === 'wisdom' ? 2 : 0);
         if (track === 'dantian' || track === 'vessel') {
@@ -351,7 +356,7 @@ function executeTrackBreakthroughCore(style, track) {
             if (typeof fullRender === 'function') fullRender();
             return;
         }
-        if (track === 'dantian') checkPerfectCultivation();
+        if (track === 'dantian') checkPerfectCultivation(track);
     } else {
         setTrackBreakAttempts(track, getTrackBreakAttempts(track) + 1);
         addLog(`🎲 Roll ${Math.round(roll)} vs ${Math.round(finalChance)}% needed — rejected.`);
@@ -388,17 +393,16 @@ function executeTrackBreakthroughCore(style, track) {
     fullRender();
 }
 
-function checkPerfectCultivation() {
+function checkPerfectCultivation(track = getFocusTrack()) {
     const openCount = G.meridians.filter(m => m).length;
     if (openCount !== 13) return;
     if (!G.physique || G.physique.type !== 'legendary') return;
 
-    const focus = typeof getFocusTrack === 'function' ? getFocusTrack() : 'dantian';
-    if (focus === 'dantian' || G.path === 'qi') {
+    if (track === 'dantian') {
         if (!hasQiInteriorPeak()) return;
-    } else if (focus === 'vessel') {
+    } else if (track === 'vessel') {
         if (typeof hasVesselInteriorPeak !== 'function' || !hasVesselInteriorPeak()) return;
-    } else if (focus === 'spirit') {
+    } else if (track === 'spirit') {
         if (typeof hasSoulInteriorPeak !== 'function' || !hasSoulInteriorPeak()) return;
     } else {
         return;

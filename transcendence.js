@@ -127,7 +127,7 @@ function offerTranscendencePerkChoice(realmIdx, breakStyle) {
         options: perks.map(p => p.id)
     };
 
-    addLog(`🌟 PERFECT BREAKTHROUGH! The heavens part — choose a Transcendence blessing for ${getRealm()}.`);
+    addLog(`🌟 PERFECT BREAKTHROUGH! The heavens part — choose a Transcendence blessing for ${getRealm('dantian')}.`);
     renderTranscendencePerkPopup();
     document.getElementById('transcendencePerkPopup')?.classList.add('active');
     fullRender();
@@ -140,7 +140,7 @@ function renderTranscendencePerkPopup() {
     if (!intro || !choices || !offer) return;
 
     intro.textContent =
-        `Your breakthrough was flawless. Three paths of legend open before you — one becomes permanent for ${getRealm()}.`;
+        `Your breakthrough was flawless. Three paths of legend open before you — one becomes permanent for ${getRealm('dantian')}.`;
 
     choices.innerHTML = offer.options.map(id => {
         const def = TRANSCENDENCE_PERKS[id];
@@ -296,7 +296,7 @@ function openTranscendencePerkDetail(perkId) {
     if (!def) return;
 
     document.getElementById('markDetailTitle').textContent = `🌟 ${def.name}`;
-    document.getElementById('markDetailKind').textContent = `${PATHS[G.path].realms[def.realmIdx] || 'Realm'} Transcendence`;
+    document.getElementById('markDetailKind').textContent = `${PATHS.qi.realms[def.realmIdx] || 'Realm'} Transcendence`;
     document.getElementById('markDetailFlavor').textContent = def.flavor || def.desc;
     document.getElementById('markDetailEffects').innerHTML =
         `<div class="mark-effect-block mark-effect-gift"><span class="mark-effect-label">Blessing</span><span>${def.effectLabel || def.desc}</span></div>`;

@@ -82,8 +82,9 @@ test('Body separates the Shell Tempered title, exterior progress, seal and readi
         focus: getFocusTrack(),
         qiSealed: isTrackRealmConsolidated('dantian', 0),
         qiGrind: G.realmPeakGrindBoost,
+        qiBandProgress: G.qcBand.gatherProgress,
         methodLocked: G.cultivationMethod.primaryLocked
-    }))).toEqual({ focus: 'dantian', qiSealed: false, qiGrind: 20, methodLocked: false });
+    }))).toEqual({ focus: 'dantian', qiSealed: false, qiGrind: 20, qiBandProgress: 0, methodLocked: false });
 
     await page.locator('#bodyChamberReturn').click();
     await page.locator('#cultivationHubClose').click();
@@ -160,15 +161,141 @@ test.describe('phone cultivation', () => {
             realms: CULTIVATION_TRACKS.map(getTrackRealmIdx),
             ready: getReadyBreakthroughTracks(),
             attempts: CULTIVATION_TRACKS.map(getTrackBreakAttempts),
-            focus: getFocusTrack()
+            focus: getFocusTrack(),
+            qiBandProgress: G.qcBand.gatherProgress,
+            maxQiBonus: G.maxQiBonus,
+            tribulation: G.tribulationState
         }))).toEqual({
             realms: [0, 0, 1],
             ready: ['dantian', 'vessel'],
             attempts: [2, 0, 0],
-            focus: 'dantian'
+            focus: 'dantian',
+            qiBandProgress: 220,
+            maxQiBonus: 0,
+            tribulation: null
         });
         await page.locator('#soulChamberReturn').tap();
         await expect(page.locator('#cultivationHubSoul')).toContainText('Sea Stilling');
         await expect(page.locator('#cultivationHubBody')).toContainText('Ready for Inner Tempering');
     });
+});
+
+test('a non-focused Body tribulation resumes with Body rewards after reload', async ({ game: { page } }) => {
+    await startCultivator(page);
+    await page.evaluate(() => {
+        ensureBodyChamberState();
+        Object.assign(G.bodyChamber.layerProgress, { skin: 90, flesh: 90 });
+        G.cultivation.vessel.consolidation[0] = { done: true, tier: 'settled' };
+        G.qcBand.stage = 'peak';
+        G.qcBand.gatherProgress = QC_BAND_THRESHOLDS.peak;
+        G.cultivationBase.stability = getCultivationPillarCaps(0).stability;
+        fullRender();
+    });
+    await page.locator('#btnCultivate').click();
+    await page.locator('#cultivationHubBody').click();
+    await page.getByRole('button', { name: /Brace the Frame/ }).click();
+    await confirmBreakthrough(page);
+
+    const tribulation = page.locator('#tribulationOverlay');
+    await expect(tribulation).toBeVisible();
+    await tribulation.locator('.tribulation-choice').first().click();
+    expect(await page.evaluate(() => G.tribulationState.phase)).toBe('trial');
+    await page.reload();
+    await expect(tribulation).toBeVisible();
+    expect(await page.evaluate(() => ({
+        phase: G.tribulationState.phase,
+        focus: getFocusTrack(),
+        track: G.tribulationState.track,
+        realm: getTribulationRealmIdx(),
+        bonus: getQcFirstWatershedResistBonus()
+    }))).toEqual({ phase: 'trial', focus: 'dantian', track: 'vessel', realm: 1, bonus: 16 });
+
+    await tribulation.locator('.tribulation-choice').first().click();
+    expect(await page.evaluate(() => G.tribulationState.trialPassed)).toBe(true);
+    await tribulation.locator('.tribulation-choice').first().click();
+    await expect(tribulation).toBeHidden();
+    expect(await page.evaluate(() => ({
+        count: G.tribulationCount,
+        stability: G.cultivationBase.stability,
+        qiRealm: getTrackRealmIdx('dantian'),
+        bodyRealm: getTrackRealmIdx('vessel'),
+        maxQiBonus: G.maxQiBonus
+    }))).toEqual({ count: 1, stability: 18, qiRealm: 0, bodyRealm: 1, maxQiBonus: 0 });
+});
+
+test('breakthrough odds use the advancing realm while keeping the shared stats', async ({ game: { page } }) => {
+    await startCultivator(page);
+    const odds = await page.evaluate(() => {
+        setFocusTrack('vessel');
+        setTrackRealmIdx('vessel', 1);
+        setTrackRealmIdx('dantian', 5);
+        G.breakAttempts = 10;
+        const focused = getBreakChance('vessel');
+        setTrackBreakAttempts('vessel', 10);
+        setFocusTrack('dantian');
+        return { focused, fromQi: getBreakChance('vessel') };
+    });
+    expect(odds.focused).toBeGreaterThan(10);
+    expect(odds.focused).toBeLessThan(95);
+    expect(odds.fromQi).toBe(odds.focused);
+});
+
+test('Qi peak retains the world reincarnation shortcut and chamber seal', async ({ game: { page } }) => {
+    await startCultivator(page);
+    await page.evaluate(() => {
+        setTrackRealmIdx('dantian', getMaxCultivationRealmIdx('qi'));
+        G.qiDensity = 10;
+        G.meridians.fill(true);
+        G.qi = getMaxQi();
+        G.stones = 500;
+        fullRender();
+    });
+
+    await page.locator('#btnBreakthrough').click();
+    await expect(page.locator('#trueReincarnationModal')).toBeVisible();
+    await page.getByRole('button', { name: 'Remain Ascendant' }).click();
+
+    await page.locator('#btnCultivate').click();
+    await page.locator('#cultivationHubQi').click();
+    const steps = page.locator('#qiChamberRealmSteps');
+    await steps.getByRole('button', { name: /^🏛️ Seal/ }).click();
+    await expect(page.locator('#consolidateTitle')).toContainText('Immortal Ascension');
+    await page.locator('#consolidateConfirm').click();
+    await expect(steps).toContainText('Sealed (Peak)');
+    await steps.getByRole('button', { name: /True Reincarnation/ }).click();
+    await expect(page.locator('#trueReincarnationModal')).toBeVisible();
+});
+
+test('a non-focused Qi breakthrough keeps its perk and trial through reload', async ({ game: { page } }) => {
+    await startCultivator(page);
+    await page.evaluate(() => {
+        setFocusTrack('vessel');
+        G.qcBand.stage = 'late';
+        G.qcBand.gatherProgress = QC_BAND_THRESHOLDS.late;
+        G.lightningResist = 40;
+        fullRender();
+    });
+    await page.locator('#btnCultivate').click();
+    await page.locator('#cultivationHubQi').click();
+    await page.locator('#qiChamberRealmSteps').getByRole('button', { name: /Break Through/ }).click();
+    await confirmBreakthrough(page);
+    await expect(page.locator('#transcendencePerkIntro')).toContainText('Foundation Establishment');
+    await page.reload();
+    await expect(page.locator('#transcendencePerkPopup')).toBeVisible();
+    await page.locator('.transcendence-perk-choice').first().click();
+
+    const tribulation = page.locator('#tribulationOverlay');
+    await expect(tribulation).toBeVisible();
+    await page.reload();
+    expect(await page.evaluate(() => ({
+        state: [G.tribulationState.track, G.tribulationState.transitionId],
+        focus: getFocusTrack()
+    }))).toEqual({ state: ['dantian', 'qc_to_fe'], focus: 'vessel' });
+    for (const phase of ['omen', 'trial', 'aftermath']) {
+        expect(await page.evaluate(() => G.tribulationState.phase)).toBe(phase);
+        await tribulation.locator('.tribulation-choice').first().click();
+    }
+    await expect(tribulation).toBeHidden();
+    expect(await page.evaluate(() => [getTrackRealmIdx('dantian'), getTrackRealmIdx('vessel'), G.tribulationCount]))
+        .toEqual([1, 0, 1]);
 });

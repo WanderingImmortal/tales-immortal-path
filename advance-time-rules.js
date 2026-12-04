@@ -137,7 +137,7 @@ function advanceSharedWorldTime(months, activity, options = {}) {
                 if (typeof tickAlchemySupplyDecay === 'function') tickAlchemySupplyDecay(elapsed);
                 if (typeof applySharedCalendarObligations === 'function') applySharedCalendarObligations();
                 if (!suppressPassive && typeof tickPassiveCultivationForMonths === 'function') {
-                    tickPassiveCultivationForMonths(elapsed, true);
+                    tickPassiveCultivationForMonths(elapsed, true, options.cultivationTrack);
                 }
             },
             shouldStop: () => !!note() || !!assignmentEnded()

@@ -59,10 +59,11 @@ function getStatTotal(track) {
 }
 
 function getQiPathProgressPct() {
-    const def = getConsolidationDef(getTrackRealmIdx('dantian'));
+    const idx = getTrackRealmIdx('dantian');
+    const def = getConsolidationDef(idx);
     if (!def) return 0;
     const peak = def.peak;
-    const maxQi = getMaxQi();
+    const maxQi = getMaxQi(idx);
     const fillNeed = Math.floor(maxQi * (peak.qiFillRatio || 0.85));
     const densityNeed = peak.minQiDensity || 1.5;
     const statNeed = peak.minTotalStats || 1;
@@ -70,7 +71,7 @@ function getQiPathProgressPct() {
 
     const checks = [
         { w: 0.35, p: Math.min(1, G.qi / Math.max(1, fillNeed)) },
-        { w: 0.25, p: Math.min(1, getQiDensity() / densityNeed) },
+        { w: 0.25, p: Math.min(1, getQiDensity(idx) / densityNeed) },
         { w: 0.25, p: Math.min(1, getStatTotal('dantian') / statNeed) }
     ];
     if (meridianNeed > 0) {
@@ -121,11 +122,12 @@ function getBreakthroughTierScale(tier) {
 }
 
 function getPeakProgress() {
-    const def = getConsolidationDef(getTrackRealmIdx('dantian'));
+    const idx = getTrackRealmIdx('dantian');
+    const def = getConsolidationDef(idx);
     if (!def) return { ready: false, reasons: ['No consolidation defined for this realm.'] };
 
     const peak = def.peak;
-    const maxQi = getMaxQi();
+    const maxQi = getMaxQi(idx);
     const fillNeed = Math.floor(maxQi * (peak.qiFillRatio || 0.85));
     const densityNeed = peak.minQiDensity || 1.5;
     const reasons = [];
@@ -135,9 +137,9 @@ function getPeakProgress() {
         ready = false;
         reasons.push(`Dantian ${G.qi}/${fillNeed} Qi (${Math.round((peak.qiFillRatio || 0.85) * 100)}% full)`);
     }
-    if (getQiDensity() < densityNeed) {
+    if (getQiDensity(idx) < densityNeed) {
         ready = false;
-        reasons.push(`Density ${getQiDensity()}/${densityNeed} (cultivate to refine)`);
+        reasons.push(`Density ${getQiDensity(idx)}/${densityNeed} (cultivate to refine)`);
     }
     if (getStatTotal('dantian') < (peak.minTotalStats || 0)) {
         ready = false;
@@ -220,8 +222,9 @@ function canPerfectConsolidation(def, track = getFocusTrack()) {
 }
 
 function getMiniTribulationPreview(track = getFocusTrack()) {
-    const severity = 14 + getTrackRealmIdx(track) * 5;
-    let resist = getEffectiveFoundation() * 3 + G.will * 0.9 + G.spirit * 0.9 + getQiDensity() * 2
+    const idx = getTrackRealmIdx(track);
+    const severity = 14 + idx * 5;
+    let resist = getEffectiveFoundation() * 3 + G.will * 0.9 + G.spirit * 0.9 + getQiDensity(idx) * 2
         + Math.floor((G.lightningResist || 0) / 4);
     if (typeof getTranscendenceTribulationResistPct === 'function') {
         resist = Math.floor(resist * (1 + getTranscendenceTribulationResistPct()));
@@ -389,7 +392,7 @@ function executePeakGrind(track = getConsolidatePopupTrack()) {
     if (!grind.canGrind) return failConsolidation('Reach Settled (80%) before peak grind.');
 
     const cfg = PEAK_GRIND_BY_PATH[getTrackPathKey(track)] || PEAK_GRIND_BY_PATH.qi;
-    if (!advanceTime(cfg.months, cfg.label)) {
+    if (!advanceTime(cfg.months, cfg.label, { cultivationTrack: track })) {
         return failConsolidation('Your lifespan ends...');
     }
 
@@ -463,7 +466,7 @@ function executeConsolidation(opts) {
     if (G.stones < stoneCost) return failConsolidation(`Need ${stoneCost} Spirit Stones.`);
 
     if (def.miniTribulation && !resolveConsolidationMiniTribulation(track)) {
-        if (!advanceTime(Math.floor(def.months / 2), 'Recovering from failed mini-tribulation')) {
+        if (!advanceTime(Math.floor(def.months / 2), 'Recovering from failed mini-tribulation', { cultivationTrack: track })) {
             return failConsolidation('Your lifespan ends...');
         }
         return failConsolidation('Mini-tribulation failed. Recover, then try again.');
@@ -475,7 +478,7 @@ function executeConsolidation(opts) {
     const activityLabel = sealTier === 'peak' || sealTier === 'perfect'
         ? capstone.peakAction
         : capstone.settledAction;
-    if (!advanceTime(def.months, `${perfect ? 'Perfect' : activityLabel} — ${getRealm(track)}`)) {
+    if (!advanceTime(def.months, `${perfect ? 'Perfect' : activityLabel} — ${getRealm(track)}`, { cultivationTrack: track })) {
         return failConsolidation('Your lifespan ends...');
     }
 

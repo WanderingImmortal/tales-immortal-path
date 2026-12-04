@@ -85,11 +85,11 @@ function renderChamberTrackRealmSteps(panel, track) {
         wrap.appendChild(button);
     }
 
+    if (!isQiCondensationRealm(track) && !progress.consolidated && (track !== 'spirit' || !canSpiritTrackBreakthrough())) {
+        const sealBlock = actionBlock || getSealProgressBlockReason(track);
+        appendAction(`🏛️ ${labels.sealLabel}`, sealBlock || 'Seal this realm', sealBlock, () => actionConsolidate(track));
+    }
     if (getNextRealm(track) !== 'MAX') {
-        if (!isQiCondensationRealm(track) && !progress.consolidated && (track !== 'spirit' || !canSpiritTrackBreakthrough())) {
-            const sealBlock = actionBlock || getSealProgressBlockReason(track);
-            appendAction(`🏛️ ${labels.sealLabel}`, sealBlock || 'Seal this realm', sealBlock, () => actionConsolidate(track));
-        }
         appendAction(`${labels.breakEmoji} ${labels.breakLabel}`,
             actionBlock || breakBlock || `Advance to ${getNextRealm(track)}`,
             actionBlock || breakBlock, () => openBreakthrough(track));
@@ -140,10 +140,12 @@ function applyCultivationActionUi() {
     if (!breakthrough) return;
     const ready = getReadyBreakthroughTracks();
     const block = getActionBlockReason();
-    breakthrough.disabled = !!block || ready.length === 0;
+    const reincarnate = !ready.length && getNextRealm('dantian') === 'MAX';
+    breakthrough.disabled = !!block || (!ready.length && !reincarnate);
     breakthrough.classList.toggle('action-locked', breakthrough.disabled);
-    breakthrough.textContent = ready.length === 1 ? `🌀 Break (${CULTIVATION_TRACK_LABELS[ready[0]]})` : '🌀 Break';
-    setHoverTooltip(breakthrough, block || (ready.length > 1
+    breakthrough.textContent = reincarnate ? '🌀 True Reincarnation'
+        : ready.length === 1 ? `🌀 Break (${CULTIVATION_TRACK_LABELS[ready[0]]})` : '🌀 Break';
+    setHoverTooltip(breakthrough, block || (reincarnate ? 'Choose whether to begin a new life.' : ready.length > 1
         ? 'Choose a ready path in Three Refinements.'
         : ready.length === 1 ? `Advance to ${getNextRealm(ready[0])}.` : 'See each path’s next step in Three Refinements.'));
 }

@@ -6795,7 +6795,8 @@ button[hidden].action-realm-hidden,
 }
 
 #consolidatePopup,
-#breakthroughPopup {
+#breakthroughPopup,
+#transcendencePerkPopup {
     z-index: 1060;
 }
 
