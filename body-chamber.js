@@ -1473,10 +1473,6 @@ function renderExternalTemperingActions(panel, tab, def) {
         renderBodyChamberRealmSteps(panel);
         return;
     }
-    const hint = document.createElement('p');
-    hint.className = 'body-chamber-sub-hint';
-    hint.textContent = 'Both skin and flesh must harden before the shell can seal.';
-    panel.appendChild(hint);
     appendExternalTemperingButton(panel, {
         id: 'apply',
         label: 'Salve & work in',

@@ -312,13 +312,6 @@ function renderSoulChamberTabs() {
     const nav = document.getElementById('soulChamberTabs');
     if (!nav) return;
     nav.replaceChildren();
-    const embryoLine = document.createElement('p');
-    embryoLine.className = 'soul-palace-embryo-line';
-    embryoLine.textContent = typeof formatEmbryoStatusLine === 'function'
-        ? formatEmbryoStatusLine()
-        : '';
-    nav.appendChild(embryoLine);
-
     const preludeBtn = document.createElement('button');
     preludeBtn.type = 'button';
     const preludePct = Math.round(getSpiritPreludeProgressPct());
@@ -356,7 +349,7 @@ function renderSoulChamberAbilities() {
     if (!isSoulPalaceDeepUnlocked()) {
         const note = document.createElement('p');
         note.className = 'soul-abilities-note soul-prelude-lock-note';
-        note.textContent = 'Soul combat arts awaken when the soul is born — reach the fourth realm on any path.';
+        note.textContent = 'Soul combat arts awaken at soul birth.';
         panel.appendChild(note);
         return;
     }

@@ -10,7 +10,7 @@ async function createCharacter(page, name) {
 
     await expect(form).toBeHidden();
     await expect(page.locator('#game-screen')).toBeVisible();
-    await expect(page.getByText(`Welcome, ${name}.`, { exact: false })).toBeVisible();
+    await expect(page.locator('#log').getByText(`Welcome, ${name}.`, { exact: false })).toBeVisible();
     // The first lesson is opened by the game after creation.
     await page.getByRole('button', { name: 'I Understand' }).click();
 }
@@ -19,7 +19,7 @@ async function gatherQi(page) {
     await page.getByRole('button', { name: '🧘 Cultivate', exact: true }).click();
     await expect(page.getByRole('heading', { name: /Three Refinements/ })).toBeVisible();
     await page.getByRole('button', { name: /Dantian Chamber/ }).click();
-    const entries = page.getByText(/You draw heaven's breath into your dantian/);
+    const entries = page.locator('#log').getByText(/You draw heaven's breath into your dantian/);
     const before = await entries.count();
     await page.getByRole('button', { name: /🌬️ Gather Qi/ }).click();
     await expect(entries).toHaveCount(before + 1);
@@ -79,7 +79,7 @@ test('reload restores the new character and the result of one gather', async ({ 
     await page.reload();
     await expect(page.locator('#creation-screen')).toBeHidden();
     await expect(page.locator('#game-screen')).toBeVisible();
-    await expect(page.getByText('Welcome back, Mei Reload.', { exact: false })).toBeVisible();
+    await expect(page.locator('#log').getByText('Welcome back, Mei Reload.', { exact: false })).toBeVisible();
     expect(await readSave(page)).toEqual(after);
 });
 
@@ -111,7 +111,7 @@ test('a second tab cannot write and must reload after the owner closes', async (
     await expect(other.getByRole('status')).toContainText('This save is active in another tab');
     expect(await other.evaluate(() => saveState())).toBe(false);
     await reload.click();
-    await expect(other.getByText('Welcome back, Mei Owner.', { exact: false })).toBeVisible();
+    await expect(other.locator('#log').getByText('Welcome back, Mei Owner.', { exact: false })).toBeVisible();
     expect(await readSave(other)).toEqual(saved);
     await gatherQi(other);
     expect(await readSave(other)).toEqual({

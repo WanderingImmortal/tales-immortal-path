@@ -335,7 +335,7 @@ test('only the first runtime starts writable and closing it permits a fresh load
     assert.equal(neighbor.run("advanceTime(1, 'Unowned action')"), false);
     assert.equal(neighbor.run('saveState()'), false);
     assert.equal(neighbor.run('saveLegacy({ bonusCP: 99 })'), false);
-    neighbor.run('resetGame()'); // Never asks for confirmation in a non-owner.
+    neighbor.run('resetGame()'); // The reset action only accepts writes from the owner.
     assert.equal(disk.calls.length, before);
 
     await closeOwner(owner);
@@ -344,7 +344,8 @@ test('only the first runtime starts writable and closing it permits a fresh load
     assert.equal(await requestOwnership(reloaded), 'owned');
     assert.equal(reloaded.run("loadState() && G.name === 'Lin' && saveState()"), true);
     const saved = disk.values.get(runKey);
-    reloaded.run('globalThis.confirm = () => { saveOwnership.release(); return true; }; resetGame()');
+    // Ownership can be lost while the player is deciding whether to reset.
+    reloaded.run('saveOwnership.release(); resetGame()');
     await reloaded.run('lockLifetime');
     assert.equal(disk.values.get(runKey), saved);
 });

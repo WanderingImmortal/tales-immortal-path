@@ -213,16 +213,23 @@ function downloadPlaytestNotes() {
     setPlaytestStatus('Downloaded .txt file.');
 }
 
-function clearPlaytestNotes() {
+function clearPlaytestNotes(event) {
     const notes = loadPlaytestNotes();
     if (!notes.length) {
         setPlaytestStatus('Already empty.', true);
         return;
     }
-    if (!confirm(`Clear all ${notes.length} playtest note(s)?`)) return;
-    savePlaytestNotes([]);
-    renderPlaytestNoteList();
-    setPlaytestStatus('All notes cleared.');
+    showGameConfirmation({
+        opener: event.currentTarget,
+        title: `Clear all ${notes.length} playtest ${notes.length === 1 ? 'note' : 'notes'}?`,
+        message: 'This clears the notes saved in this browser.',
+        confirmLabel: 'Clear notes',
+        onConfirm: () => {
+            savePlaytestNotes([]);
+            renderPlaytestNoteList();
+            setPlaytestStatus('All notes cleared.');
+        }
+    });
 }
 
 function togglePlaytestPanel() {

@@ -592,11 +592,6 @@ function renderScenePanel() {
         ensureForbiddenState();
         forbiddenEl.textContent = forbiddenDiscoveredCount() + '/7 discovered · ' + forbiddenClearedCount() + '/7 cleared';
     }
-
-    const lastEl = document.getElementById('sceneLastEvent');
-    if (lastEl) {
-        lastEl.textContent = G.log.length > 0 ? G.log[0] : 'Your journey awaits...';
-    }
 }
 
 function renderCultivatorVisual() {
@@ -771,11 +766,6 @@ function addLog(msg) {
     if (G.log.length > 100) G.log.pop();
     if (typeof notePhoneLogEntry === 'function') notePhoneLogEntry();
     renderLog();
-    const lastEl = document.getElementById('sceneLastEvent');
-    if (lastEl) {
-        const plain = entry.html.replace(/<[^>]+>/g, '');
-        lastEl.textContent = plain;
-    }
 }
 
 function beginActionLog() {
@@ -885,6 +875,15 @@ function renderLog() {
     } else {
         el.innerHTML = G.log.map(renderEventLogEntry).join('');
         el.scrollTop = 0;
+    }
+    const latest = document.getElementById('sceneLastEvent');
+    if (latest) {
+        const entry = G.log[0];
+        const content = document.createElement('template');
+        content.innerHTML = typeof entry === 'string' ? entry : (entry?.html || '');
+        content.content.querySelectorAll('br').forEach(lineBreak => lineBreak.replaceWith(' '));
+        content.content.querySelector('.log-meta')?.before(' ');
+        latest.textContent = content.content.textContent.trim() || 'Your journey awaits...';
     }
     if (typeof bindRoadEncounterEvents === 'function') bindRoadEncounterEvents();
     if (typeof bindBetrayalAmbushEvents === 'function') bindBetrayalAmbushEvents();
@@ -2073,8 +2072,31 @@ function bindInventoryListDelegation() {
         if (btn.dataset.walkMethod) {
             ev.preventDefault();
             ev.stopPropagation();
-            walkCultivationPath(btn.dataset.walkMethod);
-            refresh();
+            const methodId = btn.dataset.walkMethod;
+            const block = getWalkCultivationPathBlockReason(methodId);
+            if (block) {
+                addLog(`🧘 ${block}`);
+                refresh();
+                return;
+            }
+            const method = getCultivationMethodDef(methodId);
+            const grade = getMethodGradeDef(method.methodGrade)?.name || method.methodGrade;
+            showGameConfirmation({
+                opener: btn,
+                title: `Walk the path of ${method.name} (${grade})?`,
+                message: 'This becomes your cultivation path until Foundation seal locks it.\n'
+                    + 'You can walk another studied path before seal. After seal, only meridian-washing can cross elements (e.g. fire → water).',
+                confirmLabel: 'Walk this path',
+                onConfirm: () => {
+                    if (!canMutateGame()) return;
+                    if (!walkCultivationPath(methodId)) return;
+                    renderInventoryPopup();
+                    const inventoryControl = isPhoneWorkspaceMounted()
+                        ? document.querySelector('[data-phone-workspace="inventory"]')
+                        : document.getElementById('inventoryClose');
+                    focusOverlayControl(inventoryControl);
+                }
+            });
             return;
         }
         if (btn.dataset.depositHallKit) {

@@ -505,7 +505,7 @@ function getWalkCultivationPathBlockReason(methodId) {
     return null;
 }
 
-/** Pre-seal confirm: walk this studied path as your primary cultivation method. */
+/** Walk this studied path as your primary cultivation method after confirmation. */
 function walkCultivationPath(methodId) {
     const method = getCultivationMethodDef(methodId);
     const block = getWalkCultivationPathBlockReason(methodId);
@@ -515,12 +515,6 @@ function walkCultivationPath(methodId) {
         return false;
     }
     const grade = getMethodGradeDef(method.methodGrade)?.name || method.methodGrade;
-    const ok = confirm(
-        `Walk the path of ${method.name} (${grade})?\n\n`
-        + 'This becomes your cultivation path until Foundation seal locks it.\n'
-        + 'You can walk another studied path before seal. After seal, only meridian-washing can cross elements (e.g. fire → water).'
-    );
-    if (!ok) return false;
     const prev = getActiveCultivationMethod();
     setCultivationMethodPrimary(methodId, { resetGrade: true });
     addLog(`🧘 You set your cultivation path: ${method.name} (${grade})`
