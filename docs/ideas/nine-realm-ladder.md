@@ -48,6 +48,37 @@ Expand the mortal qi ladder from **7 → 9 realms** (indices `0–8`). Early blo
 - **Soul embryo (owner lean 2026-10-12):** shared auto-awaken from dantian/vessel at idx 3 is **deprecated** — remove or restrict to **spirit track only** when spirit/combat pass ships. Body ladder does **not** depend on embryo. See [`spirit-path-full-design.md`](spirit-path-full-design.md) § Soul embryo policy.
 - **Body vs soul combat (owner lean 2026-10-12):** minimal **realm / dense lifeforce** soul resist; **treasures** (wards, dharma-style gear) as primary counter to soul arts; **Martial Intent** = tempo / stagger / press — **not** soul HP damage (qi Weapon Intent keeps soul-cut at high investment). [`body-martial-intent.md`](body-martial-intent.md).
 
+## Independent player progression (author direction, 2026-12-05)
+
+Qi, Body and Soul each own their realm, progress and breakthrough. The player can practise and advance any of them without choosing a primary path. The ordered indices identify stages within each ladder. Access to a shared system still follows that system’s own design.
+
+### Current implementation and verification
+
+- The character summary and Three Refinements report each path. A chamber works on its own track. Break shows all ready paths when more than one can advance. Existing saves keep their track records and legacy focus, which still supplies compatibility fields for systems such as combat.
+- Qi Condensation uses the stored band and the same overall fill for its label and bar. Late and Peak allow a breakthrough. Later Qi realms use their own seals. Qi’s Foundation Establishment nature stamp belongs to the Qi seal. See [Qi Condensation](qi-condensation-depth.md) and [the Qi method lock](technique-driven-cultivation.md#stamp--lock-q4-q7).
+- External Tempering’s Shell Tempered is a title. Exterior Progress is the Skin and Flesh average. Each layer must meet the Settled floor and the shell must be sealed before bracing. Body’s Nerve Sea follows Body layers. Upper Body realms use the existing placeholder seal flow, and the interface identifies their training as pending. See [External Tempering’s breakthrough axes](body-external-tempering-baseline.md#breakthrough-vs-training-axes-owner-2026-10-16) and [the meridian design lock](body-path-no-meridians.md).
+- Soul readiness uses the Spirit Foundation threshold, the Soul track’s own seal and its existing Soul Mass alternatives. Soul birth from another track still opens the palace depths in the current implementation. See [the Spirit path](spirit-path-full-design.md).
+- Browser regressions cover the individual paths, simultaneous readiness, a successful independent advance, a Body seal after reload, legacy focus and failed-attempt state, and desktop and touch navigation. See [the production browser tests](../../tests/browser/independent-cultivation.spec.js).
+
+### World access
+
+- **Documented Qi-specific requirements.** Weapon Intent follows the Dantian’s realm and can sleep off the Qi focus under its existing rules. Meridians belong to Qi. Redwell’s courtyard is documented as requiring Foundation Establishment, although the purchase and listings compare the saved focus realm. That implementation can admit another path or hide eligibility from a qualified Qi cultivator. The earlier note describes the required realm by name without resolving eligibility by another route. See [Weapon Intent](weapon-intent-cultivation.md), [meridians](body-path-no-meridians.md) and [Redwell](redwell-starter-city.md).
+- **Existing shared gates.** Sect founding and forbidden grounds already use an any-refinement major-realm check. The old Qi Condensation UI could hide Forbidden Grounds even for a qualified Body or Soul cultivator. The shared action display now follows its action gate. See [action gates](../../action-gates.js).
+- **Focus-dependent world code awaiting review.** Regional and location access, danger warnings, and some Dao fragment checks still read the saved focus realm. The Dao action and its fragment checks use different tier sources. Resolve each gate’s ownership before changing who can travel, qualify or buy. See [locations](../../locations.js), [geography](../../world-geography.js), [Redwell and travel](../../qc-depth.js) and [Dao fragment actions](../../main.js).
+
+### Inherited dependencies for the calendar and cultivation audits
+
+- **Calendar.** Seals and peak practice bill time through the shared calendar and still settle weekly circulation. During those rites, the acting track supplies the existing circulation path and Qi band check. Outside the rites, passive circulation still uses the saved focus. Breakthrough seclusion suppresses passive ticks, and active tribulation already holds passive circulation. Audit passive gains, interruptions and the settlement order before revisiting them. [Consolidation](../../consolidation.js) · [Calendar billing](../../advance-time-rules.js) · [Passive circulation](../../passive-cultivation.js)
+- **Shared cultivation economy.** Seals on any track use the shared cost table and can grant Stability, Max Qi and density. Perfect seals can require meridians and grant bonuses used elsewhere. Breakthrough odds still use shared Qi power, Foundation, meridians, traits and other permanent bonuses. The relevant realm term comes from the advancing track. The common Qi pool and vitality-to-HP conversion still read legacy focus in general play. Lifespan keeps its existing highest-track rule. [Consolidation](../../consolidation.js) · [Player stats](../../core.js)
+- **Tribulation and legacy.** Body and Qi reuse the transition scripts and reward tables. The stored Peak Qi band still affects tribulation severity, and the shared first-crossing rite grants its inherited resistance bonus. Body’s use of that rite has no live Qi band contribution. Peak eligibility for True Reincarnation uses the existing highest-track rule, while the legacy chronicle still names the saved focus realm. [Tribulation](../../tribulation.js) · [Legacy chronicle](../../legacy.js)
+- **Qi entry footing.** The live breakthrough historically computes Foundation Establishment’s pillar grant after leaving Qi Condensation, so the band itself is unavailable at that point. The progression audit’s pre-crossing formula can score Late and Peak differently. The regression review preserved the live payout and recorded the timing mismatch for the cultivation audit. [Breakthrough execution](../../cultivation.js) · [Qi footing calculation](../../qc-fe-foundation.js)
+
+### Open design questions
+
+- Which rites and scars should Body use at the transitions that currently reuse Qi tribulation scripts?
+- Should Soul continue inheriting a seal on entering a new realm, and when should the deferred soul-embryo policy replace the current cross-path awakening?
+- What world privileges should each Body or Soul realm confer in places currently described by Qi names? Which gates are institutional recognition, and which require a particular technique or capacity?
+
 ## Mortal ladder (draft)
 
 | Idx | Realm | Notes |

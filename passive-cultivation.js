@@ -128,7 +128,7 @@ function canRunPassiveCultivation() {
     return true;
 }
 
-function applyPassiveCultivationQiGain(yieldScale, logPrefix) {
+function applyPassiveCultivationQiGain(yieldScale, logPrefix, track) {
     if (typeof runCultivateSession !== 'function') return;
     const prevDefer = G._deferringLogs;
     const prevQuiet = G._quietTime;
@@ -137,6 +137,7 @@ function applyPassiveCultivationQiGain(yieldScale, logPrefix) {
     try {
         runCultivateSession({
             yieldScale,
+            track,
             logPrefix: logPrefix || '🌙 Night circulation',
             silent: true,
             quiet: true
@@ -147,8 +148,8 @@ function applyPassiveCultivationQiGain(yieldScale, logPrefix) {
     }
 }
 
-function applyPassiveCultivationBandProgress(units) {
-    if (typeof isQiCondensationRealm === 'function' && isQiCondensationRealm()
+function applyPassiveCultivationBandProgress(units, track) {
+    if (typeof isQiCondensationRealm === 'function' && isQiCondensationRealm(track)
         && typeof applyQcGatherBandProgress === 'function') {
         applyQcGatherBandProgress(units);
     }
@@ -164,19 +165,19 @@ function maybeLogPassiveCirculation() {
 }
 
 /** One calendar week of automatic circulation. */
-function tickPassiveCultivationWeek(earned = false) {
+function tickPassiveCultivationWeek(earned = false, track) {
     if (!earned && !canRunPassiveCultivation()) return;
     ensurePassiveCultivationState();
     const b = PASSIVE_CULTIVATION_BALANCE;
     const yieldScale = b.passiveYieldScale * getPassiveCultivationSupportMult();
-    applyPassiveCultivationQiGain(yieldScale);
-    applyPassiveCultivationBandProgress(getPassiveGatherUnits());
+    applyPassiveCultivationQiGain(yieldScale, undefined, track);
+    applyPassiveCultivationBandProgress(getPassiveGatherUnits(), track);
     G.passiveCultivation.weeksCirculated = (G.passiveCultivation.weeksCirculated || 0) + 1;
     maybeLogPassiveCirculation();
 }
 
 /** Batch passive ticks when time jumps in paused / action mode. */
-function tickPassiveCultivationForMonths(months, earned = false) {
+function tickPassiveCultivationForMonths(months, earned = false, track) {
     const m = Number(months) || 0;
     if (m <= 0 || (!earned && !canRunPassiveCultivation())) return;
     ensurePassiveCultivationState();
@@ -185,7 +186,7 @@ function tickPassiveCultivationForMonths(months, earned = false) {
     const accumulated = (state.pendingMonths || 0) + m;
     const weeks = Math.floor((accumulated + 1e-9) / weekMonths);
     state.pendingMonths = Math.max(0, accumulated - weeks * weekMonths);
-    for (let i = 0; i < weeks; i++) tickPassiveCultivationWeek(earned);
+    for (let i = 0; i < weeks; i++) tickPassiveCultivationWeek(earned, track);
 }
 
 function getFocusedCultivateMonths() {

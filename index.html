@@ -7,7 +7,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="style.css?v=112" />
+    <link rel="stylesheet" href="style.css?v=114" />
 </head>
 <body>
 <section id="save-ownership" aria-labelledby="save-ownership-title">
@@ -219,30 +219,11 @@
             <!-- LEFT: compact controls -->
             <aside class="sidebar">
                 <section class="hero-panel" data-phone-group="character">
-                    <div class="realm-title">
-                        <span class="realm" id="realmDisplay">Qi Condensation</span>
-                        <span class="title" id="titleDisplay">— Mortal Aspirant</span>
-                    </div>
-                    <div class="qc-band-chip" id="qcBandChip" style="display:none;" aria-live="polite"></div>
+                    <div id="realmDisplay" class="track-strip" aria-label="Cultivation paths"></div>
                     <div class="dwelling-status-chip" id="dwellingStatusChip" style="font-size:11px;color:#a09080;margin-top:4px;"></div>
-                    <div class="track-strip" id="trackStrip" title="Three refinements — no class lock"></div>
-
                     <div class="lifespan-banner" id="lifespanBanner">
                         <span class="lifespan-banner-icon">🕯️</span>
                         <span class="lifespan-banner-text" id="lifespanBannerText">80 years remaining</span>
-                    </div>
-
-                    <div class="consolidation-meter" id="consolidationMeter">
-                        <div class="consolidation-meter-header">
-                            <span id="consolidationMeterTitle">Realm Progress</span>
-                            <span id="consolidationMeterLabel">—</span>
-                        </div>
-                        <div class="consolidation-meter-track">
-                            <div class="consolidation-meter-mark settled" title="Settled (80%) — minimum seal"></div>
-                            <div class="consolidation-meter-mark peak" title="Peak (100%) — full rewards"></div>
-                            <div class="consolidation-meter-fill" id="consolidationMeterFill"></div>
-                        </div>
-                        <div class="consolidation-meter-hint" id="consolidationMeterHint"></div>
                     </div>
 
                     <div class="vital-chips">
@@ -292,9 +273,6 @@
                         <div class="stat-item"><span class="label">💠 Soul Mass</span><span class="value" id="soulMassDisplay">—</span></div>
                         <div class="stat-item"><span class="label">📜 Dao</span><span class="value" id="daoDisplay">None</span></div>
                         <div class="stat-item"><span class="label">Foundation</span><span class="value" id="foundationDisplay">0</span></div>
-                        <div class="stat-item"><span class="label">🏛️ Consolidation</span><span class="value" id="consolidationDisplay">—</span></div>
-                        <div class="stat-item"><span class="label">Next Realm</span><span class="value" id="nextRealm">Foundation</span></div>
-                        <div class="stat-item"><span class="label">Break Chance</span><span class="value" id="breakChance">40%</span></div>
                         <div class="stat-item"><span class="label">🧑‍🎓 Disciples</span><span class="value" id="discipleCountDisplay">0</span></div>
                         <div class="stat-item"><span class="label">⚡ Tribulations</span><span class="value" id="tribulationCountDisplay">0</span></div>
                         <div class="stat-item stat-item-marks" title="Hover or click a mark for details"><span class="label">🩸 Marks</span><span class="value mark-value" id="tribulationMarksDisplay">None</span></div>
@@ -462,12 +440,11 @@
                     <div class="scene-card">
                         <div class="scene-card-label">Cultivator</div>
                         <div class="scene-card-value" id="sceneCultivator">Wandering Immortal</div>
-                        <div class="scene-card-sub" id="scenePath">Qi Cultivation</div>
+                        <div class="scene-card-sub" id="scenePath"></div>
                     </div>
                     <div class="scene-card" id="sceneBreakthroughCard">
-                        <div class="scene-card-label">Next Breakthrough</div>
-                        <div class="scene-card-value" id="sceneBreakRealm">Foundation Establishment</div>
-                        <div class="scene-card-sub" id="sceneBreakChance">45% chance</div>
+                        <div class="scene-card-label">Breakthroughs</div>
+                        <div class="scene-card-value" id="breakthroughNotice" role="status"></div>
                     </div>
                     <div class="scene-card">
                         <div class="scene-card-label">Sect</div>
@@ -750,14 +727,14 @@
     <div class="cultivation-hub-shell overlay-panel overlay-scroll" role="dialog" aria-modal="true" aria-labelledby="cultivationHubTitle">
         <header class="cultivation-hub-header">
             <h2 id="cultivationHubTitle" data-overlay-focus tabindex="-1" class="cultivation-hub-title">🧘 Three Refinements</h2>
-            <p class="cultivation-hub-subtitle">Every cultivator walks dantian, vessel, and spirit. Choose where to refine yourself today.</p>
-            <p class="cultivation-hub-path-note">Current focus track: <span id="cultivationHubPrimaryPath">—</span></p>
+            <p class="cultivation-hub-subtitle">Choose where to cultivate. Each path advances independently.</p>
         </header>
         <div class="cultivation-hub-choices">
             <button type="button" class="cultivation-hub-card" id="cultivationHubQi">
                 <span class="cultivation-hub-icon">⚡</span>
                 <span class="cultivation-hub-name">Dantian Chamber</span>
                 <span class="cultivation-hub-desc">Qi road — dantian, density, foundation seals.</span>
+                <span class="cultivation-hub-note" id="cultivationHubQiNote"></span>
             </button>
             <button type="button" class="cultivation-hub-card" id="cultivationHubBody">
                 <span class="cultivation-hub-icon">💪</span>
@@ -1436,8 +1413,8 @@
 </div>
 
 <div class="popup-overlay" id="breakthroughPopup">
-    <div class="popup-box" style="border-color:#b8863a;">
-        <h2>🌀 BREAKTHROUGH</h2>
+    <div class="popup-box" role="dialog" aria-modal="true" aria-labelledby="breakthroughTitle" style="border-color:#b8863a;">
+        <h2 id="breakthroughTitle">🌀 BREAKTHROUGH</h2>
         <div style="font-style:italic;color:#f0c880;padding:10px 0;border-top:1px solid #3a2a1a;border-bottom:1px solid #3a2a1a;margin:8px 0;line-height:1.5;font-size:14px;" id="visionText">"You see a river of stars..."</div>
         <div style="font-size:12px;color:#b0a090;padding:6px;background:#0f0c0a;border-radius:10px;margin:6px 0;" id="foundationInfo">Foundation: 0 | Chance: 40%</div>
         <button class="popup-item" id="btBalanced" style="width:100%;text-align:center;"><div class="name">🌊 Balanced</div><div class="desc">Moderate gains, safest</div></button>
@@ -1560,24 +1537,24 @@
     <span id="overlayLifespanText"></span>
 </div>
 
-<script src="data.js?v=103"></script>
+<script src="data.js?v=104"></script>
 <script src="dao-taxonomy.js?v=1"></script>
-<script src="cultivation-tracks.js?v=6"></script>
+<script src="cultivation-tracks.js?v=7"></script>
 <script src="talent.js?v=2"></script>
 <script src="save-ownership.js?v=1"></script>
 <script src="legacy.js?v=5"></script>
 <script src="world-scheduler.js?v=9"></script>
-<script src="advance-time-rules.js?v=7"></script>
-<script src="core.js?v=60"></script>
+<script src="advance-time-rules.js?v=8"></script>
+<script src="core.js?v=62"></script>
 <script src="qi-density.js?v=2"></script>
 <script src="qi-purity.js?v=1"></script>
-<script src="qc-fe-foundation.js?v=1"></script>
+<script src="qc-fe-foundation.js?v=2"></script>
 <script src="techniques.js?v=5"></script>
-<script src="cultivation-methods.js?v=4"></script>
+<script src="cultivation-methods.js?v=5"></script>
 <script src="travel-kit.js?v=4"></script>
 <script src="residence-stash.js?v=3"></script>
 <script src="spatial-ring.js?v=1"></script>
-<script src="foundation.js?v=6"></script>
+<script src="foundation.js?v=7"></script>
 <script src="tutorial.js?v=5"></script>
 <script src="gear.js?v=8"></script>
 <script src="crafting.js?v=4"></script>
@@ -1589,11 +1566,11 @@
 <script src="alchemy.js?v=2"></script>
 <script src="alchemy-chamber.js?v=1"></script>
 <script src="alignment.js?v=5"></script>
-<script src="transcendence.js?v=4"></script>
-<script src="consolidation.js?v=11"></script>
+<script src="transcendence.js?v=6"></script>
+<script src="consolidation.js?v=13"></script>
 <script src="civic-seats.js?v=1"></script>
-<script src="qc-depth.js?v=19"></script>
-<script src="passive-cultivation.js?v=4"></script>
+<script src="qc-depth.js?v=20"></script>
+<script src="passive-cultivation.js?v=5"></script>
 <script src="sect-inventory.js?v=2"></script>
 <script src="sect-buildings.js?v=7"></script>
 <script src="formations.js?v=7"></script>
@@ -1602,9 +1579,9 @@
 <script src="sect.js?v=31"></script>
 <script src="sect-missions.js?v=4"></script>
 <script src="sect-expand.js?v=15"></script>
-<script src="cultivation.js?v=23"></script>
+<script src="cultivation.js?v=25"></script>
 <script src="intent.js?v=7"></script>
-<script src="tribulation.js?v=18"></script>
+<script src="tribulation.js?v=20"></script>
 <script src="locations.js?v=6"></script>
 <script src="world-geography.js?v=2"></script>
 <script src="world.js?v=45"></script>
@@ -1631,18 +1608,18 @@
 <script src="forbidden.js?v=3"></script>
 <script src="npc.js?v=32"></script>
 <script src="quests.js?v=14"></script>
-<script src="ui.js?v=71"></script>
-<script src="action-gates.js?v=6"></script>
-<script src="actions.js?v=46"></script>
-<script src="chamber.js?v=14"></script>
+<script src="ui.js?v=72"></script>
+<script src="action-gates.js?v=7"></script>
+<script src="actions.js?v=47"></script>
+<script src="chamber.js?v=16"></script>
 <script src="body-skeleton-art.js?v=1"></script>
-<script src="body-chamber.js?v=31"></script>
-<script src="cultivation-chamber-steps.js?v=2"></script>
+<script src="body-chamber.js?v=32"></script>
+<script src="cultivation-chamber-steps.js?v=4"></script>
 <script src="vessel-rules.js?v=3"></script>
 <script src="physique-cultivation.js?v=3"></script>
-<script src="soul-chamber.js?v=7"></script>
+<script src="soul-chamber.js?v=8"></script>
 <script src="soul-mass.js?v=2"></script>
-<script src="cultivation-hub.js?v=6"></script>
+<script src="cultivation-hub.js?v=7"></script>
 <script src="story-arcs.js?v=6"></script>
 <script src="chronicle-diary.js?v=2"></script>
 <script src="player-activity.js?v=5"></script>
@@ -1652,11 +1629,11 @@
 <script src="combat-spine.js?v=2"></script>
 <script src="combat.js?v=42"></script>
 <script src="playtest-feedback.js?v=2"></script>
-<script src="playtest-mode.js?v=3"></script>
+<script src="playtest-mode.js?v=4"></script>
 <script src="settings.js?v=2"></script>
-<script src="phone-playtest.js?v=5"></script>
+<script src="phone-playtest.js?v=6"></script>
 <script src="action-help.js?v=2"></script>
 <script src="overlay-navigation.js?v=3"></script>
-<script src="main.js?v=59"></script>
+<script src="main.js?v=60"></script>
 </body>
 </html>

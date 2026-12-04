@@ -159,8 +159,8 @@ function migrateMilestonesFromLegacy() {
     if (legacySaveHasExplored()) setMilestoneSilent('explored');
 }
 
-function getActionUnlockRealmLabel(realmIdx) {
-    const path = PATHS[G.path] || PATHS.qi;
+function getActionUnlockRealmLabel(realmIdx, track) {
+    const path = getTrackPathData(track);
     return path.realms[realmIdx] || `Realm ${realmIdx + 1}`;
 }
 
@@ -177,7 +177,7 @@ function evaluateActionUnlock(actionId) {
 
     if (def.minRealm != null && getActionUnlockRealmTier(actionId) < def.minRealm) {
         const realmLabel = ACTION_UNLOCK_TIER_SOURCE[actionId]
-            ? getActionUnlockRealmLabel(def.minRealm)
+            ? getActionUnlockRealmLabel(def.minRealm, ACTION_UNLOCK_TIER_SOURCE[actionId])
             : formatGateRealmRequirement(def.minRealm);
         return {
             unlocked: false,
@@ -362,7 +362,7 @@ function renderActionUnlocks() {
 
     // Pass 2: re-hide after lock styling — nothing may un-hide far-realm actions
     syncRealmActionVisibility();
-    // QC hard-hides must run last (a following sync can un-hide empty-def actions like Break).
-    if (typeof applyQcProgressiveActionUi === 'function') applyQcProgressiveActionUi();
+    // Realm steps use independent cultivation progress.
+    if (typeof applyCultivationActionUi === 'function') applyCultivationActionUi();
     renderActionGroupLocks();
 }

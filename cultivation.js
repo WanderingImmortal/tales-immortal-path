@@ -17,18 +17,7 @@ function updateShield() {
 }
 
 // ===== BREAKTHROUGH =====
-function getBreakthroughTrack() {
-    const track = G._breakthroughTrack || (typeof getFocusTrack === 'function' ? getFocusTrack() : 'dantian');
-    return typeof normalizeCultivationTrackId === 'function'
-        ? normalizeCultivationTrackId(track)
-        : (track || 'dantian');
-}
-
-function setBreakthroughTrack(track) {
-    G._breakthroughTrack = typeof normalizeCultivationTrackId === 'function'
-        ? normalizeCultivationTrackId(track)
-        : (track || 'dantian');
-}
+let breakthroughTrack = null;
 
 function showBreakthroughBlockFeedback(message) {
     const text = message || 'Break Through is not available yet.';
@@ -41,110 +30,44 @@ function showBreakthroughBlockFeedback(message) {
 }
 
 function openBreakthrough(track) {
-    const explicit = typeof coerceBreakthroughTrackArg === 'function'
-        ? coerceBreakthroughTrackArg(track)
-        : null;
-    if (explicit && typeof syncFocusToCultivationTrack === 'function') {
-        syncFocusToCultivationTrack(explicit);
-    } else if (typeof ensurePathFocusTrack === 'function') {
-        ensurePathFocusTrack();
-    }
-    const t = typeof resolveBreakthroughTrack === 'function'
-        ? resolveBreakthroughTrack(track)
-        : explicit || (typeof getFocusTrack === 'function' ? getFocusTrack() : 'dantian');
-    const chamberOpts = {};
-    if (t === 'vessel') chamberOpts.allowBodyChamber = true;
-    if (t === 'spirit') chamberOpts.allowSoulChamber = true;
-    if (t === 'dantian') chamberOpts.allowQiChamber = true;
-    if (typeof getActionBlockReason === 'function') {
-        const block = getActionBlockReason(chamberOpts);
-        if (block) {
-            showBreakthroughBlockFeedback(block);
+    if (!track) {
+        const ready = getReadyBreakthroughTracks();
+        if (!ready.length && getNextRealm('dantian') === 'MAX') {
+            const block = getActionBlockReason();
+            if (block) showBreakthroughBlockFeedback(block);
+            else openTrueReincarnationChoice();
             return;
         }
-    }
-    openTrackBreakthrough(t, chamberOpts);
-}
-
-function openSpiritBreakthrough() {
-    openTrackBreakthrough('spirit');
-}
-
-function openTrackBreakthrough(track, chamberOpts) {
-    const explicit = typeof coerceBreakthroughTrackArg === 'function'
-        ? coerceBreakthroughTrackArg(track)
-        : null;
-    if (explicit && typeof syncFocusToCultivationTrack === 'function') {
-        syncFocusToCultivationTrack(explicit);
-    } else if (typeof ensurePathFocusTrack === 'function') {
-        ensurePathFocusTrack();
-    }
-    track = typeof resolveBreakthroughTrack === 'function'
-        ? resolveBreakthroughTrack(track)
-        : track;
-    if (G.gameOver) return;
-    if (G.inCombat) {
-        if (typeof addLog === 'function') addLog('⚔️ You cannot break through mid-fight.');
-        return;
-    }
-    if (typeof isTribulationActive === 'function' && isTribulationActive()) {
-        if (typeof addLog === 'function') addLog('⚡ Heavenly tribulation is in progress — finish it first.');
-        return;
-    }
-    if (typeof isTranscendencePerkPending === 'function' && isTranscendencePerkPending()) {
-        if (typeof addLog === 'function') addLog('🌟 Choose your transcendence blessing first.');
-        return;
-    }
-    setBreakthroughTrack(track);
-    setBreakthroughTrack(track);
-    const pathKey = typeof getTrackPathKey === 'function' ? getTrackPathKey(track) : G.path;
-    const realmIdx = typeof getTrackRealmIdx === 'function' ? getTrackRealmIdx(track) : G.realmIdx;
-    const pathData = PATHS[pathKey];
-    const next = pathData.realms[realmIdx + 1] || "MAX";
-    if (next === "MAX") {
-        addLog(`🏆 ${getTrackRealmName(track)} is already at the peak on this road!`);
-        if (track === 'dantian' && typeof openTrueReincarnationChoice === 'function') {
-            setTimeout(() => openTrueReincarnationChoice(), 400);
+        if (ready.length !== 1) {
+            openCultivationHub(document.getElementById('btnBreakthrough'));
+            return;
         }
-        fullRender();
+        [track] = ready;
+    }
+    track = normalizeCultivationTrackId(track);
+    const block = getActionBlockReason(getChamberActionAllowOpts(track)) || getTrackBreakthroughBlockReason(track);
+    if (block) {
+        showBreakthroughBlockFeedback(block);
         return;
     }
-    if (track === 'spirit' && typeof canSpiritTrackBreakthrough === 'function' && !canSpiritTrackBreakthrough()) {
-        showBreakthroughBlockFeedback(getSpiritTrackBreakthroughBlockReason());
-        fullRender();
-        return;
-    }
-    if (track === 'vessel' && typeof canVesselTrackBreakthrough === 'function' && !canVesselTrackBreakthrough()) {
-        showBreakthroughBlockFeedback(getVesselTrackBreakthroughBlockReason());
-        fullRender();
-        return;
-    }
-    if (track !== 'spirit' && track !== 'vessel' && typeof canBreakthroughToNextRealm === 'function' && !canBreakthroughToNextRealm()) {
-        showBreakthroughBlockFeedback(getConsolidationBlockReason());
-        fullRender();
-        return;
-    }
-    const nextIdx = realmIdx + 1;
-    if (typeof isRealmBlockedByTalent === 'function' && isRealmBlockedByTalent(nextIdx)) {
-        addLog(`🚫 ${getTalentRealmCapMessage()}`);
-        fullRender();
-        return;
-    }
+
+    breakthroughTrack = track;
+    const pathData = getTrackPathData(track);
+    const realmIdx = getTrackRealmIdx(track);
+    const next = getNextRealm(track);
     const visions = pathData.visions;
     const vision = visions[realmIdx % visions.length] || visions[0];
     document.getElementById('visionText').textContent = '"' + vision + '"';
-    const trackLabel = track === 'dantian' ? 'Dantian' : track === 'vessel' ? 'Vessel' : 'Spirit';
-    const qcCrossing = track === 'dantian'
-        && typeof isQiCondensationRealm === 'function'
-        && isQiCondensationRealm();
+    const trackLabel = CULTIVATION_TRACK_LABELS[track];
+    const qcCrossing = isQiCondensationRealm(track);
     document.getElementById('foundationInfo').textContent = (() => {
         const realmName = typeof getTrackRealmName === 'function' ? getTrackRealmName(track) : getRealm();
-        const chance = Math.round(getBreakChance());
-        const band = typeof getQcBandLabel === 'function' ? getQcBandLabel() : null;
+        const chance = Math.round(getBreakChance(track));
+        const band = typeof getQcBandLabel === 'function' ? getQcBandLabel(track) : null;
         if (qcCrossing) {
-            const seclusion = getBreakthroughSeclusionMonths(realmIdx);
+            const seclusion = getBreakthroughSeclusionMonths(realmIdx, track);
             const balancedChance = Math.round(clamp(chance + getBreakthroughStyleChanceBonus('balanced', true), 10, 95));
-            const attempts = G.breakAttempts || 0;
+            const attempts = getTrackBreakAttempts(track);
             const attemptNote = attempts
                 ? ` · ${attempts} failed attempt${attempts === 1 ? '' : 's'} (−${attempts * 2}% at QC)`
                 : '';
@@ -159,17 +82,14 @@ function openTrackBreakthrough(track, chamberOpts) {
         const alignText = typeof getDaoAlignmentBreakModifierLabel === 'function'
             ? getDaoAlignmentBreakModifierLabel()
             : '';
-        const tierCompare = typeof getBreakthroughTierComparison === 'function'
-            ? getBreakthroughTierComparison()
-            : null;
-        const tierLine = tierCompare && typeof getConsolidationTier === 'function'
+        const sealTier = getConsolidationTier(realmIdx, track);
+        const tierLine = sealTier
             ? (() => {
-                const sealTier = getConsolidationTier(realmIdx) || tierCompare.tier;
                 const scale = typeof getBreakthroughTierScale === 'function'
                     ? getBreakthroughTierScale(sealTier)
                     : null;
                 const lifePreview = typeof getBreakthroughLifespanPreview === 'function'
-                    ? getBreakthroughLifespanPreview(realmIdx, sealTier)
+                    ? getBreakthroughLifespanPreview(realmIdx, sealTier, track)
                     : null;
                 const parts = [`Seal tier: ${scale?.label || sealTier}`];
                 if (lifePreview) {
@@ -182,10 +102,8 @@ function openTrackBreakthrough(track, chamberOpts) {
                 return parts.join(' · ');
             })()
             : '';
-        const statusLabel = track === 'spirit' && typeof getSpiritTrackBreakthroughStatus === 'function'
-            ? getSpiritTrackBreakthroughStatus()
-            : (typeof getConsolidationStatusLabel === 'function' ? getConsolidationStatusLabel() : '');
-        return `${trackLabel} · ${realmName} → ${next} | Foundation: ${typeof getFoundationPlayerLabel === 'function' ? getFoundationPlayerLabel() : (typeof getFoundationDisplayText === 'function' ? getFoundationDisplayText() : getEffectiveFoundation())} | Chance: ${chance}%${alignText ? ' (' + alignText + ')' : ''} | ${statusLabel} | Attempts: ${G.breakAttempts} | Meridians: ${getMeridianOpenCount()}/13 | Age: ${formatYears(getPlayerAgeMonths())} | ${isImmortal() ? 'Immortal' : getYearsRemaining() + ' years left'} | ${marginText}${tierLine ? ' | ' + tierLine : ''}`;
+        const statusLabel = 'Breakthrough ready';
+        return `${trackLabel} · ${realmName} → ${next} | Foundation: ${typeof getFoundationPlayerLabel === 'function' ? getFoundationPlayerLabel() : (typeof getFoundationDisplayText === 'function' ? getFoundationDisplayText() : getEffectiveFoundation())} | Chance: ${chance}%${alignText ? ' (' + alignText + ')' : ''} | ${statusLabel} | Attempts: ${getTrackBreakAttempts(track)} | Meridians: ${getMeridianOpenCount()}/13 | Age: ${formatYears(getPlayerAgeMonths())} | ${isImmortal() ? 'Immortal' : getYearsRemaining() + ' years left'} | ${marginText}${tierLine ? ' | ' + tierLine : ''}`;
     })();
     applyBreakthroughStyleButtonLabels(qcCrossing);
     setBreakthroughPostureButtonsBusy(false);
@@ -227,9 +145,9 @@ function getBreakthroughStyleChanceBonus(style, qcCrossing) {
 }
 
 /** Seclusion cost — QC watershed is shorter than later 2-year breaks. */
-function getBreakthroughSeclusionMonths(realmIdx) {
+function getBreakthroughSeclusionMonths(realmIdx, track) {
     const months = typeof ACTION_MONTHS !== 'undefined' ? ACTION_MONTHS.breakthrough : 24;
-    if (realmIdx === 0 && typeof isQiCondensationRealm === 'function' && isQiCondensationRealm()) {
+    if (realmIdx === 0 && track === 'dantian') {
         return 6;
     }
     return months;
@@ -274,23 +192,13 @@ function applyQcBreakthroughEntryBonuses(style) {
 
 function closeBreakthrough() {
     document.getElementById('breakthroughPopup').classList.remove('active');
+    breakthroughTrack = null;
     resetBreakthroughPopupState();
 }
 
 function executeBreakthrough(style) {
-    if (typeof ensurePathFocusTrack === 'function') ensurePathFocusTrack();
-    if (G._breakthroughResolving) {
-        if (typeof addLog === 'function') addLog('🌀 Breakthrough still resolving — wait for the roll or close the popup.');
-        return;
-    }
-    if (typeof isTribulationActive === 'function' && isTribulationActive()) {
-        if (typeof addLog === 'function') addLog('⚡ Finish (or fail) the heavenly tribulation before another breakthrough.');
-        return;
-    }
-    const track = typeof resolveBreakthroughTrack === 'function'
-        ? resolveBreakthroughTrack(getBreakthroughTrack())
-        : getBreakthroughTrack();
-    executeTrackBreakthrough(style, track);
+    if (!breakthroughTrack) return;
+    executeTrackBreakthrough(style, breakthroughTrack);
 }
 
 function resetBreakthroughPopupState() {
@@ -318,40 +226,19 @@ function executeTrackBreakthrough(style, track) {
 
 function executeTrackBreakthroughCore(style, track) {
     const realmIdx = typeof getTrackRealmIdx === 'function' ? getTrackRealmIdx(track) : G.realmIdx;
-    const qcCrossing = track === 'dantian'
-        && typeof isQiCondensationRealm === 'function'
-        && isQiCondensationRealm();
+    const qcCrossing = isQiCondensationRealm(track);
     const styleLabel = qcCrossing
         ? ({ balanced: 'Steady Settle', power: 'Force the Basin', wisdom: 'Read the Audit' }[style] || style)
         : style;
     addLog(`🌀 Breakthrough attempt — ${styleLabel}…`);
-    if (track === 'spirit') {
-        if (typeof canSpiritTrackBreakthrough === 'function' && !canSpiritTrackBreakthrough()) {
-            addLog(`🚫 ${getSpiritTrackBreakthroughBlockReason()}`);
-            closeBreakthrough();
-            fullRender();
-            return;
-        }
-    } else if (track === 'vessel' && typeof canVesselTrackBreakthrough === 'function' && !canVesselTrackBreakthrough()) {
-        addLog(`🚫 ${getVesselTrackBreakthroughBlockReason()}`);
+    const block = getActionBlockReason(getChamberActionAllowOpts(track)) || getTrackBreakthroughBlockReason(track);
+    if (block) {
         closeBreakthrough();
-        fullRender();
-        return;
-    } else if (track !== 'vessel' && typeof canBreakthroughToNextRealm === 'function' && !canBreakthroughToNextRealm()) {
-        addLog(`🚫 ${getConsolidationBlockReason()}`);
-        closeBreakthrough();
-        fullRender();
-        return;
-    }
-    const nextIdx = realmIdx + 1;
-    if (typeof isRealmBlockedByTalent === 'function' && isRealmBlockedByTalent(nextIdx)) {
-        addLog(`🚫 ${getTalentRealmCapMessage()}`);
-        closeBreakthrough();
-        fullRender();
+        showBreakthroughBlockFeedback(block);
         return;
     }
     beginActionLog();
-    const seclusionMonths = getBreakthroughSeclusionMonths(realmIdx);
+    const seclusionMonths = getBreakthroughSeclusionMonths(realmIdx, track);
     if (!advanceTime(seclusionMonths, `${getTrackRealmName(track)} breakthrough seclusion`, { skipPassiveCirculation: true })) {
         cancelActionLog();
         addLog('🚫 Breakthrough seclusion could not begin (time / lifespan blocked).');
@@ -359,9 +246,9 @@ function executeTrackBreakthroughCore(style, track) {
         fullRender();
         return;
     }
-    const chance = getBreakChance();
+    const chance = getBreakChance(track);
     const bonus = getBreakthroughStyleChanceBonus(style, qcCrossing);
-    const sealTier = typeof getConsolidationTier === 'function' ? getConsolidationTier(realmIdx) : 'peak';
+    const sealTier = typeof getConsolidationTier === 'function' ? getConsolidationTier(realmIdx, track) : 'peak';
     const tierPenalty = typeof getBreakthroughTierScale === 'function'
         ? getBreakthroughTierScale(sealTier).breakChancePenalty
         : 0;
@@ -385,9 +272,9 @@ function executeTrackBreakthroughCore(style, track) {
         if (typeof setTrackRealmIdx === 'function') setTrackRealmIdx(track, newIdx);
         else G.realmIdx++;
         if (track === getFocusTrack() && typeof syncLegacyPathShims === 'function') syncLegacyPathShims();
-        G.breakAttempts = 0;
-        G.realmPeakGrindBoost = 0;
+        setTrackBreakAttempts(track, 0);
         if (track === 'dantian') {
+            G.realmPeakGrindBoost = 0;
             G.maxQiBonus = (G.maxQiBonus || 0) + QI_BALANCE.breakthroughMaxQi + Math.floor(newIdx / 2);
             G.qi = getMaxQi();
             clampCurrentQi();
@@ -446,13 +333,15 @@ function executeTrackBreakthroughCore(style, track) {
             }
         }
         closeBreakthrough();
+        refreshActiveCultivationChamber();
         if (perfectBreak && track === 'dantian' && typeof canOfferTranscendencePerks === 'function' && canOfferTranscendencePerks(newIdx)) {
             offerTranscendencePerkChoice(newIdx, style);
             if (typeof fullRender === 'function') fullRender();
             return;
         }
-        if ((track === 'dantian' || track === 'vessel') && shouldTriggerTribulation()) {
+        if ((track === 'dantian' || track === 'vessel') && shouldTriggerTribulation(track)) {
             const tribOpts = {
+                track,
                 breakStyle: style,
                 context: 'breakthrough',
                 transitionId: typeof resolveBreakthroughTransitionId === 'function'
@@ -467,16 +356,16 @@ function executeTrackBreakthroughCore(style, track) {
             if (typeof fullRender === 'function') fullRender();
             return;
         }
-        if (track === 'dantian') checkPerfectCultivation();
+        if (track === 'dantian') checkPerfectCultivation(track);
     } else {
-        G.breakAttempts++;
+        setTrackBreakAttempts(track, getTrackBreakAttempts(track) + 1);
         addLog(`🎲 Roll ${Math.round(roll)} vs ${Math.round(finalChance)}% needed — rejected.`);
         if (qcCrossing) {
             const nextBalanced = Math.round(clamp(
-                getBreakChance() + getBreakthroughStyleChanceBonus('balanced', true),
+                getBreakChance(track) + getBreakthroughStyleChanceBonus('balanced', true),
                 10, 95
             ));
-            addLog(`📉 Next Steady Settle try ~${nextBalanced}% · ${G.breakAttempts} fail${G.breakAttempts === 1 ? '' : 's'} on record (−2% each at QC).`);
+            addLog(`📉 Next Steady Settle try ~${nextBalanced}% · ${getTrackBreakAttempts(track)} fail${getTrackBreakAttempts(track) === 1 ? '' : 's'} on record (−2% each at QC).`);
         }
         let rawDmg = 5 + Math.floor(Math.random() * 15) + (style === 'power' ? 5 : 0) + (style === 'wisdom' ? 5 : 0);
         if (qcCrossing && style === 'power') rawDmg += 4;
@@ -495,26 +384,25 @@ function executeTrackBreakthroughCore(style, track) {
             ? applyFoundationLossAsCracks(loss) : 1;
         addLog(`🩸 Your foundation cracks under the backlash (${cracks} crack${cracks === 1 ? '' : 's'}).`);
         if (qcCrossing) {
-            const band = typeof getQcBandLabel === 'function' ? getQcBandLabel() : 'Qi Condensation';
+            const band = typeof getQcBandLabel === 'function' ? getQcBandLabel(track) : 'Qi Condensation';
             addLog(`🏠 You remain at ${band}. Gather, recover, and Break Through again when ready.`);
         }
     }
     closeBreakthrough();
-    setBreakthroughTrack(typeof getFocusTrack === 'function' ? getFocusTrack() : 'dantian');
+    refreshActiveCultivationChamber();
     fullRender();
 }
 
-function checkPerfectCultivation() {
+function checkPerfectCultivation(track = getFocusTrack()) {
     const openCount = G.meridians.filter(m => m).length;
     if (openCount !== 13) return;
     if (!G.physique || G.physique.type !== 'legendary') return;
 
-    const focus = typeof getFocusTrack === 'function' ? getFocusTrack() : 'dantian';
-    if (focus === 'dantian' || G.path === 'qi') {
+    if (track === 'dantian') {
         if (!hasQiInteriorPeak()) return;
-    } else if (focus === 'vessel') {
+    } else if (track === 'vessel') {
         if (typeof hasVesselInteriorPeak !== 'function' || !hasVesselInteriorPeak()) return;
-    } else if (focus === 'spirit') {
+    } else if (track === 'spirit') {
         if (typeof hasSoulInteriorPeak !== 'function' || !hasSoulInteriorPeak()) return;
     } else {
         return;

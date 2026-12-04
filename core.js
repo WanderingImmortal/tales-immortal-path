@@ -261,9 +261,9 @@ function getMaxCultivationRealmIdx(path) {
 
 function getRealm(track) {
     const t = track || (typeof getFocusTrack === 'function' ? getFocusTrack() : null);
-    if ((!t || t === 'dantian') && typeof isQiCondensationRealm === 'function' && isQiCondensationRealm()
+    if ((!t || t === 'dantian') && typeof isQiCondensationRealm === 'function' && isQiCondensationRealm(t ?? undefined)
         && typeof getQcBandLabel === 'function') {
-        const band = getQcBandLabel();
+        const band = getQcBandLabel(t ?? undefined);
         if (band) return band;
     }
     if (typeof getTrackRealmName === 'function' && t) return getTrackRealmName(t);
@@ -295,16 +295,16 @@ function getNextRealm(track) {
     return (G.realmIdx + 1 < realms.length) ? realms[G.realmIdx + 1] : "MAX";
 }
 
-function getBreakChance() {
+function getBreakChance(track) {
     if (typeof ensureConsolidationState === 'function') ensureConsolidationState();
     const statMult = (typeof getTranscendenceStatMult === 'function' ? getTranscendenceStatMult() : 1)
         * (1 + (G.consolidationBonuses?.allStatsPct || 0));
-    let base = 30 + getEffectiveFoundation() * 2 + (getCultivationPowerStat() + G.vitality + G.spirit + G.will) * 1.5 * statMult;
+    let base = 30 + getEffectiveFoundation() * 2 + (getCultivationPowerStat(track) + G.vitality + G.spirit + G.will) * 1.5 * statMult;
     base += getPlayerTraitBonus('breakthroughPct', 0);
     if (typeof getTalentBreakthroughBonus === 'function') base += getTalentBreakthroughBonus();
     if (G.trait?.bonus?.breakthrough) base += G.trait.bonus.breakthrough;
-    const attemptPenaltyPer = typeof isQiCondensationRealm === 'function' && isQiCondensationRealm() ? 2 : 5;
-    base -= (G.breakAttempts || 0) * attemptPenaltyPer;
+    const attemptPenaltyPer = typeof isQiCondensationRealm === 'function' && isQiCondensationRealm(track) ? 2 : 5;
+    base -= (typeof getTrackBreakAttempts === 'function' ? getTrackBreakAttempts(track) : G.breakAttempts || 0) * attemptPenaltyPer;
     const openCount = G.meridians.filter(m => m).length;
     base += openCount * 2;
     if (typeof getScarBreakthroughBonus === 'function') base += getScarBreakthroughBonus();
@@ -331,10 +331,10 @@ function getFameLevel() {
 
 function getMeridianOpenCount() { return G.meridians.filter(m => m).length; }
 
-function getMaxQi() {
+function getMaxQi(realmIdx = G.realmIdx) {
     const b = QI_BALANCE;
     const foundation = getEffectiveFoundation();
-    const base = b.maxQiBase + G.realmIdx * b.maxQiPerRealm + foundation * b.maxQiPerFoundation
+    const base = b.maxQiBase + realmIdx * b.maxQiPerRealm + foundation * b.maxQiPerFoundation
         + getMeridianOpenCount() * b.maxQiPerMeridian;
     let total = base + (G.maxQiBonus || 0);
     if (typeof getGearBonuses === 'function') total += getGearBonuses().maxQiBonus || 0;
@@ -343,10 +343,10 @@ function getMaxQi() {
     return Math.max(5, total);
 }
 
-function getQiDensity() {
+function getQiDensity(realmIdx = G.realmIdx) {
     const b = QI_BALANCE;
     const foundation = getEffectiveFoundation();
-    const base = b.densityBase + G.realmIdx * b.densityPerRealm + foundation * b.densityPerFoundation;
+    const base = b.densityBase + realmIdx * b.densityPerRealm + foundation * b.densityPerFoundation;
     let total = base + (G.qiDensity || 0);
     if (typeof getGearBonuses === 'function') total += getGearBonuses().qiDensityBonus || 0;
     if (typeof getScarQiRegenMult === 'function') total *= getScarQiRegenMult();
@@ -370,9 +370,10 @@ function getQiFillRatio() {
     return G.qi / Math.max(1, getMaxQi());
 }
 
-function getCultivationPowerStat() {
-    let power = getMaxQi() + getQiDensity() * 6;
-    if (typeof getQcBandPowerBonus === 'function') power += getQcBandPowerBonus();
+function getCultivationPowerStat(track) {
+    const realmIdx = track ? getTrackRealmIdx(track) : G.realmIdx;
+    let power = getMaxQi(realmIdx) + getQiDensity(realmIdx) * 6;
+    if (typeof getQcBandPowerBonus === 'function') power += getQcBandPowerBonus(track);
     return power;
 }
 

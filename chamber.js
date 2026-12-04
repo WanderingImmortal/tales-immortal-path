@@ -15,7 +15,7 @@
 //   • Refine Foundation: +2 foundation burst in chamber; realm seal capstone is separate (Consolidate/Seal)
 //   • Condense: peak + tribulation gate; fail penalties slightly harsher on trib loss
 //   • Bars scale to consolidation peak targets for the current realm
-//   • Cultivation hub opens Qi / Body / Soul chambers — any character, any primary path
+//   • Cultivation hub opens Qi / Body / Soul chambers — open to every character
 //
 
 function ensureChamberState() {
@@ -55,10 +55,10 @@ function getChamberCultivateMult() {
 
 function getChamberDensityCap() {
     const b = CHAMBER_BALANCE;
-    const def = typeof getConsolidationDef === 'function' ? getConsolidationDef(G.realmIdx) : null;
+    const def = typeof getConsolidationDef === 'function' ? getConsolidationDef(getTrackRealmIdx('dantian')) : null;
     const peakDensity = def?.peak?.minQiDensity;
     if (peakDensity) return Math.max(peakDensity * (b.densityBarHeadroom || 1.12), getQiDensity(), 1);
-    return b.densityBarCapBase + G.realmIdx * b.densityBarCapPerRealm;
+    return b.densityBarCapBase + getTrackRealmIdx('dantian') * b.densityBarCapPerRealm;
 }
 
 function isChamberOnCooldown(key) {
@@ -68,7 +68,7 @@ function isChamberOnCooldown(key) {
 }
 
 function getChamberExpandDantianBlockReason() {
-    if (typeof isQiCondensationRealm === 'function' && isQiCondensationRealm()) {
+    if (typeof isQiCondensationRealm === 'function' && isQiCondensationRealm('dantian')) {
         return 'At Qi Condensation, capacity grows when your qi store settles into a deeper band — Gather only.';
     }
     const b = CHAMBER_BALANCE.expandDantian;
@@ -78,7 +78,7 @@ function getChamberExpandDantianBlockReason() {
 }
 
 function getChamberPerfectFoundationBlockReason() {
-    if (typeof isQiCondensationRealm === 'function' && isQiCondensationRealm()) {
+    if (typeof isQiCondensationRealm === 'function' && isQiCondensationRealm('dantian')) {
         return 'Refine Foundation begins at Foundation Establishment — gather and store first.';
     }
     const cfg = CHAMBER_BALANCE.perfectFoundation;
@@ -90,30 +90,26 @@ function getChamberPerfectFoundationBlockReason() {
 }
 
 function isChamberCondenseTargetRealm() {
-    return G.realmIdx === CHAMBER_BALANCE.condenseCore.targetRealmIdx;
+    return getTrackRealmIdx('dantian') === CHAMBER_BALANCE.condenseCore.targetRealmIdx;
 }
 
 function getChamberCondenseReadiness() {
     if (!isChamberCondenseTargetRealm()) {
-        if (G.realmIdx < CHAMBER_BALANCE.condenseCore.targetRealmIdx) {
+        if (getTrackRealmIdx('dantian') < CHAMBER_BALANCE.condenseCore.targetRealmIdx) {
             return { ready: false, reason: 'Reach Foundation Establishment before condensing a core.' };
         }
         return { ready: false, reason: 'You already possess a formed core.' };
     }
-    if (typeof canBreakthroughToNextRealm === 'function' && !canBreakthroughToNextRealm()) {
+    if (typeof canBreakthroughToNextRealm === 'function' && !canBreakthroughToNextRealm('dantian')) {
         const reason = typeof getConsolidationBlockReason === 'function'
-            ? getConsolidationBlockReason()
+            ? getTrackBreakthroughBlockReason('dantian')
             : 'Consolidate at peak before condensing a core.';
         return { ready: false, reason: reason || 'Consolidate at peak before condensing a core.' };
     }
-    if (typeof isAtRealmPeak === 'function' && !isAtRealmPeak()) {
+    if (typeof isAtRealmPeak === 'function' && !isAtRealmPeak('dantian')) {
         const progress = typeof getPeakProgress === 'function' ? getPeakProgress() : null;
         const reason = progress?.reasons?.find(r => !r.startsWith('At ')) || 'Not ready to condense a core.';
         return { ready: false, reason };
-    }
-    const nextRealm = (G.realmIdx || 0) + 1;
-    if (typeof isRealmBlockedByTalent === 'function' && isRealmBlockedByTalent(nextRealm)) {
-        return { ready: false, reason: getTalentRealmCapMessage() };
     }
     return { ready: true };
 }
@@ -123,7 +119,7 @@ function getChamberCondenseChance() {
     if (!readiness.ready) return 0;
     const cfg = CHAMBER_BALANCE.condenseCore;
     let chance = 40 + getEffectiveFoundation() * 1.8 + getQiDensity() * 3.5 + getQiFillRatio() * 22;
-    if (typeof getBreakChance === 'function') chance += getBreakChance() * 0.12;
+    if (typeof getBreakChance === 'function') chance += getBreakChance('dantian') * 0.12;
     if ((G.chamberFoundationCount || 0) > 0) chance += Math.min(6, G.chamberFoundationCount * 2);
     if ((G.chamberExpandCount || 0) > 0) chance += Math.min(4, G.chamberExpandCount);
     if (typeof getTalentCoreCondenseMult === 'function') chance *= getTalentCoreCondenseMult();
@@ -214,7 +210,6 @@ function openQiChamber(opener) {
     if (chamberActionBlocked()) return;
     ensureChamberState();
     G.inQiChamber = true;
-    renderChamberUI();
     openOverlaySurface('qiChamberOverlay', {
         opener,
         suspendParent: true,
@@ -223,6 +218,7 @@ function openQiChamber(opener) {
             hideChamberTechPicker();
         }
     });
+    renderChamberUI();
 }
 
 function closeQiChamber(options) {
@@ -313,7 +309,7 @@ function renderChamberUI() {
     if (wrap) {
         wrap.style.setProperty('--chamber-persist-scale', getChamberPersistScale().toFixed(3));
         wrap.classList.toggle('chamber-has-foundation', (G.chamberFoundationCount || 0) > 0);
-        wrap.classList.toggle('chamber-has-core', !!G.chamberCoreCondensed || G.realmIdx >= 2);
+        wrap.classList.toggle('chamber-has-core', !!G.chamberCoreCondensed || getTrackRealmIdx('dantian') >= 2);
         ['crude', 'firm', 'unshakable', 'peerless'].forEach(id => {
             wrap.classList.toggle(`chamber-grade-${id}`, grade?.id === id);
         });
@@ -440,7 +436,7 @@ function chamberGatherQi() {
     }
     const rootGain = typeof applyChamberGatherRootGrant === 'function' ? applyChamberGatherRootGrant() : 0;
     const milestoneGain = typeof checkCultivationDensityMilestones === 'function'
-        ? checkCultivationDensityMilestones() : 0;
+        ? checkCultivationDensityMilestones(getTrackRealmIdx('dantian')) : 0;
     triggerChamberAnim('gather');
     const total = getQiDensity();
     const densPart = densGain > 0
@@ -538,7 +534,8 @@ function applyChamberCoreFormationAdvance() {
     const newIdx = prev + 1;
     if (typeof setTrackRealmIdx === 'function') setTrackRealmIdx('dantian', newIdx);
     else G.realmIdx++;
-    G.breakAttempts = 0;
+    setTrackBreakAttempts('dantian', 0);
+    G.realmPeakGrindBoost = 0;
     G.maxQiBonus = (G.maxQiBonus || 0) + QI_BALANCE.breakthroughMaxQi + Math.floor(newIdx / 2);
     G.qi = getMaxQi();
     clampCurrentQi();
@@ -565,9 +562,9 @@ function resolveChamberCondenseAfterTribulation() {
     const cfg = CHAMBER_BALANCE.condenseCore;
     if (pending.tribulationPassed) {
         applyChamberCoreFormationAdvance();
-        addLog(`💎 The golden core stabilizes! You are now a ${getRealm()} (${getTitle()}).`);
+        addLog(`💎 The golden core stabilizes! You are now a ${getRealm('dantian')} (${getTitle('dantian')}).`);
         addLog(`📈 Max Qi → ${getMaxQi()}, realm power surges through your meridians.`);
-        if (typeof checkPerfectCultivation === 'function') checkPerfectCultivation();
+        if (typeof checkPerfectCultivation === 'function') checkPerfectCultivation('dantian');
     } else {
         G.chamberCoreCondensed = false;
         const loss = cfg.tribFailFoundationLoss || 3;
@@ -614,7 +611,7 @@ function chamberCondenseCore() {
     triggerChamberAnim('condense');
     commitActionLog(`💎 Qi compresses into a nascent golden core (${Math.round(chance)}% chance). Heaven's tribulation descends!`);
     closeQiChamber({ returnToParent: false });
-    const tribOpts = { breakStyle: 'balanced', context: 'breakthrough', transitionId: 'fe_to_gc', limbo: true };
+    const tribOpts = { track: 'dantian', breakStyle: 'balanced', context: 'breakthrough', transitionId: 'fe_to_gc', limbo: true };
     if (typeof beginTribulationWithTutorial === 'function') {
         beginTribulationWithTutorial('balanced', tribOpts);
     } else if (typeof startTribulation === 'function') {

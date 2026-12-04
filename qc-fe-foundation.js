@@ -3,9 +3,8 @@
 // ============================================
 
 /** Preparation score 0–1 (does not affect break roll — pillar grant only). */
-function computeQcFePreparationScore() {
+function computeQcFePreparationScore(stage = getQcBandStage('dantian')) {
     const cfg = typeof QC_FE_FOUNDATION_CROSSING !== 'undefined' ? QC_FE_FOUNDATION_CROSSING : {};
-    const stage = typeof getQcBandStage === 'function' ? getQcBandStage() : 'late';
     const stageW = cfg.stageWeight || { early: 0, mid: 0.15, late: 1, peak: 1.25 };
     let score = stageW[stage] ?? (stage === 'late' || stage === 'peak' ? 1 : 0);
 
@@ -19,8 +18,8 @@ function computeQcFePreparationScore() {
     const purityCap = cfg.purityBonusCap ?? 2.5;
     score += Math.min(1, purityBonus / purityCap) * (cfg.purityWeight ?? 0.18);
 
-    if (typeof isRealmConsolidated === 'function' && isRealmConsolidated(0)) {
-        const tier = typeof getConsolidationTier === 'function' ? getConsolidationTier(0) : 'settled';
+    if (isTrackRealmConsolidated('dantian', 0)) {
+        const tier = typeof getConsolidationTier === 'function' ? getConsolidationTier(0, 'dantian') : 'settled';
         const sealW = cfg.sealTierWeight || { settled: 0.12, peak: 0.22, perfect: 0.28 };
         score += sealW[tier] || 0;
     }
@@ -35,9 +34,9 @@ function computeQcFePreparationScore() {
 }
 
 /** Pillar grants from QC preparation (success already rolled). */
-function computeQcFeFoundationPillarGrant(style) {
+function computeQcFeFoundationPillarGrant(style, stage = getQcBandStage('dantian')) {
     const cfg = typeof QC_FE_FOUNDATION_CROSSING !== 'undefined' ? QC_FE_FOUNDATION_CROSSING : {};
-    const prep = computeQcFePreparationScore();
+    const prep = computeQcFePreparationScore(stage);
     const styleMod = cfg.styleMod || {
         balanced: { root: 1, flow: 1, stability: 1 },
         power: { root: 0.85, flow: 0.75, stability: 1.2 },
@@ -52,23 +51,24 @@ function computeQcFeFoundationPillarGrant(style) {
     const flow = Math.max(0, Math.round((base.flow + prep * scale.flow) * mod.flow * 10) / 10);
     const stability = Math.max(0, Math.round((base.stability + prep * scale.stability) * mod.stability * 10) / 10);
 
-    return { prep, root, flow, stability, stage: typeof getQcBandStage === 'function' ? getQcBandStage() : null };
+    return { prep, root, flow, stability, stage };
 }
 
-function applyQcFeFoundationPillarGrant(style) {
-    const grant = computeQcFeFoundationPillarGrant(style);
-    let parts = [];
+function applyQcFeFoundationPillarGrant(style, stage) {
+    const grant = computeQcFeFoundationPillarGrant(style, stage);
+    const realmIdx = typeof getTrackRealmIdx === 'function' ? getTrackRealmIdx('dantian') : 1;
+    const parts = [];
     if (grant.root && typeof grantCultivationPillar === 'function') {
-        parts.push(formatPillarGrant('root', grantCultivationPillar('root', grant.root)));
+        parts.push(formatPillarGrant('root', grantCultivationPillar('root', grant.root, { realmIdx })));
     }
     if (grant.flow && typeof grantCultivationPillar === 'function') {
-        parts.push(formatPillarGrant('flow', grantCultivationPillar('flow', grant.flow)));
+        parts.push(formatPillarGrant('flow', grantCultivationPillar('flow', grant.flow, { realmIdx })));
     }
     if (grant.stability && typeof grantCultivationPillar === 'function') {
-        parts.push(formatPillarGrant('stability', grantCultivationPillar('stability', grant.stability)));
+        parts.push(formatPillarGrant('stability', grantCultivationPillar('stability', grant.stability, { realmIdx })));
     }
     if (typeof addLog === 'function') {
-        const band = typeof getQcBandLabel === 'function' ? getQcBandLabel() : 'Qi Condensation';
+        const band = QC_BAND_LABELS[grant.stage] || 'Qi Condensation';
         addLog(`🏛️ Foundation footing from ${band} preparation (score ${grant.prep.toFixed(2)}): ${parts.filter(Boolean).join(' · ') || 'minimal'}.`);
     }
     return grant;

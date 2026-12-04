@@ -72,7 +72,10 @@ function loadRuntime() {
             wisdom: { root: 0.9, flow: 1.25, stability: 0.95 }
         }
     };
-    global.CULTIVATION_BASE_BALANCE = { crackPenalty: 4, pillarCapsByRealm: { 0: { root: 18, flow: 18, stability: 16 } } };
+    global.CULTIVATION_BASE_BALANCE = {
+        crackPenalty: 4,
+        pillarCapsByRealm: { 0: { root: 18, flow: 18, stability: 16 }, 1: { root: 28, flow: 28, stability: 24 } }
+    };
     global.getEffectiveFoundation = () => 0;
     global.getMeridianOpenCount = () => 0;
     global.getGearBonuses = () => ({});
@@ -82,8 +85,8 @@ function loadRuntime() {
     global.getQiFillRatio = () => G.qi / Math.max(1, global.getMaxQi());
     global.clampCurrentQi = () => {};
     global.getQcBandStage = () => G.qcBand?.stage || 'late';
-    global.getQcBandLabel = () => G.qcBand?.stage || 'late';
-    global.isRealmConsolidated = () => !!(G.realmConsolidation[0]?.done);
+    global.QC_BAND_LABELS = { late: 'Late Qi Condensation', peak: 'Peak Qi Condensation' };
+    global.isTrackRealmConsolidated = (track, idx) => track === 'dantian' && !!G.realmConsolidation[idx]?.done;
     global.getConsolidationTier = () => G.realmConsolidation[0]?.tier || 'settled';
     global.getActiveMethodGradeId = () => 'common';
     global.addLog = () => {};

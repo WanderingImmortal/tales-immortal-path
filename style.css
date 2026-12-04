@@ -4120,14 +4120,7 @@ button.action-realm-hidden,
 .action-with-help.action-realm-hidden,
 button[hidden].action-realm-hidden,
 .actions-row > button.action-realm-hidden,
-.actions-row-sub > button.action-realm-hidden,
-/* Nuclear QC lock — wins even if a later render clears inline styles */
-html.at-qi-condensation #btnDao,
-html.at-qi-condensation #btnForbidden,
-html.at-qi-condensation #btnMeridian,
-html.at-qi-condensation #btnConsolidate,
-html.at-qi-condensation #helpConsolidate,
-html.at-qi-condensation .action-with-help:has(#btnConsolidate) {
+.actions-row-sub > button.action-realm-hidden {
     display: none !important;
     visibility: hidden !important;
     pointer-events: none !important;
@@ -6799,6 +6792,12 @@ html.at-qi-condensation .action-with-help:has(#btnConsolidate) {
 #tutorialPopup,
 #tutorialLogPopup {
     z-index: 1100;
+}
+
+#consolidatePopup,
+#breakthroughPopup,
+#transcendencePerkPopup {
+    z-index: 1060;
 }
 
 /* Ritual / moment overlays stay centred */
@@ -11168,6 +11167,17 @@ html.at-qi-condensation .action-with-help:has(#btnConsolidate) {
     margin-top: 4px;
     line-height: 1.35;
     letter-spacing: 0.02em;
+}
+
+.cultivation-summary-row {
+    display: grid;
+    gap: 0.15rem;
+    padding: 0.35rem 0;
+    border-bottom: 1px solid var(--ink-border);
+}
+
+.cultivation-summary-row strong {
+    color: var(--ink-text);
 }
 
 .soul-palace-embryo-status {

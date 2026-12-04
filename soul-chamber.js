@@ -60,7 +60,7 @@ function getSpiritPreludeProgressPct() {
 }
 
 function getSpiritTrackProgressPct() {
-    if (!isSoulPalaceDeepUnlocked()) return getSpiritPreludeProgressPct();
+    if (getTrackRealmIdx('spirit') === 0 || !isSoulPalaceDeepUnlocked()) return getSpiritPreludeProgressPct();
     return getSoulRealmProgressPct();
 }
 
@@ -112,11 +112,6 @@ function getSpiritTrackBreakthroughBlockReason() {
     return 'Anchor the spirit realm before breakthrough.';
 }
 
-function getSpiritTrackBreakthroughStatus() {
-    if (canSpiritTrackBreakthrough()) return 'Ready to breakthrough';
-    return getSpiritTrackBreakthroughBlockReason() || 'Not ready';
-}
-
 function isSpiritTrackConsolidated(realmIdx) {
     ensureCultivationTracksState();
     return !!(G.cultivation.spirit.consolidation[realmIdx]?.done);
@@ -156,7 +151,7 @@ function getSoulRealmProgressPct() {
 
 function applySoulPeakGrindBoost(boost) {
     ensureSoulChamberState();
-    if (!isSoulPalaceDeepUnlocked()) {
+    if (getTrackRealmIdx('spirit') === 0 || !isSoulPalaceDeepUnlocked()) {
         G.soulChamber.preludeProgress = Math.min(100, (G.soulChamber.preludeProgress || 0) + (boost || 20));
         return;
     }
@@ -264,12 +259,12 @@ function openSoulChamber(opener) {
     } else if (!isSoulLayerUnlocked(G.soulChamber.activeTab)) {
         G.soulChamber.activeTab = 'awakened';
     }
-    renderSoulChamberUI();
     openOverlaySurface('soulChamberOverlay', {
         opener,
         suspendParent: true,
         onClose: () => { G.inSoulChamber = false; }
     });
+    renderSoulChamberUI();
 }
 
 function closeSoulChamber() {
