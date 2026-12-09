@@ -58,6 +58,60 @@ His seclusion and lack of interest in daily administration are not indifference.
 
 **Open questions:** His name, temperament, age and life goals; why the confrontation happened; the fallen Immortal's name, Dao and full strength; how the two domains and any intents interacted; the exact execution and costs of Return to the Undivided; whether he survived unscathed; what became of the fallen institution; and the final Peace Era chronology. Avoid resolving these merely to complete the entry.
 
+## Ancients
+
+Ancients are figures of extraordinary age and historical significance, even by the standards of Dao Manifestation cultivators and potentially other Immortals. Their history, accomplishments, knowledge and continued relevance to the world define the category, regardless of cultivation realm or combat power. Physical sealing, a shared cultivation path, a common era and membership in an organisation are all optional.
+
+The older taxonomy uses **Sealed Ancient** for an Immortal or near-Immortal bound by oath, site or tribulation failure. The broader **Ancients** category leaves that terminology open for a future pass. [Existing Ancients taxonomy](cosmology-ancients-taxonomy.md#sealed-ancients-category-b--rework-next)
+
+**Forbidden Grounds** and **Sealed Sites** should eventually have their own lore section. [Forbidden Grounds and Sealed Sites audit (PR #275)](https://github.com/WanderingImmortal/tales-immortal-path/pull/275)
+
+### The Dune Sovereign
+
+#### Identity and character direction
+
+The Dune Sovereign was born into the imperial bloodline of Dustbone's Second Dynasty and became one of its emperors, possibly its greatest. The current cultivation direction is that he attained Immortality through orthodox cultivation and developed exceptionally profound comprehension of laws. His exact Dao, cultivation history, age and personal name remain open.
+
+His loyalty is to Dustbone and its people. His empire and legacy have largely disappeared, but the homeland and its inhabitants remain. He still considers them his people and seeks to protect them.
+
+#### Historical accomplishments and provisional array mechanism
+
+The Pinwright established the Law of Dust, but failed to balance his creation, causing the First Cascade. The Second Dynasty inherited the First's remnants and accumulated knowledge of the Law of Dust. [Dustbone dynasty lore](dustbone-dynasties-entropy-lore.md#three-dynasties-successive)
+
+The Dune Sovereign developed an Immortal-level grand array deep beneath Dustbone. In the provisional mechanism, his comprehension lets the array mediate the tension between imposed order and the Law of Dust. It raises the amount of order the basin can sustain before a cascade while leaving the Law of Dust in force. His achievement enabled the Second Dynasty to prosper and develop into a profound civilisation.
+
+#### The Second Cascade
+
+Eventually, the empire imposed more order than the Sovereign could accommodate. The mounting tension and potential recoil exceeded his capabilities. His people kept looking to him for guidance and protection even as he ran out of answers.
+
+He could risk his life in an attempt that might mitigate the cascade, or watch the inevitable destruction of his empire. He chose to act. The Second Dynasty still fell. What his intervention achieved and what it cost him remain open.
+
+#### Present-day existence
+
+The Sovereign survives beneath Dustbone and sustains the grand array. He could leave, though doing so would put his homeland at risk. His continued presence does not require a physical seal or imprisonment. He stays out of responsibility to his people and has no desire to reclaim his throne.
+
+Modern Dustbone may already sustain more order than the unaided Law of Dust would permit. Its apparent equilibrium may depend on both the inhabitants' decentralised way of life and the Sovereign's continued maintenance of the array. The array has finite capacity, so the Third Cascade remains consistent with its existence.
+
+#### Older descriptions to reconcile
+
+- **Whistling Dunes.** The existing site describes a buried court and a king who refused to die. The encounter says his court was buried alive to cheat heavenly judgment and offers the visitor a chance to inherit the crown's duty. How that account fits the Second Cascade, the Sovereign's continued stewardship and his ability to leave remains open. [Audit of Whistling Dunes](https://github.com/WanderingImmortal/tales-immortal-path/blob/761b43b67da0ddc5ecfd3af38204c4104b58128a/docs/audits/SEALED_SITES_LORE_AUDIT.md#whistling-dunes--dustbone-desert)
+- **The Second Dynasty and modern Dustbone.** The older dynasty note describes monument building and a mistaken belief that the Second had mastered the First's exception. It leaves the Sovereign's link to the Pinwright open and explains the present equilibrium through smaller settlements, mobile tribes and the maintained Order Anchor. How that account fits the Second Dynasty's accumulated knowledge and genuine success with the grand array, and how the Order Anchor and the array each contribute to the present equilibrium, remain open. [Dustbone dynasty lore](dustbone-dynasties-entropy-lore.md#active-mechanism--threshold-cascades)
+
+#### Open questions
+
+- What were his personal name, exact age, Dao, cultivation history and precise cultivation realm?
+- How exactly do his comprehension, the grand array and the Law of Dust interact?
+- How independently can the array operate, and how long can he safely leave?
+- What did his intervention during the Second Cascade accomplish, and what did it cost him?
+- What does he know about later events, including the Third Cascade?
+- What is his relationship with modern Dustbone inhabitants?
+- Is Whistling Dunes still the appropriate place to discover him?
+- Where do the First and Second Dynasties fall in the ancient historical timeline?
+
+## Era of Gods and Immortals — future discussion
+
+The author is considering an ancient golden age of Gods and Immortals, possibly in late Early Heaven or between Early Heaven and the Warring States. The proposal remains unresolved and has no approved place in the timeline.
+
 ## New loose ideas
 
 Add future moments below, retaining attribution and provisional status. Avoid turning this scratchpad into a substitute for the sect or character lore files.
