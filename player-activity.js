@@ -157,13 +157,24 @@ function cancelPlayerActivity() {
     return stopPlayerActivity('cancelled', `🛑 You set aside ${a.label}.`);
 }
 
-function awardFocusedActivitySession() {
+function accrueFocusedActivitySupport(activity, elapsed) {
+    if (typeof recordCultivationSupport !== 'function') return;
+    const start = activity.kind === 'routine'
+        ? activity.nextSessionAtMonths - (activity.sessionMonths || playerActivitySessionMonths())
+        : activity.startedAtMonths ?? G.ageMonths;
+    const sample = activity.cultivationSupport ||= {};
+    // Old saves did not sample the elapsed part of an active session.
+    const unsampled = sample.months ? 0 : Math.max(0, G.ageMonths - start);
+    recordCultivationSupport(sample, elapsed + unsampled);
+}
+
+function awardFocusedActivitySession(support) {
     if (typeof finishFocusedCultivateProject === 'function') {
-        finishFocusedCultivateProject();
+        finishFocusedCultivateProject(support);
         return;
     }
     if (typeof runFocusedCultivateSession === 'function') {
-        const msg = runFocusedCultivateSession({ logPrefix: '🧘 Focused cultivation' });
+        const msg = runFocusedCultivateSession({ logPrefix: '🧘 Focused cultivation', support });
         if (msg && typeof addLog === 'function') addLog(msg);
     }
 }
@@ -184,7 +195,9 @@ function settlePlayerActivityOnce() {
         return;
     }
 
-    awardFocusedActivitySession();
+    const support = typeof getRecordedCultivationSupport === 'function'
+        ? getRecordedCultivationSupport(a.cultivationSupport) : undefined;
+    awardFocusedActivitySession(support);
 
     if (a.kind === 'committed') {
         a.awarded = true;
@@ -193,6 +206,7 @@ function settlePlayerActivityOnce() {
     }
 
     a.sessionsCompleted = (a.sessionsCompleted || 0) + 1;
+    delete a.cultivationSupport;
     a.nextSessionAtMonths = (a.nextSessionAtMonths || age) + (a.sessionMonths || playerActivitySessionMonths());
     if (typeof saveState === 'function') saveState();
     if (typeof renderWorldClockBar === 'function') renderWorldClockBar();

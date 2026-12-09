@@ -217,7 +217,9 @@ function completeWorldClockProject() {
     } else if (p.id === 'threshold_job' && typeof finishThresholdJobProject === 'function') {
         finishThresholdJobProject(p.payload?.jobId);
     } else if (p.id === 'focused_cultivate' && typeof finishFocusedCultivateProject === 'function') {
-        finishFocusedCultivateProject();
+        const support = typeof getRecordedCultivationSupport === 'function'
+            ? getRecordedCultivationSupport(p.cultivationSupport) : undefined;
+        finishFocusedCultivateProject(support);
     }
     renderWorldClockBar();
     if (typeof fullRender === 'function') fullRender();

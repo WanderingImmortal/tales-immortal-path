@@ -212,7 +212,7 @@ function ensureWellRingLodgeWorldFormation() {
  * Effect multiplier for a world install.
  * Ambient: active + integrity band (no fuel). Stones: same rules as residence slots.
  */
-function getWorldFormationEffectMult(inst) {
+function getWorldFormationEffectMult(inst, elapsed = false) {
     if (!inst || inst.scattered || inst.integrity <= 0) return 0;
     if (!inst.active) return 0;
     if (inst.powerMode === 'ambient') {
@@ -220,12 +220,12 @@ function getWorldFormationEffectMult(inst) {
             ? getFormationF1aConfig()
             : { effectMult: { sharp: 1, fading: 0.55, decayed: 0.2, scattered: 0 }, bands: { sharp: 70, fading: 35 } };
         const band = typeof getFormationIntegrityBand === 'function'
-            ? getFormationIntegrityBand(inst.integrity)
+            ? getFormationIntegrityBand(inst.integrity, elapsed)
             : (inst.integrity >= 70 ? 'sharp' : inst.integrity >= 35 ? 'fading' : 'decayed');
         return cfg.effectMult[band] ?? 0;
     }
     if (typeof getFormationEffectMultForSlot === 'function') {
-        return getFormationEffectMultForSlot(inst);
+        return getFormationEffectMultForSlot(inst, elapsed);
     }
     return 0;
 }
@@ -234,11 +234,11 @@ function isWorldFormationRunning(inst) {
     return getWorldFormationEffectMult(inst) > 0;
 }
 
-function getWorldFormationCultivatePct(inst) {
-    if (!isWorldFormationRunning(inst)) return 0;
+function getWorldFormationCultivatePct(inst, elapsed = false) {
+    const mult = getWorldFormationEffectMult(inst, elapsed);
+    if (mult <= 0) return 0;
     const def = typeof getFormationDef === 'function' ? getFormationDef(inst.formationId) : null;
     const base = def?.effects?.cultivatePct || 0;
-    const mult = getWorldFormationEffectMult(inst);
     return Math.round(base * mult * 10) / 10;
 }
 
@@ -247,9 +247,9 @@ function getWellRingLodgeFormationInstallation() {
     return getWorldFormationInstallation(WORLD_FORMATION_INSTALL_WELL_RING_GATHER);
 }
 
-function getWellRingLodgeFormationCultivateMult() {
+function getWellRingLodgeFormationCultivateMult(elapsed = false) {
     const inst = getWellRingLodgeFormationInstallation();
-    const pct = getWorldFormationCultivatePct(inst);
+    const pct = getWorldFormationCultivatePct(inst, elapsed);
     return 1 + (pct || 0) / 100;
 }
 
@@ -277,20 +277,20 @@ function isNpcEligibleForWellRingLodgeFormation(npc) {
  * Local cultivate support for an NPC — Well-Ring gather only when eligible + running.
  * Returns 1 when inapplicable (no global soup).
  */
-function getNpcLocalFormationCultivateMult(npc) {
+function getNpcLocalFormationCultivateMult(npc, elapsed = false) {
     if (!isNpcEligibleForWellRingLodgeFormation(npc)) return 1;
-    return getWellRingLodgeFormationCultivateMult();
+    return getWellRingLodgeFormationCultivateMult(elapsed);
 }
 
 /**
  * Player: Well-Ring member at Redwell while the lodge court pattern is running.
  */
-function getPlayerWellRingLodgeFormationCultivateMult() {
+function getPlayerWellRingLodgeFormationCultivateMult(elapsed = false) {
     if (typeof isWellRingMember === 'function' && !isWellRingMember()) return 1;
     if (typeof isAtRedwell === 'function' && !isAtRedwell()) return 1;
     const loc = typeof getCurrentLocationId === 'function' ? getCurrentLocationId() : G.currentLocation;
     if (loc && loc !== 'redwell') return 1;
-    return getWellRingLodgeFormationCultivateMult();
+    return getWellRingLodgeFormationCultivateMult(elapsed);
 }
 
 /**
@@ -718,27 +718,19 @@ function tickWorldFormationInstallations(monthsPassed) {
             return;
         }
 
+        if (inst.powerMode === 'ambient') {
+            inst.fuel = 0;
+        } else if (inst.active) {
+            const runningMonths = Math.min(monthsPassed, getFormationOperatingMonths(inst, def, decay));
+            const remainingFuel = inst.fuel - getFormationFuelPerMonth(def) * runningMonths;
+            inst.fuel = remainingFuel > 1e-9 ? remainingFuel : 0;
+        }
+
         inst.integrity = Math.max(0, inst.integrity - decay * monthsPassed);
-        if (inst.integrity <= 0) {
+        if (inst.integrity <= 1e-9) {
             inst.integrity = 0;
             inst.scattered = true;
             inst.active = false;
-            return;
-        }
-
-        if (inst.powerMode === 'ambient') {
-            // Ambient: no spirit-stone consumption. Fuel stays 0.
-            inst.fuel = 0;
-            return;
-        }
-
-        if (inst.active) {
-            const burn = (typeof getFormationFuelPerMonth === 'function'
-                ? getFormationFuelPerMonth(def)
-                : (def.fuelPerMonth || 1)) * monthsPassed;
-            if (burn > 0 && inst.fuel > 0) {
-                inst.fuel = Math.max(0, inst.fuel - burn);
-            }
         }
     });
 }
@@ -762,9 +754,9 @@ function migrateWorldFormationsForExistingSave() {
 
 let _worldFormationsTickRegistered = false;
 if (typeof registerWorldTick === 'function' && !_worldFormationsTickRegistered) {
-    // Before worldNpcs growth (40) so growth sees current operating state.
+    // Growth (40) uses the formation state during the elapsed interval.
     _worldFormationsTickRegistered = true;
     registerWorldTick('worldFormations', (delta) => {
         tickWorldFormationInstallations(delta);
-    }, 38);
+    }, 41);
 }

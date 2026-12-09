@@ -329,16 +329,31 @@ function processWorldTime(fromMonths, toMonths, context = {}) {
         G.ageMonths = cursor;
         // Legacy overdue work runs at the current calendar date in original timestamp order.
         runCalendarWorldStep(context, () => fireScheduledEventsAtBoundary(cursor));
+        if (cursor < toMonths && !context.shouldStop?.()) {
+            // Current-date events get first say. Commit costs before the first elapsed tick.
+            if (context.onStart?.() === false) return endWorldChronicleBatch();
+            runCalendarWorldStep(context, () => {
+                if (typeof checkScarTimeHealing === 'function') checkScarTimeHealing();
+                if (typeof tickWorldNpcGrowth === 'function') tickWorldNpcGrowth(0);
+                if (typeof tickNpcTravel === 'function') tickNpcTravel();
+                context.onCurrentDate?.();
+            });
+        }
         while (cursor < toMonths && !context.shouldStop?.()) {
             const due = pullScheduledEventsThrough(toMonths);
             const studyBoundary = typeof getNextManualHallStudyBoundary === 'function'
                 ? getNextManualHallStudyBoundary(cursor) : Infinity;
             const activityBoundary = context.nextBoundary?.(cursor) ?? Infinity;
-            const segmentEnd = Math.min(toMonths, due[0]?.at ?? Infinity, studyBoundary, activityBoundary);
+            const npcExpiry = typeof getNextWorldNpcExpiry === 'function' ? getNextWorldNpcExpiry(cursor) : Infinity;
+            const npcArrival = typeof getNextNpcArrivalBoundary === 'function' ? getNextNpcArrivalBoundary(cursor) : Infinity;
+            const scarRecovery = typeof getNextScarRecoveryBoundary === 'function' ? getNextScarRecoveryBoundary(cursor) : Infinity;
+            const formationChange = typeof getNextFormationUpkeepBoundary === 'function'
+                ? getNextFormationUpkeepBoundary(cursor) : Infinity;
+            const segmentEnd = Math.min(toMonths, due[0]?.at ?? Infinity, studyBoundary, activityBoundary,
+                npcExpiry, npcArrival, scarRecovery, formationChange);
             if (segmentEnd <= cursor) break;
-            // Current-date events get first say. Commit costs before the first elapsed tick.
-            if (cursor === fromMonths && context.onStart?.() === false) break;
 
+            context.onInterval?.(segmentEnd - cursor);
             G.ageMonths = segmentEnd;
             runCalendarWorldStep(context, () => runWorldTicks(cursor, segmentEnd, context));
             context.onElapsed?.(segmentEnd - cursor);

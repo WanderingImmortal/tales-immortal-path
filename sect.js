@@ -592,11 +592,11 @@ function getSectBuildingBonus(effectKey) {
     return total;
 }
 
-function getSectCultivationMult() {
+function getSectCultivationMult(elapsed = false) {
     let mult = 1 + getSectBuildingBonus('cultivationSpeedPct') / 100;
     mult += getSectBuildingBonus('daoSpeedPct') / 100;
     if (typeof getMeditationChamberFormationEffects === 'function') {
-        const chamberFx = getMeditationChamberFormationEffects();
+        const chamberFx = getMeditationChamberFormationEffects(elapsed);
         if (chamberFx.cultivatePct) mult += chamberFx.cultivatePct / 100;
     }
     if (typeof getSectInfluenceCultivateMult === 'function') {
@@ -2021,7 +2021,6 @@ function tickSectSystems(monthsPassed) {
     if (typeof tickManualHallStudy === 'function') tickManualHallStudy(monthsPassed);
     if (typeof tickWorldSectGrowth === 'function') tickWorldSectGrowth(monthsPassed);
     if (typeof tickSectExpansion === 'function') tickSectExpansion(monthsPassed);
-    if (typeof tickResidenceFormations === 'function') tickResidenceFormations(monthsPassed);
     if (meetsStageRequirement('established')) ensureProceduralWorldSects();
     if (meetsStageRequirement('regional') && !G.sect.influenceZone) {
         G.sect.influenceZone = typeof getActiveZoneId === 'function' ? getActiveZoneId() : G.currentZone;
