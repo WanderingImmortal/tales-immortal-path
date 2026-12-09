@@ -112,6 +112,96 @@ Modern Dustbone may already sustain more order than the unaided Law of Dust woul
 
 The author is considering an ancient golden age of Gods and Immortals, possibly in late Early Heaven or between Early Heaven and the Warring States. The proposal remains unresolved and has no approved place in the timeline.
 
+## Ancient History and Cosmology
+
+**Status.** Author direction sets the framework for this draft. The proposed chronology, names and mechanisms remain provisional. The reconciliation notes record older accounts that still need an author decision. See also the preceding [Era of Gods and Immortals note](#era-of-gods-and-immortals--future-discussion).
+
+### The Primordial Seal and nascent Heaven
+
+**Author direction.** The Primordial Seal began the transition from Chaos towards an ordered universe. Heaven's restrictions were comparatively lax in deep antiquity. Heaven is an impersonal system whose rules shape the universe. The draft attributes no deliberate persecution or plan to end the golden era to Heaven.
+
+**Open.** Heaven may have remained nascent as late as the height of the golden era or shortly afterwards. How it developed, stabilised and established its restrictions remains undecided.
+
+### Provisional historical spine
+
+1. Primordial / Pre-Heaven existence
+2. The Primordial Seal
+3. Early Heaven
+4. Era of Ghosts, Demons, Gods and Saints (working name for the golden era)
+5. Gradual decline of the golden era
+6. Warring States
+7. Dao Wars
+8. Imperial Sky / present era
+
+The decline may be a phase of the golden era. The early periods need enough depth for multiple civilisations, cultivation traditions, generations of apex cultivators and major conflicts. Exact dates, boundaries and durations remain open. Numerical durations require author approval.
+
+### Early Heaven and Chaos cultivation
+
+**Author direction.** Chaos cultivation was more common closer to Pre-Heaven. Surviving Chaos traditions coexisted with emerging orthodox cultivation during Early Heaven, and Chaos cultivation grew harder as the universe became more ordered. By the golden era, most remaining Chaos cultivators were likely ancient practitioners who had already advanced exceptionally far. A few extraordinary geniuses may still have attempted the older methods. This decline can follow from changing conditions without an organised campaign against Chaos cultivators.
+
+**Provisional mechanisms.** Primordial Chaos may have become scarcer or harder to access. Developing and stabilising a Chaos-based existence may have become harder in an ordered universe. Isolated environments could have preserved suitable conditions, and ancient Chaos practitioners could have helped develop orthodox traditions. Each possibility remains open.
+
+### The golden era
+
+**Author direction.** Cultivation conditions were considerably more prosperous, World Fortune was abundant and Heaven's restrictions were lighter. Immortals were comparatively common by modern standards. True Immortals remained exceptionally rare.
+
+The era provides room for ancient cultivation civilisations and dynasties, lost traditions and legacies, achievements beyond modern understanding, ancient grand arrays and artefacts, potentially extinct or forbidden races, and lasting geographical or cosmological phenomena. Its working name leaves the nature of ghosts and demons open, including whether either word describes a race, a cultivation path or a category of existence. Individual Ancients have yet to be placed in this history.
+
+### Decline, wars and lasting damage
+
+**Author direction.** The decline unfolded gradually. Heaven's changing restrictions alone would be insufficient to explain it. Several distinct major wars or catastrophes may have occurred, with different participants, motives and consequences. No single universal war is assumed. The principal damage still unrecovered today arose from interactions and clashes between extraordinary cultivators. Chaos cultivators sometimes took part and could alter parts of the world at a fundamental level that orthodox cultivators struggle to reverse. The persistence of that damage through immense spans of time shows its scale and depth. Its ultimate reversibility remains open.
+
+**Illustrative possibilities.** Spiritual veins could be destroyed or disrupted. Conflicting laws could continue to interact, Qi circulation could be damaged, a region's underlying rules could change, or souls and reincarnation could be affected. These examples establish no formal taxonomy.
+
+Qi returned on an Immortal's death replenishes the world's supply. Repairing the systems that carry it is a separate problem. Dustbone illustrates the distinction. The Pinwright's Law of Dust altered the basin, and the Dune Sovereign's provisional array can mitigate the resulting pressure while the law remains in force. [Dustbone dynasty lore](dustbone-dynasties-entropy-lore.md#three-dynasties-successive) · [The Dune Sovereign](#the-dune-sovereign)
+
+### Ancient races and a possible war of extinction
+
+**Open author proposal.** One or more golden-era races may now be extinct, forbidden or exceptionally rare, and a major war of extinction may have contributed to the decline. The race design, participants, motives and outcome are deferred. Humanity's historical standing, the motives and character of any threatened race, and which races survive today remain open.
+
+### Saints and Gods
+
+**Author direction.** Keep the paths' costs distinct. The existing design connects Immortality to world Qi held out of circulation, sanctification to materials and the difficulty of the Body Path crossing, and godhood to the soul's relationship with reincarnation and how a God sustains it. These are distinct dependencies. The detailed costs of Saints and Gods remain open. [The three apexes](heaven-cycle-and-apexes.md#3-the-three-apexes)
+
+**Provisional explanations.** Saints may have remained relatively uncommon even then. The Body Path is demanding and time-consuming. Talent may confer less of an advantage than on the Qi Path, and abundant resources alone may do little to make sanctification easy. Modern rarity could reflect a path that was always uncommon, the destruction of ancient Saints or martial civilisations, lost knowledge and refinement traditions, missing materials for advanced cultivation, or several of these together.
+
+**Open.** How prevalent Gods were and how godhood related to World Fortune and nascent Heaven remain undecided.
+
+### Immortality and higher cultivation
+
+**Author direction.** Cultivation continues beyond the established Immortal realm, with higher stages and major realms still to design. True Immortality is genuine transcendence of natural death at an exceptionally high attainment beyond ordinary Immortal Ascension. **True Immortal** designates that achievement and need not be a realm name. Ordinary Ascension remains an extraordinary and legitimate milestone for the Tian Immortal and his peers. The revelation that apparent immortality falls short of eternal existence should deepen a cultivator's understanding of their path and preserve the meaning of what they achieved.
+
+**Ordinary lifespan remains open.** Immortals gain extraordinary longevity through Ascension and their relationship with the world. Their existence draws upon the world, but how that dependence affects lifespan is undecided. They may deplete a finite lifespan extremely slowly, receive continual replenishment that masks deterioration, or experience both. The modern generation has lived too briefly to establish infinity through observation. Why cultivators believe themselves immortal remains to be designed. The explanation can preserve the legitimacy of their methods and Heaven's impartiality.
+
+**Preferred provisional terminology.** **Immortal** is the recognised appellation after ordinary Immortal Ascension. **True Immortal** is the appellation earned by attaining genuine immortality at an appropriately high realm. **False Immortal** has evocative force, but can imply that ordinary methods are illegitimate or defective. **Worldbound Immortal** and **Heavenbound Immortal** remain unapproved alternatives.
+
+**Open.** The names, number, requirements and mechanics of higher realms on each path, the existence and nature of an upper realm, the mechanism of genuine immortality, and the fate of ancient True Immortals remain undecided. **Ancestor Realm**, **Genesis Realm** and **Inner Heaven Realm** are brainstorm names only. Freedom from natural death leaves vulnerability to harm, energy limits and cultivation costs open.
+
+### Older lore to reconcile
+
+#### Conflicts and unresolved dependencies
+
+- **The Seal and the development of Heaven.** The earlier timeline compresses the Seal and Heaven's law coming online into one step. The post-Immortal notes also place the sustainment rule at the sealing of the primordial wound. The new direction allows a long period of nascent Heaven. Which rules existed immediately and which emerged later remains open. The older description of Heaven as impersonal still fits. [Earlier era stack](world-timeline-author-spine.md#era-stack-draft--names-tunable) · [Impartial Heaven and the sustainment rule](post-immortal-cosmology.md#impartial-heaven-owner-direction-2026-07-20)
+- **Pre-Heaven, Chaos and the Void Prisoner.** The older spine uses *pre-heaven* for an ante-law path or category. The proposed spine also needs a chronological label for existence before the Seal. The Prisoner's origin records a sudden incompatibility that killed most of his lineage and a subsequent hunt for survivors. That is a specific history whose timing against nascent Heaven needs review. It does not establish a universal purge of Chaos practitioners. His Pre-Ledger Way and true Samsara have their own lineage and do not establish that he was a Chaos cultivator or a True Immortal. The modern Chaos draft's post-Ascension entry and dependence on discovering the siphon leave the routes used by ancient practitioners open. [Earlier timeline](world-timeline-author-spine.md#before-warring-states--early-heaven-not-chaos-era) · [Void Prisoner origin](void-prisoner.md#timeline) · [Chaos path framework](chaos-cultivation-path.md#how-chaos-plugs-into-mandate--true-immortality)
+- **Ascension methods and the old True Immortal label.** The Sword Immortal is called **True Immortal** after his post-war Ascension in one passage and still incurs Heaven's debt. The Jade Lotus note says Leng Shuyu ascended to **true Immortal** after the mandate settled. Reading either passage as attainment of the proposed higher designation conflicts with treating ordinary Ascension and genuine immortality as separate milestones. Whether the older wording only meant full Ascension, or implied another attainment or method, needs an author decision. The mortal ladder's phrase “true Immortal Ascension” and the Tian account's “gates of true immortality” likewise need a terminology pass. [Sword Immortal](celestial-sword-sect.md#look--presence-fiction) · [Jade Lotus](jade-lotus-sect.md#dao-wars--retreat-not-conquest) · [Mortal ladder](nine-realm-ladder.md#intent) · [Tianjing breakthrough](imperial-clan.md#the-turn)
+- **False Immortal / Mandate Immortal and lifespan.** The older framework proposes a registry lease and siphon, conversion to self-sustenance, a hidden fork at Ascension, and an alternative that places the genuine breakthrough upstairs. The fork itself says its second door grants no infinity at that point. Any reading that grants genuine immortality at ordinary Ascension conflicts with the higher-attainment direction. A fixed lease, guaranteed non-decay, mandatory upper realm or self-sustenance as the sole explanation would also settle questions this draft leaves open. The older world-cost framework says the Seal needed wardens who would never die, and the ladder lists an “unbound” cap. Whether these descriptions concern practical longevity, literal infinity or the older model needs review. [Ascension models](post-immortal-cosmology.md#three-model-options-pick--blend) · [World-cycle rationale](heaven-cycle-and-apexes.md#2-heavens-cycle--why-a-permanent-cost-is-too-much) · [Lifespan caps](nine-realm-ladder.md#lifespan-caps--nine-realms-owner-lean-2026-08-02)
+- **World Fortune and circulation.** The older world-cycle model describes Immortals gradually holding Qi out of circulation and suggests a recovery after their deaths. That can account for changes in available Qi. It leaves open how damaged veins, conflicting laws or broken cycles recover. The role of long-term Qi retention in the golden era's decline, and how abundant World Fortune relates to the three paths, need separate decisions. [World Qi and recovery](heaven-cycle-and-apexes.md#returning--raising-world-qi)
+- **Dustbone and older sites.** The First and Second Dynasties precede the Third, which is placed before the Dao Wars. The earlier dynasties' positions in the ancient spine remain open. The Dune Sovereign entry already flags the older account of the Second Dynasty, the Order Anchor and the Whistling Dunes burial story. Existing formations, the Heartlands hunt scar, the Nameless Basin and Void Prison have their own histories. They provide examples of lasting phenomena without assigning them to a golden-era war. The older site taxonomy and the relationship between Forbidden Grounds and Sealed Sites remain deferred. [Dustbone timeline](dustbone-dynasties-entropy-lore.md#timeline) · [Older descriptions of the Dune Sovereign](#older-descriptions-to-reconcile) · [Heartlands hunt scar](heartlands-hunt-scar.md) · [Void Prisoner](void-prisoner.md#motive) · [Forbidden Grounds and Sealed Sites audit](https://github.com/WanderingImmortal/tales-immortal-path/pull/275)
+
+#### Claims that may reflect the limits of modern records
+
+- **Immortal deaths.** The older cycle note says no Immortal death is recorded. That can describe the records available to modern cultivators without establishing that none ever occurred. The older lease model also imagines Immortals lost to calamity or lease expiry. The scratchpad's provisional Immortal Killer account describes a death in the Outer Firmament and says Immortals do not die naturally. Whether the killing was recorded, and whether the victim qualifies for the proposed True Immortal appellation, remain open. A categorical claim of immunity to natural death for ordinary Immortals would conflict with the new direction. [The last dying gift](heaven-cycle-and-apexes.md#immortal-death--the-last-dying-gift) · [Older longevity model](post-immortal-cosmology.md#long-life-not-infinity--why-immortals-arent-everywhere-owner-2026-07-20) · [The Immortal Killer](#the-immortal-killer--wandering-half-step-immortal)
+- **Saints and Gods.** The older account says no new Saint or God emerged during the Warring States, that Da Chi found a crossing his contemporaries did not know existed, and that soul stigma kept a sect from forming openly during the wars. Those claims concern later conditions and historical knowledge. They can coexist with older Saints, Gods or lost traditions without settling how prevalent any of them were. [Warring States and knowledge of the apexes](heaven-cycle-and-apexes.md#why-no-apex-emerged-during-the-warring-states-owner-2026-09-26)
+- **The Tian founder and the Void Seeker.** Tian's standing is the first **public** Half-Step in the established historical account. The Void Seeker's earlier private Ascension and the Prisoner's different path already limit that claim. Ancient Immortals can coexist with that public milestone. Whether any golden-era traditions used a comparable threshold remains open. [Tianjing breakthrough](imperial-clan.md#the-turn) · [Void Temple chronology](void-temple-sect.md#timeline-vs-first-half-step-tian-founder)
+
+### Deferred design work
+
+- Exact ancient chronology, era durations and the development of nascent Heaven.
+- Ancient races, ghosts and demons, and the identities, motives and outcomes of individual ancient wars.
+- Higher cultivation realms for each path, the mechanism of True Immortality, any upper realm and the fate of ancient True Immortals.
+- Detailed costs of Saints and Gods.
+- Individual Ancients and their origins, Forbidden Grounds and Sealed Sites.
+
 ## New loose ideas
 
 Add future moments below, retaining attribution and provisional status. Avoid turning this scratchpad into a substitute for the sect or character lore files.
