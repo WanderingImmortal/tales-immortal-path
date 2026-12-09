@@ -336,6 +336,8 @@ function processWorldTime(fromMonths, toMonths, context = {}) {
             const activityBoundary = context.nextBoundary?.(cursor) ?? Infinity;
             const segmentEnd = Math.min(toMonths, due[0]?.at ?? Infinity, studyBoundary, activityBoundary);
             if (segmentEnd <= cursor) break;
+            // Current-date events get first say. Commit costs before the first elapsed tick.
+            if (cursor === fromMonths && context.onStart?.() === false) break;
 
             G.ageMonths = segmentEnd;
             runCalendarWorldStep(context, () => runWorldTicks(cursor, segmentEnd, context));

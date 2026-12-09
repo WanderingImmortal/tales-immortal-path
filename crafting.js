@@ -272,35 +272,48 @@ function formatRecipeMaterials(recipe) {
     }).join(' · ');
 }
 
-function removeHalfCraftMaterials(materials) {
+function returnUnusedLegendaryForgeInputs(recipe, legendaryIndex) {
+    const { materials, consumesLegendary } = recipe;
+    // An unsuccessful finished attempt consumes the rounded-up half and leaves its catalyst intact.
     for (const [matId, qty] of Object.entries(materials || {})) {
-        const half = Math.ceil(qty / 2);
-        if (half > 0) removeCraftMaterials({ [matId]: half });
+        const unused = Math.floor(qty / 2);
+        if (unused) G.materials[matId] = (G.materials[matId] || 0) + unused;
     }
+    if (consumesLegendary) G.legendaryMaterials.splice(legendaryIndex, 0, consumesLegendary);
+}
+
+function commitForgeCosts(costs) {
+    return getTravelKitGearBlockReason(costs.materials) || commitTimedActivityCosts(costs);
+}
+
+function failForge(reason) {
+    addLog(`🔨 ${reason}`);
+    if (typeof renderForgeChamberUI === 'function') renderForgeChamberUI();
+    fullRender();
+    return { ok: false, reason };
 }
 
 function craftGear(recipeId, options) {
     options = options || {};
     if (typeof actionBlocked === 'function' && actionBlocked() && !G.inForgeChamber) return { ok: false };
     const check = canCraftGear(recipeId, options);
-    if (!check.ok) {
-        addLog(`🔨 ${check.reason}`);
-        if (typeof renderForgeChamberUI === 'function') renderForgeChamberUI();
-        fullRender();
-        return { ok: false, reason: check.reason };
-    }
+    if (!check.ok) return failForge(check.reason);
     const { recipe, def, defId } = check;
     const atSect = options.atSect || (G.forge?.atSect && G.sect);
     const months = getEffectiveForgeMonths(recipe.months, { atSect });
     const label = atSect ? `Sect forge: ${def.name}` : `Forging ${def.name}`;
+    let legendaryIndex;
 
-    if (!advanceTime(months, label)) {
-        if (typeof renderForgeChamberUI === 'function') renderForgeChamberUI();
-        fullRender();
-        return { ok: false };
-    }
+    const time = advanceTimeResult(months, label, {
+        commitCosts: () => {
+            legendaryIndex = G.legendaryMaterials?.indexOf(recipe.consumesLegendary);
+            return commitForgeCosts({ stones: recipe.stones, materials: recipe.materials, legendary: recipe.consumesLegendary });
+        }
+    });
+    if (!time.complete) return failForge(time.reason.message);
+    const deliveryBlock = getTravelKitGearBlockReason();
+    if (deliveryBlock) return failForge(deliveryBlock);
 
-    G.stones -= recipe.stones || 0;
     ensureForgeState();
     G.forge.totalForges = (G.forge.totalForges || 0) + 1;
     grantForgeSkillXp(FORGE_BALANCE.skillXpPerForge);
@@ -308,7 +321,7 @@ function craftGear(recipeId, options) {
     if (options.legendary) {
         const rate = getLegendaryForgeSuccessRate();
         if (Math.random() * 100 >= rate) {
-            removeHalfCraftMaterials(recipe.materials);
+            returnUnusedLegendaryForgeInputs(recipe, legendaryIndex);
             G.forge.failedLegendary = (G.forge.failedLegendary || 0) + 1;
             grantForgeSkillXp(1);
             addLog(`🔨 Legendary forge failed (${rate}% chance)! Slag claims half your materials.`);
@@ -320,21 +333,10 @@ function craftGear(recipeId, options) {
         }
     }
 
-    removeCraftMaterials(recipe.materials);
     const saveChance = getForgeMaterialSaveChance();
-    if (saveChance > 0 && Math.random() < saveChance) {
-        const entries = Object.entries(recipe.materials || {});
-        if (entries.length && typeof addCraftMaterial === 'function') {
-            const [matId] = entries[Math.floor(Math.random() * entries.length)];
-            addCraftMaterial(matId, 1);
-            const matName = CRAFT_MATERIALS[matId]?.name || matId;
-            addLog(`⚗️ Alchemy Lab conserved 1× ${matName}.`);
-        }
-    }
-    if (recipe.consumesLegendary) {
-        const idx = (G.legendaryMaterials || []).indexOf(recipe.consumesLegendary);
-        if (idx >= 0) G.legendaryMaterials.splice(idx, 1);
-    }
+    const materialIds = Object.keys(recipe.materials || {});
+    const conservedMaterial = saveChance > 0 && Math.random() < saveChance && materialIds.length
+        ? materialIds[Math.floor(Math.random() * materialIds.length)] : null;
 
     const forgeGrade = typeof rollForgeComposeGrade === 'function' ? rollForgeComposeGrade() : getDefaultGearGrade('forge');
     const uid = createGearInstance(defId, {
@@ -344,6 +346,10 @@ function craftGear(recipeId, options) {
     });
     const inst = getGearInstance(uid);
     applyForgeInstanceBonuses(inst);
+    if (conservedMaterial && addCraftMaterial(conservedMaterial, 1)) {
+        const matName = CRAFT_MATERIALS[conservedMaterial]?.name || conservedMaterial;
+        addLog(`⚗️ Alchemy Lab conserved 1× ${matName}.`);
+    }
 
     G.forge.successfulForges = (G.forge.successfulForges || 0) + 1;
     grantForgeSkillXp(FORGE_BALANCE.skillXpPerSuccess);

@@ -56,22 +56,26 @@ function catchUpIntervalMarks(lastMark, now, interval, maxSteps) {
 }
 
 /** Player decisions require attention. Ordinary news and world events do not. */
-function getPlayerTimeAttentionReasons() {
+function getPlayerTimeAttentionDetails(sectDecision) {
     const reasons = [];
-    if (G.gameOver || G.sectSuccessionActive) reasons.push('Your leadership or journey has ended.');
-    if (G.inCombat) reasons.push('Combat interrupts your activity.');
-    if (G.encounterState) reasons.push('An encounter requires your attention.');
+    if (G.gameOver || G.sectSuccessionActive) reasons.push({ code: 'journey_ended', message: 'Your leadership or journey has ended.' });
+    if (G.inCombat) reasons.push({ code: 'combat', message: 'Combat interrupts your activity.' });
+    if (G.encounterState) reasons.push({ code: 'encounter', message: 'An encounter requires your attention.' });
     if (G._pendingTribulation || (typeof isTribulationActive === 'function' && isTribulationActive())) {
-        reasons.push('A tribulation interrupts your activity.');
+        reasons.push({ code: 'tribulation', message: 'A tribulation interrupts your activity.' });
     }
-    if (typeof isTranscendencePerkPending === 'function' && isTranscendencePerkPending()) reasons.push('A perk choice requires your attention.');
-    if (G.sect?.pendingEvent) reasons.push('A sect decision requires your attention.');
-    if (G.ancients?.pendingBargain) reasons.push('A bargain requires your attention.');
+    if (typeof isTranscendencePerkPending === 'function' && isTranscendencePerkPending()) {
+        reasons.push({ code: 'perk', message: 'A perk choice requires your attention.' });
+    }
+    if (G.sect?.pendingEvent && G.sect.pendingEvent !== sectDecision) {
+        reasons.push({ code: 'sect_decision', message: 'A sect decision requires your attention.' });
+    }
+    if (G.ancients?.pendingBargain) reasons.push({ code: 'bargain', message: 'A bargain requires your attention.' });
     return reasons;
 }
 
-function getPlayerTimeAttention() {
-    return getPlayerTimeAttentionReasons()[0] ?? null;
+function getPlayerTimeAttention(sectDecision) {
+    return getPlayerTimeAttentionDetails(sectDecision)[0]?.message ?? null;
 }
 
 function isPlayerLifespanExhausted() {
@@ -97,24 +101,28 @@ function interruptPlayerTime(reason) {
 /** A shared world span. Callers choose whether they own the time for dedicated work. */
 function advanceSharedWorldTime(months, activity, options = {}) {
     if (typeof canMutateGame === 'function' && !canMutateGame()) {
-        return { elapsed: 0, batch: [], complete: false };
+        return { elapsed: 0, batch: [], complete: false, reason: { code: 'read_only', message: 'This tab does not own the save.' } };
     }
     if (typeof assertWorldTimeAvailable === 'function') assertWorldTimeAvailable();
     const initialAge = G.ageMonths;
-    const initialAttention = options.allowCurrentAttention ? getPlayerTimeAttentionReasons() : [];
+    const initialAttention = options.allowCurrentAttention ? getPlayerTimeAttentionDetails().map(reason => reason.code) : [];
     const note = () => {
-        if (G.gameOver || G.sectSuccessionActive || isPlayerLifespanExhausted()) return 'Your lifespan or journey has ended.';
-        const attention = getPlayerTimeAttentionReasons().find(reason => !initialAttention.includes(reason));
+        if (isPlayerLifespanExhausted()) return { code: 'lifespan', message: 'Your lifespan has ended.' };
+        if (G.gameOver || G.sectSuccessionActive) return { code: 'journey_ended', message: 'Your leadership or journey has ended.' };
+        const attention = getPlayerTimeAttentionDetails(options.sectDecision)
+            .find(reason => !initialAttention.includes(reason.code));
         if (attention) return attention;
         const projectBlock = typeof getWorldClockProjectStopReason === 'function' ? getWorldClockProjectStopReason() : null;
-        if (projectBlock) return projectBlock;
+        if (projectBlock) return { code: 'project_blocked', message: projectBlock };
         const a = typeof getPlayerActivity === 'function' ? getPlayerActivity() : null;
         return (a?.invalidateIfEvicted || options.invalidateIfEvicted) && G.dwelling?.mode === 'homeless'
-            ? 'The rented room is gone. This practice stops.' : null;
+            ? { code: 'evicted', message: 'The rented room is gone. This practice stops.' } : null;
     };
     let batch = [];
     let reason = note();
     let cancelled = false;
+    let commitCosts = options.commitCosts;
+    let startFailure = null;
     const runSlice = step => {
         const existingActivity = typeof getPlayerActivity === 'function' ? getPlayerActivity() : null;
         const project = typeof getWorldClockProject === 'function' ? getWorldClockProject() : null;
@@ -126,6 +134,13 @@ function advanceSharedWorldTime(months, activity, options = {}) {
             || (project && getWorldClockProject() !== project);
         batch = batch.concat(processWorldTime(from, end, {
             activity, quiet: !!options.quiet,
+            onStart: commitCosts && (() => {
+                const message = commitCosts();
+                commitCosts = null;
+                if (!message) return true;
+                startFailure = { code: 'start_rejected', message };
+                return false;
+            }),
             nextBoundary: now => {
                 const lifespan = typeof isImmortal === 'function' && isImmortal() ? Infinity : (G.lifespanMonths ?? Infinity);
                 const rent = G.dwelling?.mode === 'rent' ? G.dwelling.rentPaidThroughMonth : null;
@@ -160,10 +175,13 @@ function advanceSharedWorldTime(months, activity, options = {}) {
         const a = typeof getPlayerActivity === 'function' ? getPlayerActivity() : null;
         if (a?.invalidateIfEvicted && G.dwelling?.mode === 'homeless' && !getPlayerTimeAttention()
             && !isPlayerLifespanExhausted()) {
-            stopPlayerActivity('blocked', reason);
-        } else interruptPlayerTime(reason);
+            stopPlayerActivity('blocked', reason.message);
+        } else interruptPlayerTime(reason.message);
     }
     handlePlayerLifespanExhaustion();
     if (reason && typeof saveState === 'function') saveState();
-    return { elapsed, batch, complete: !reason && !cancelled && elapsed >= months - 1e-9 };
+    reason = reason || startFailure;
+    if (!reason && cancelled) reason = { code: 'cancelled', message: 'The activity was cancelled.' };
+    if (!reason && elapsed < months - 1e-9) reason = { code: 'advance_ended', message: 'Time stopped before the activity finished.' };
+    return { elapsed, batch, complete: !reason, reason };
 }

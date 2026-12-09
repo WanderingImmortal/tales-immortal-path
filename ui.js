@@ -1135,6 +1135,7 @@ function fullRender() {
     if (typeof applyCultivationActionUi === 'function') applyCultivationActionUi();
     renderOverlayLifespanChip();
     if (typeof renderWorldClockBar === 'function') renderWorldClockBar();
+    if (typeof syncPendingSectEventPopup === 'function') syncPendingSectEventPopup();
     if (typeof syncPhonePlaytestHeader === 'function') syncPhonePlaytestHeader();
     if (typeof updatePhoneOverlayBack === 'function') updatePhoneOverlayBack();
     const reincBtn = document.getElementById('btnTrueReincarnation');

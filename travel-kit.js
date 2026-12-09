@@ -147,9 +147,12 @@ function getTravelKitPillBlockReason(qty) {
     return getTravelKitFullMessage();
 }
 
-function getTravelKitGearBlockReason() {
-    const add = TRAVEL_KIT_BALANCE.gearBagWeight ?? 1;
-    if (canAddTravelKitLoad(add)) return null;
+function getTravelKitGearBlockReason(spentMaterials) {
+    let loadChange = TRAVEL_KIT_BALANCE.gearBagWeight ?? 1;
+    for (const [id, qty] of Object.entries(spentMaterials || {})) {
+        loadChange -= getMaterialTravelWeight(id) * qty;
+    }
+    if (getTravelKitUsed() + loadChange <= getTravelKitCapacity() + 0.001) return null;
     return getTravelKitFullMessage();
 }
 

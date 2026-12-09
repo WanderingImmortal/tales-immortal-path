@@ -141,6 +141,10 @@ Incremental changes cover the observed problems. The evidence does not justify r
 
 ## 6. Decisions for the author before implementation
 
+The author approved [upfront payment for timed activities](../ideas/world-clock-continuous.md#timed-activity-settlement)
+for Phase 1. Activity-specific interruption, partial work and refund decisions
+remain open there. The findings and reproductions above describe the audit baseline.
+
 1. **What can a player do at the same time?** Decide whether night circulation is always available outside a short exclusion list, or depends on each activity's attention, location and rest requirements. Start with travel, jobs, salve mixing, ordinary crafting, dedicated Body/Soul work, Condense Core and sealing. Apply equivalent rules to named NPC schedules where appropriate.
 2. **Which track receives passive and deliberate work?** Decide if ambient breath always trains Qi, if the player can select a default, and how a routine targets Body or Soul while legacy focus still serves combat. Decide whether seal-time circulation is part of the rite's reward or separate background gain. Keep path-specific requirements and shared effects explicit.
 3. **How should training methods compare per month?** Reconfirm whether the 70-year passive anchor still applies, which outputs seclusion should trade against frequent Gather Qi, and which supports and side incomes should stack. Review break-even points for refill, Density, Purity, Root, band progression and uncapped secondary stats separately. Decide whether the forbidden multiplier changes time for timed projects and quiet activities as well as billed actions.
