@@ -584,10 +584,6 @@ function gardenApplyChoice(c) {
 function gardenApplyEffects(effects) {
     const ts = G.forbidden.trialState;
     let months = effects.months || 6;
-    if (G.forbiddenLifespanMult && G.forbiddenLifespanMult > 1) {
-        months = Math.max(1, Math.floor(months / G.forbiddenLifespanMult));
-    }
-
     if (ts.decay >= FORBIDDEN_BALANCE.gardenDecayHigh) months += 3;
     if (ts.decay >= FORBIDDEN_BALANCE.gardenDecayCritical) months += 6;
 
@@ -925,9 +921,6 @@ function silenceApplyChoice(c) {
 function silenceApplyEffects(effects) {
     const ts = G.forbidden.trialState;
     let months = effects.months || 6;
-    if (G.forbiddenLifespanMult && G.forbiddenLifespanMult > 1) {
-        months = Math.max(1, Math.floor(months / G.forbiddenLifespanMult));
-    }
     if (ts.noise >= FORBIDDEN_BALANCE.silenceHigh) months += 3;
     if (ts.noise >= FORBIDDEN_BALANCE.silenceCritical) months += 6;
 
@@ -1233,9 +1226,6 @@ function mawApplyChoice(c) {
 function mawApplyEffects(effects) {
     const ts = G.forbidden.trialState;
     let months = effects.months || 4;
-    if (G.forbiddenLifespanMult && G.forbiddenLifespanMult > 1) {
-        months = Math.max(1, Math.floor(months / G.forbiddenLifespanMult));
-    }
     if (ts.doubt >= FORBIDDEN_BALANCE.mawDoubtHigh) months += 2;
     if (ts.doubt >= FORBIDDEN_BALANCE.mawDoubtCritical) months += 4;
 
@@ -1499,11 +1489,7 @@ function templeTriggerLoop(ts) {
 
 function templeApplyEffects(effects) {
     const ts = G.forbidden.trialState;
-    let months = effects.months || 4;
-    if (G.forbiddenLifespanMult && G.forbiddenLifespanMult > 1) {
-        months = Math.max(1, Math.floor(months / G.forbiddenLifespanMult));
-    }
-    months += ts.loops * 2;
+    const months = (effects.months || 4) + ts.loops * 2;
 
     if (!advanceTime(months, 'Walking the Sunken Temple')) {
         failForbiddenTrial('sunken_temple', 'Your lifespan ends beneath the tides.');
@@ -1794,10 +1780,7 @@ function observatoryApplyChoice(c) {
 
 function observatoryApplyEffects(effects) {
     const ts = G.forbidden.trialState;
-    let months = effects.months || 3;
-    if (G.forbiddenLifespanMult && G.forbiddenLifespanMult > 1) {
-        months = Math.max(1, Math.floor(months / G.forbiddenLifespanMult));
-    }
+    const months = effects.months || 3;
 
     if (!advanceTime(months, 'Answering at the Celestial Observatory')) {
         failForbiddenTrial('celestial_observatory', 'Your lifespan ends under the stars.');

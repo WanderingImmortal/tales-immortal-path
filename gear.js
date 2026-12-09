@@ -270,6 +270,17 @@ function getMaterialCount(matId) {
     return G.materials[matId] || 0;
 }
 
+/** Commit all required inputs together at the start of a billed activity. */
+function commitTimedActivityCosts({ stones = 0, materials, legendary }) {
+    if ((G.stones || 0) < stones) return `Need ${stones} Spirit Stones.`;
+    const legendaryIndex = legendary ? (G.legendaryMaterials || []).indexOf(legendary) : -1;
+    if (legendary && legendaryIndex < 0) return `Need legendary: ${legendary}.`;
+    if (materials && !removeCraftMaterials(materials)) return 'The required materials are no longer available.';
+    if (stones) G.stones -= stones;
+    if (legendary) G.legendaryMaterials.splice(legendaryIndex, 1);
+    return null;
+}
+
 function mergeStatBlock(target, source, mult) {
     mult = mult != null ? mult : 1;
     if (!source) return;
@@ -613,12 +624,18 @@ function repairGear(uid, options) {
     if (G.stones < cost.stones) return { success: false, message: `Need ${cost.stones} Stones.` };
     if (getMaterialCount('iron_ore') < cost.iron) return { success: false, message: `Need ${cost.iron}× Iron Ore.` };
     beginActionLog();
-    if (!advanceTime(cost.months, `Repairing ${getInstanceDef(inst)?.name || 'gear'}`)) {
+    const time = advanceTimeResult(cost.months, `Repairing ${getInstanceDef(inst)?.name || 'gear'}`, {
+        commitCosts: () => {
+            if (getGearInstance(uid) !== inst || inst.maxDurability - inst.durability !== cost.restore) {
+                return 'The item changed before repair could begin.';
+            }
+            return commitTimedActivityCosts({ stones: cost.stones, materials: { iron_ore: cost.iron } });
+        }
+    });
+    if (!time.complete) {
         cancelActionLog();
-        return { success: false, message: 'Your lifespan ends...' };
+        return { success: false, message: time.reason.message };
     }
-    G.stones -= cost.stones;
-    removeCraftMaterials({ iron_ore: cost.iron });
     inst.durability = inst.maxDurability;
     const name = formatInstanceName(inst);
     const msg = `🔧 Repaired ${name}.`;

@@ -187,25 +187,19 @@ function craftMundaneCompose(options) {
     ensureForgeComposeState();
     const { patternId, coreMatId, auxMatIds } = G.forge.compose;
     const check = canCraftMundaneCompose(patternId, coreMatId, auxMatIds);
-    if (!check.ok) {
-        addLog(`🔨 ${check.reason}`);
-        if (typeof renderForgeChamberUI === 'function') renderForgeChamberUI();
-        fullRender();
-        return { ok: false, reason: check.reason };
-    }
+    if (!check.ok) return failForge(check.reason);
 
     const atSect = options.atSect || (G.forge?.atSect && G.sect);
     const months = check.months;
     const label = atSect ? `Sect forge: ${check.resolved.displayName}` : `Forging ${check.resolved.displayName}`;
 
-    if (!advanceTime(months, label)) {
-        if (typeof renderForgeChamberUI === 'function') renderForgeChamberUI();
-        fullRender();
-        return { ok: false };
-    }
+    const time = advanceTimeResult(months, label, {
+        commitCosts: () => commitForgeCosts({ stones: check.stones, materials: check.costs })
+    });
+    if (!time.complete) return failForge(time.reason.message);
+    const deliveryBlock = getTravelKitGearBlockReason();
+    if (deliveryBlock) return failForge(deliveryBlock);
 
-    G.stones -= check.stones;
-    removeCraftMaterials(check.costs);
     ensureForgeState();
     G.forge.totalForges = (G.forge.totalForges || 0) + 1;
     grantForgeSkillXp(FORGE_BALANCE.skillXpPerForge);

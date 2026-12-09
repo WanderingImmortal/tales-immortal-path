@@ -761,7 +761,7 @@ function resolveSectEventRival(ev, ctx) {
 }
 
 function resolveSectEventText(ev, ctx) {
-    const rival = resolveSectEventRival(ev, ctx);
+    const rival = ctx.rival || resolveSectEventRival(ev, ctx);
     const text = ev.text || '';
     return text.replace(/\{rival\}/g, rival?.name || 'A rival sect');
 }
@@ -852,7 +852,6 @@ function openSectEventPopup(eventId) {
     choices.querySelectorAll('.sect-event-choice').forEach(btn => {
         btn.onclick = function() {
             applySectEventChoice(this.dataset.eventId, this.dataset.choice);
-            popup.classList.remove('active');
             if (typeof renderSectPopup === 'function') renderSectPopup();
             fullRender();
         };
@@ -860,18 +859,44 @@ function openSectEventPopup(eventId) {
     popup.classList.add('active');
 }
 
+function syncPendingSectEventPopup() {
+    const popup = document.getElementById('sectEventPopup');
+    if (!popup) return;
+    const pending = G.sect?.pendingEvent;
+    if (!pending || getPlayerTimeAttention(pending)) {
+        popup.classList.remove('active');
+    } else if (!popup.classList.contains('active')) {
+        openSectEventPopup(pending.eventId);
+    }
+}
+
 function applySectEventChoice(eventId, choiceKey) {
     const ev = SECT_EVENTS[eventId];
     const choice = ev?.choices?.[choiceKey];
-    if (!ev || !choice || G.sect?.pendingEvent?.eventId !== eventId) return;
+    const pending = G.sect?.pendingEvent;
+    if (!choice || pending?.eventId !== eventId || !canMutateGame() || getPlayerTimeAttention(pending)) return false;
     if (typeof assertWorldTimeAvailable === 'function') assertWorldTimeAvailable();
 
-    G.sect.pendingEvent = null;
     const fx = choice.effects || {};
-    markSectActivity();
-    appendSectChronicle(`${ev.title}: ${choice.label}`, '📋');
+    if (fx.months) {
+        const time = advanceTimeResult(fx.months, ev.title, { sectDecision: pending });
+        if (!time.complete) {
+            addLog(`📋 ${time.reason.message}`);
+            return false;
+        }
+        if (G.sect.pendingEvent !== pending) return false;
+    }
 
-    if (fx.months && !advanceTime(fx.months, ev.title)) return;
+    if (fx.triggerDuel) {
+        const rival = pending.rivalId
+            ? getWorldSectById(pending.rivalId)
+            : (getActiveRivals()[0] || (G.sect.grudgeSects || [])[0]);
+        const result = startSectRivalDuel(rival?.id, pending);
+        if (!result?.success) {
+            if (result?.message) addLog(`📋 ${result.message}`);
+            return false;
+        }
+    }
 
     if (fx.stones) {
         let stones = fx.stones;
@@ -918,27 +943,18 @@ function applySectEventChoice(eventId, choiceKey) {
 
     if (typeof applyDiscipleTraitEventEffects === 'function') applyDiscipleTraitEventEffects();
 
-    if (fx.triggerDuel) {
-        const rivalId = G.sect.pendingEvent?.rivalId;
-        const rival = rivalId && typeof getWorldSectById === 'function'
-            ? getWorldSectById(rivalId)
-            : (getActiveRivals()[0] || (G.sect.grudgeSects || [])[0]);
-        if (rival && typeof startSectRivalDuel === 'function') {
-            if (rival.relationship !== 'hostile') {
-                shiftWorldSectRelationship(rival, 'hostile', 'your public challenge');
-            }
-            setTimeout(() => startSectRivalDuel(rival.id), 300);
-        }
-    }
-
     if (fx.relationshipDrift && typeof applyWorldSectRelationshipDrift === 'function') {
-        const rival = G.sect.pendingEvent?.rivalId && typeof getWorldSectById === 'function'
-            ? getWorldSectById(G.sect.pendingEvent.rivalId)
+        const rival = pending.rivalId && typeof getWorldSectById === 'function'
+            ? getWorldSectById(pending.rivalId)
             : null;
         applyWorldSectRelationshipDrift(fx.relationshipDrift, { rival, targetId: rival?.id });
     }
 
+    markSectActivity();
+    appendSectChronicle(`${ev.title}: ${choice.label}`, '📋');
+    G.sect.pendingEvent = null;
     addLog(`📋 Sect event — ${ev.title}: ${choice.label}`);
+    return true;
 }
 
 function getEnshrineTreasureBlockReason(treasureId) {

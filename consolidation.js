@@ -472,17 +472,22 @@ function executeConsolidation(opts) {
         return failConsolidation('Mini-tribulation failed. Recover, then try again.');
     }
 
-    consumeConsolidationSpecialCosts(def, sacrificeTechName);
-
     const capstone = getPathCapstone(idx, track);
     const activityLabel = sealTier === 'peak' || sealTier === 'perfect'
         ? capstone.peakAction
         : capstone.settledAction;
-    if (!advanceTime(def.months, `${perfect ? 'Perfect' : activityLabel} — ${getRealm(track)}`, { cultivationTrack: track })) {
-        return failConsolidation('Your lifespan ends...');
-    }
-
-    G.stones -= stoneCost;
+    const time = advanceTimeResult(def.months, `${perfect ? 'Perfect' : activityLabel} — ${getRealm(track)}`, {
+        cultivationTrack: track,
+        commitCosts: () => {
+            const special = validateConsolidationSpecialCosts(def, sacrificeTechName);
+            if (!special.ok) return special.message;
+            const blocked = commitTimedActivityCosts({ stones: stoneCost });
+            if (blocked) return blocked;
+            consumeConsolidationSpecialCosts(def, sacrificeTechName);
+            return null;
+        }
+    });
+    if (!time.complete) return failConsolidation(time.reason.message);
 
     let stabilityGain = Math.floor(def.foundationGain * tierScale.foundationMult);
     if (perfect && def.perfect) {

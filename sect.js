@@ -1637,24 +1637,30 @@ function calcSectRivalCombatStats(rival) {
     return { hp, dmg, template };
 }
 
-function startSectRivalDuel(rivalId) {
+function startSectRivalDuel(rivalId, sectDecision) {
     if (!canMutateGame()) return;
     ensureSectState();
     if (G.inCombat) return { success: false, message: 'Already in combat.' };
     const rival = getWorldSectById(rivalId) || G.sect.rivals.find(r => r.id === rivalId);
     if (!rival || rival.defeated) return { success: false, message: 'Rival not found.' };
-    if (rival.relationship === 'friendly') {
-        return { success: false, message: `You are allied with ${rival.name} for now.` };
-    }
-    if (rival.relationship !== 'hostile') {
-        return { success: false, message: `${rival.name} is not hostile — declare a grudge or provoke them first.` };
+    if (!sectDecision && rival.relationship !== 'hostile') {
+        const message = rival.relationship === 'friendly'
+            ? `You are allied with ${rival.name} for now.`
+            : `${rival.name} is not hostile — declare a grudge or provoke them first.`;
+        return { success: false, message };
     }
     if (!meetsStageRequirement('established')) {
         return { success: false, message: 'Reach Established Sect to challenge rivals.' };
     }
     const months = SECT_CONFLICT_BALANCE.duelMonths || ACTION_MONTHS.combatStart;
-    if (!advanceTime(months, `Duel with ${rival.name}'s champion`)) {
-        return { success: false, message: 'Your lifespan ends before the duel.' };
+    const time = advanceTimeResult(months, `Duel with ${rival.name}'s champion`, { sectDecision });
+    if (!time.complete) return { success: false, message: time.reason.message };
+    if (sectDecision && G.sect.pendingEvent !== sectDecision) {
+        return { success: false, message: 'The challenge is no longer pending.' };
+    }
+    if (rival.defeated) return { success: false, message: 'The rival is no longer available to duel.' };
+    if (sectDecision && rival.relationship !== 'hostile') {
+        shiftWorldSectRelationship(rival, 'hostile', 'your public challenge');
     }
     const stats = calcSectRivalCombatStats(rival);
     const label = `${rival.championName} (${rival.name})`;

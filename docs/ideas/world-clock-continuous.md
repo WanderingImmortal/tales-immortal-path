@@ -74,6 +74,43 @@ Top-of-screen world date — later.
 
 ---
 
+## Timed activity settlement
+
+**Accepted · 2026-12-09 · Author direction for Phase 1 of the calendar remediation plan.**
+
+Timed activities generally validate eligibility and affordability before they
+start, then consume required resources at commencement. Those inputs are
+unavailable to rent or other spending while the activity runs. A rejected
+start leaves the inputs with the player. Completed work earns its usual reward.
+This resolves the charge-timing decision raised in the
+[calendar audit](../audits/calendar-time-settlement.md#6-decisions-for-the-author-before-implementation).
+
+Phase 1 applies this order to gear repairs, forging and seals. A scheduled
+event already due at the current date can still stop work before it starts.
+Rent runs against the stones left after a successful start, so committing
+stones to a repair can leave too little for that month's room. Once work
+starts, an interruption keeps the elapsed time and committed inputs without
+awarding gear, durability or a seal. Legendary forging retains its existing
+material loss and catalyst return on a completed unsuccessful roll. Forging
+checks for space for the output after accounting for the materials it will
+consume. If the pack fills during the forge and delivery fails, Phase 1
+keeps the committed inputs and awards no gear or experience.
+
+A timed sect decision stays pending until its effects settle. After an
+interruption, the player can choose again once the competing event clears.
+Elapsed time stays on the calendar and a new response pays its usual full
+time. A decision interrupted at its deadline still waits for resolution,
+following the existing priority of mandatory attention over the payout.
+Accepting a rival's challenge follows the same rule through the time needed
+to begin the duel. The duel then awards its separate combat outcome as usual.
+
+Future activity designs still need to decide which interruptions pause or
+end an activity, when recovery or refunds make sense, whether unfinished work
+has value, and which payout should win when events share a deadline. The
+forbidden time modifier applies once to billed actions. Applying it to quiet
+time or live projects remains an open design question. See the
+[shared time handoff](time-npc-state-consistency.md).
+
 ## Prerequisites
 
 - [x] Owner Phase 1 locks

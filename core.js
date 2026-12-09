@@ -979,17 +979,25 @@ function formatActionTimeMeta(months, remainStr) {
 }
 
 function advanceTime(months, activity, options) {
-    if (!canMutateGame()) return false;
+    return advanceTimeResult(months, activity, options).complete;
+}
+
+/** Paid calendar advance with actual elapsed months and a reason when work cannot finish. */
+function advanceTimeResult(months, activity, options) {
+    const rejected = (code, message) => ({ elapsed: 0, batch: [], complete: false, reason: { code, message } });
+    if (!canMutateGame()) return rejected('read_only', 'This tab does not own the save.');
     const opts = options && typeof options === 'object' ? options : {};
     months = typeof resolveBillableAdvanceMonths === 'function'
         ? resolveBillableAdvanceMonths(months, opts)
         : (Number(months) || 0);
-    if (months <= 0) return true;
+    if (months <= 0) return { elapsed: 0, batch: [], complete: true, reason: null };
     if (typeof assertWorldTimeAvailable === 'function') assertWorldTimeAvailable();
-    if (G.gameOver) return false;
+    if (G.gameOver) return rejected('journey_ended', 'Your journey has ended.');
     if ((typeof getWorldClockProject === 'function' && getWorldClockProject())
         || (typeof getPlayerActivity === 'function' && getPlayerActivity())
-        || (typeof isTimePlaybackActive === 'function' && isTimePlaybackActive())) return false;
+        || (typeof isTimePlaybackActive === 'function' && isTimePlaybackActive())) {
+        return rejected('busy', 'Finish or leave your current activity first.');
+    }
     if (typeof shouldPauseLivingClockForPlayerAdvance === 'function'
         && shouldPauseLivingClockForPlayerAdvance(months, opts)
         && typeof setWorldClockPaused === 'function') {
@@ -1009,6 +1017,7 @@ function advanceTime(months, activity, options) {
     } finally {
         G._deferringLogs = deferLogs;
     }
+    if (!result.complete && result.elapsed <= 1e-9) return result;
     const remaining = getYearsRemaining();
     const remainStr = isImmortal() ? 'immortal' : `${remaining}y left`;
     const timeMeta = formatActionTimeMeta(result.elapsed, remainStr);
@@ -1026,7 +1035,7 @@ function advanceTime(months, activity, options) {
         if (worldMeta) line += ` ${worldMeta}`;
         addLog(line);
     }
-    return result.complete;
+    return result;
 }
 
 /** Rent and lodge-board upkeep. Same elapsed months, every time-advance entry point. */

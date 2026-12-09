@@ -1102,10 +1102,7 @@ function formatEncounterOutcomeMessage(effects) {
 
 function encounterApplyEffects(effects, closeOverlay) {
     const state = G.encounterState;
-    let months = effects.months || 2;
-    if (G.forbiddenLifespanMult && G.forbiddenLifespanMult > 1) {
-        months = Math.max(1, Math.floor(months / G.forbiddenLifespanMult));
-    }
+    const months = effects.months || 2;
     const label = state?.encounter?.title || effects.log || 'Zone encounter';
     beginActionLog();
     if (!advanceTime(months, label, { allowCurrentAttention: true })) {
