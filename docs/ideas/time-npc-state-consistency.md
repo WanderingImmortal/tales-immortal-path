@@ -30,7 +30,55 @@ There is one simulation clock: `G.ageMonths`, advanced by `processWorldTime` in 
 
 The scheduler breaks spans on world events, rent dates, Well-Ring month boundaries, and lifespan. Player activity and project deadlines also bound advances. Ordinary scheduled events continue in chronological order. Combat, encounter choices, tribulations, mandatory choices, and succession stop new work at the boundary where they become active.
 
-Registered ticks, in order: scar healing, alignment, `tickNpcWorld` (stub), quests, ambient NPCs and relationships, `tickWorldNpcGrowth`, player-sect systems, faction quest deadlines, faction systems.
+## Calendar remediation Phase 2
+
+[Audit findings D5–D8](../audits/calendar-time-settlement.md#2-confirmed-defects)
+are covered by [production-path regressions](../../scripts/test-calendar-chronology.js)
+using weekly, monthly and longer advances.
+
+- **Cultivation support.** The shared calendar samples support before endpoint
+  work changes it. Passive circulation retains its weekly payout. A fractional
+  week carries the support already earned into its next payout, including across
+  reload. Focused cultivation, Gathering Qi, quarters practice and seclusion
+  use elapsed support for the modifiers their existing rewards use. Their
+  completion gates and durations still apply. Older saves without a support
+  sample use the first available support for their unsampled elapsed time.
+- **NPC time.** The scheduler reads impending lifespan expiry from
+  `G.worldNpcs` and arrival dates from active journeys. Growth and expiry run
+  before the arrival tick at the same date, preserving the existing death-first
+  tie. Earlier arrivals complete through the existing journey resolver and keep
+  their location and receipt on the authoritative actor, including after death
+  and reload. Ambient NPCs and the player-controlled successor still use their
+  existing ownership and aging rules.
+- **Scar recovery.** Each scar becomes eligible after its authored ten years.
+  All eligible scars can recover on the same date. Author decision remains
+  open on whether successive recoveries should be separated by an explicit
+  calendar duration.
+- **Formation upkeep.** Personal courtyards, founded-sect slots and world
+  installations use their existing fuel and integrity rates. Fuel exhaustion,
+  integrity bands and scattering bound intervals with changed support.
+  A formation at the exact integrity threshold displays its current band.
+  Elapsing time from that point uses the band the formation is decaying into.
+  Personal and sect installations accrue Formation Insight at the existing
+  operating rate and carry sub-tenth credit across segments and saves.
+
+The calendar still dispatches scheduled work at the current date before
+starting a bill. During a positive interval, support is sampled first,
+world ticks and shared obligations settle at its end, and scheduled handlers
+then run. World formation upkeep follows NPC growth so the growth uses the
+formation that operated during the interval. Paid work and committed activity
+completion still respect attention and eviction. The general precedence when
+player lifespan, eviction, a mandatory choice and a payout coincide remains an
+author decision. Existing same-date handler ordering and assignment rules govern
+NPC missions and situations.
+
+These deadlines use the shared clock and require no fixed weekly world cadence.
+Unscheduled stochastic ticks can see different sampling opportunities. Work
+that has already been batched into old save dates settles from the saved state
+at the current date. Other calendar dependencies, such as arbitrary contractor
+completion dates, remain outside this pass.
+
+## Existing consistency contracts
 
 Already consistent before this pass:
 

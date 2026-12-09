@@ -65,7 +65,7 @@ function pickSeclusionEvents(yearsTarget) {
     return events.sort((a, b) => a.year - b.year);
 }
 
-function applySeclusionYearGains(yearFraction = 1, partial = false) {
+function applySeclusionYearGains(yearFraction = 1, partial = false, support) {
     if (typeof runCultivateSession !== 'function') return;
     // Quiet growth — a fraction of a normal cultivate, no spam logs
     const prevDefer = G._deferringLogs;
@@ -76,12 +76,13 @@ function applySeclusionYearGains(yearFraction = 1, partial = false) {
         runCultivateSession({
             extraMult: 0.22,
             yieldScale: yearFraction,
+            sectCultivationMult: support?.sectMult,
             circulationOnly: partial,
             logPrefix: 'Seclusion',
             silent: true
         });
         if (typeof applySeclusionYearBandProgress === 'function') {
-            applySeclusionYearBandProgress(yearFraction);
+            applySeclusionYearBandProgress(yearFraction, support?.mult);
         }
     } finally {
         G._deferringLogs = prevDefer;
@@ -148,8 +149,9 @@ function startSeclusionProject(years) {
         activity: 'Long seclusion',
         events,
         speed: 1,
-        onYear: () => applySeclusionYearGains(),
-        onPartialYear: fraction => applySeclusionYearGains(fraction, true),
+        recordCultivationSupport: true,
+        onYear: (_year, _state, support) => applySeclusionYearGains(1, false, support),
+        onPartialYear: (fraction, support) => applySeclusionYearGains(fraction, true, support),
         onComplete: (snap) => finishSeclusionProject(snap, startAge)
     });
 }

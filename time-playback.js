@@ -67,6 +67,7 @@ function startTimePlayback(opts) {
         activity: opts.activity || 'Seclusion',
         events: Array.isArray(opts.events) ? opts.events.slice() : [],
         shownEvents: [],
+        recordCultivationSupport: !!opts.recordCultivationSupport,
         onYear: typeof opts.onYear === 'function' ? opts.onYear : null,
         onPartialYear: typeof opts.onPartialYear === 'function' ? opts.onPartialYear : null,
         onComplete: typeof opts.onComplete === 'function' ? opts.onComplete : null,
@@ -100,15 +101,20 @@ function runPlaybackYearTick() {
     _playbackSettling = true;
     try {
         const from = G.ageMonths;
-        ok = advanceTimeQuiet(12, st.activity, { skipPassiveCirculation: true });
+        const support = {};
+        ok = advanceTimeQuiet(12, st.activity, {
+            skipPassiveCirculation: true,
+            onInterval: st.recordCultivationSupport ? elapsed => recordCultivationSupport(support, elapsed) : undefined
+        });
         const elapsed = Math.max(0, G.ageMonths - from);
         st.elapsedMonths += elapsed;
+        const averageSupport = st.recordCultivationSupport ? getRecordedCultivationSupport(support) : undefined;
         try {
             if (ok) {
                 st.yearsDone++;
-                st.onYear?.(st.yearsDone, st);
+                st.onYear?.(st.yearsDone, st, averageSupport);
             } else if (elapsed > 1e-9 && !G.gameOver && !G.sectSuccessionActive) {
-                st.onPartialYear?.(Math.min(1, elapsed / 12));
+                st.onPartialYear?.(Math.min(1, elapsed / 12), averageSupport);
             }
         } catch (err) {
             console.error('Seclusion reward failed', err);
