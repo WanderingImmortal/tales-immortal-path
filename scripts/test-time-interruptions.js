@@ -141,7 +141,7 @@ test('travel and cultivation cannot overlap, and a same-boundary ambush prevents
     assert.equal(boot()(`
         const travel = startWorldClockProject({ id: 'travel', kind: 'transit', durationMonths: 1 });
         const blocked = !startCultivationRoutine() && !advanceTime(1, 'Focused cultivation') &&
-            !startTimePlayback({ years: 3 }).success;
+            !startSeclusionProject(3);
         cancelWorldClockProject('travel');
         startCommittedFocusedCultivation();
         const inverseBlocked = !startWorldClockProject({ id: 'travel', kind: 'transit', durationMonths: 1 });

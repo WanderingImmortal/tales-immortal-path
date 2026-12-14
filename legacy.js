@@ -193,8 +193,10 @@ function stageRunEnd(endType, carryPerkId, message) {
 // The active run save doubles as the journal. Only this path can write a pending intent.
 function persistRunEndIntent() {
     if (!canMutateGame()) return false;
+    if (typeof isCalendarSettling === 'function' && isCalendarSettling()) return false;
     try {
         validateReincarnationState(G);
+        if (typeof discardPlayerCalendarWork === 'function') discardPlayerCalendarWork();
         const raw = localStorage.getItem(RUN_SAVE_KEY);
         if (raw !== null) {
             const stored = JSON.parse(raw);
@@ -267,6 +269,8 @@ function returnToCreationAfterReincarnation() {
     // Creation reads the starter defaults before assigning all of the new life's fields.
     // Keep the draft unnamed so autosaves cannot write it before creation starts.
     G = { ...createInitialGameState(), name: '' };
+    if (typeof clearTimePlaybackTimer === 'function') clearTimePlaybackTimer();
+    if (typeof hideTimePlaybackOverlay === 'function') hideTimePlaybackOverlay();
     currentZone = 'dustbone';
     document.getElementById('load-error').hidden = true;
     document.getElementById('game-screen').style.display = 'none';

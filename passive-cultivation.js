@@ -112,8 +112,8 @@ function getSeclusionYearGatherUnits(support) {
     return 12 * getFocusedGatherUnits(1, support);
 }
 
-function applySeclusionYearBandProgress(yearFraction = 1, support) {
-    if (typeof isQiCondensationRealm === 'function' && isQiCondensationRealm()
+function applySeclusionYearBandProgress(yearFraction = 1, support, track) {
+    if (typeof isQiCondensationRealm === 'function' && isQiCondensationRealm(track)
         && typeof applyQcGatherBandProgress === 'function') {
         const units = getSeclusionYearGatherUnits(support) * yearFraction;
         if (units > 0) applyQcGatherBandProgress(units);
