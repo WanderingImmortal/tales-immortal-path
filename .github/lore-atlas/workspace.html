@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Lore Atlas · Wandering Immortal</title>
+    <link rel="stylesheet" href="/style.css">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <script type="module" src="/app.mjs"></script>
+</head>
+<body>
+    <header class="app-header">
+        <a class="skip" href="#workspace">Skip to workspace</a>
+        <div class="brand">
+            <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M16 2 29 9.5v13L16 30 3 22.5v-13Z M16 7 22 16 16 25 10 16Z M7 16h18 M16 7v18" /></svg></span>
+            <div><span class="project-name">Wandering Immortal</span><span class="app-name">Lore Atlas</span></div>
+        </div>
+        <nav class="view-switch" aria-label="Atlas views">
+            <button type="button" data-view="graph" aria-pressed="true"><span aria-hidden="true">⌘</span> Relationships</button>
+            <button type="button" data-view="timeline" aria-pressed="false"><span aria-hidden="true">≡</span> Timeline</button>
+        </nav>
+        <div class="header-actions">
+            <button class="quiet compact" type="button" data-action="focus-session"><span aria-hidden="true">◎</span> Focus <span id="focus-count" class="count-tag" hidden></span></button>
+            <button class="primary compact" type="button" data-action="prompt-dialog">Discussion prompts <span aria-hidden="true">›</span></button>
+        </div>
+    </header>
+
+    <div id="atlas" class="atlas">
+        <aside id="explorer" class="explorer" aria-label="Entity explorer">
+            <div class="aside-title"><h2>Explore</h2><button type="button" class="icon-button" data-action="toggle-explorer" aria-label="Collapse explorer" title="Collapse explorer">‹</button></div>
+            <div class="search-field">
+                <span aria-hidden="true">⌕</span>
+                <input id="search" type="search" placeholder="Find an entity…" aria-label="Find an entity" autocomplete="off">
+                <kbd aria-hidden="true">/</kbd>
+            </div>
+            <div id="search-results" class="search-results" hidden></div>
+            <div class="sidebar-card">
+                <span class="micro">Collection</span>
+                <p id="collection-name">Capital Turn</p>
+                <div class="presets"><button class="text-button" type="button" data-action="capital-preset">Capital Turn</button><button class="text-button" type="button" data-action="legends-preset">War Legends</button></div>
+            </div>
+            <div class="aside-section">
+                <div class="section-title"><h3>Filters</h3><button type="button" class="text-button" data-action="reset-filters">Reset</button></div>
+                <div id="filters" class="filters"></div>
+            </div>
+            <div class="aside-section overlay-section">
+                <div class="section-title"><h3>Worldbuilding gaps</h3><button type="button" id="toggle-gaps" class="toggle" role="switch" aria-checked="false" aria-label="Show worldbuilding gaps" data-action="toggle-gaps"><span></span></button></div>
+                <div id="gap-key" class="gap-key" hidden></div>
+            </div>
+            <div class="aside-footer"><span class="local-dot"></span> Local developer workspace</div>
+        </aside>
+
+        <main id="workspace" tabindex="-1">
+            <div class="workspace-toolbar">
+                <div class="workspace-title">
+                    <div class="workspace-tools"><button type="button" class="icon-button" data-action="toggle-explorer" id="open-explorer" hidden aria-label="Open explorer" title="Open explorer">☰</button><span id="map-scope" class="micro">Heavenly Heartlands</span></div>
+                    <h1 id="view-title">Relationship map</h1>
+                    <p id="projection-count" aria-live="polite">Loading atlas…</p>
+                </div>
+                <div class="canvas-actions">
+                    <button type="button" class="quiet compact" data-action="toggle-inspector" id="open-inspector" hidden>Inspector</button>
+                    <button type="button" class="quiet compact" data-action="export-dialog" id="export-button">↓ <span>Export SVG</span></button>
+                </div>
+            </div>
+
+            <section id="graph-view" class="canvas" aria-label="Relationship map">
+                <svg id="graph" tabindex="0" aria-label="Interactive relationship graph. Use arrow keys to pan and plus or minus to zoom. Use Shift and Enter to add a focused node."></svg>
+                <p id="empty-graph" class="empty-state" hidden>Nothing matches these filters. <button class="text-button" type="button" data-action="reset-filters">Reset filters</button></p>
+                <div class="canvas-status"><span class="local-dot"></span><span id="canvas-status-label">Approved evidence</span></div>
+                <div class="viewport-controls" aria-label="Graph controls">
+                    <button type="button" class="icon-button" data-action="zoom-out" aria-label="Zoom out">−</button>
+                    <span id="zoom-value">100%</span>
+                    <button type="button" class="icon-button" data-action="zoom-in" aria-label="Zoom in">+</button>
+                    <span class="control-divider"></span>
+                    <button type="button" class="icon-button" data-action="fit" aria-label="Fit graph" title="Fit graph">⛶</button>
+                    <button type="button" class="icon-button" data-action="reset-layout" aria-label="Reset layout" title="Reset layout">↻</button>
+                </div>
+                <details class="graph-legend" id="graph-legend" aria-label="Relationship legend" open>
+                    <summary>Relationships</summary>
+                    <div class="legend-items" id="relationship-legend"></div>
+                    <div class="legend-note">→ Direction <span>┄ Provisional or design</span></div>
+                </details>
+            </section>
+            <section id="timeline-view" class="timeline" aria-label="Historical timeline" hidden></section>
+            <footer class="workspace-footer" id="workspace-footer"><span class="desktop-hint">Drag to move nodes · Scroll to zoom</span><span class="desktop-hint">Shift + select to build a focus</span><span class="mobile-hint">Drag to pan · Tap a node to inspect</span></footer>
+        </main>
+
+        <aside id="inspector" class="inspector" aria-label="Entity inspector">
+            <div class="aside-title"><h2>Inspector</h2><button type="button" class="icon-button" data-action="toggle-inspector" aria-label="Collapse inspector" title="Collapse inspector">›</button></div>
+            <div id="inspection"></div>
+        </aside>
+    </div>
+
+    <dialog id="session-dialog">
+        <div class="dialog-heading"><div><span class="micro">Worldbuilding session</span><h2>Current focus</h2></div><button class="icon-button" type="button" data-action="close-dialog" aria-label="Close focus">×</button></div>
+        <div id="session-body"></div>
+    </dialog>
+
+    <dialog id="prompt-dialog">
+        <div class="dialog-heading"><div><span class="micro">Copyable context</span><h2>Discussion prompts</h2></div><button class="icon-button" type="button" data-action="close-dialog" aria-label="Close prompts">×</button></div>
+        <form id="prompt-form">
+            <div class="form-row">
+                <label>Scope<select id="prompt-scope" aria-label="Scope"><option value="entity">Selected entity</option><option value="focus">Current focus</option></select></label>
+                <label>Mode<select id="prompt-mode" aria-label="Mode"><option value="discuss">Start a worldbuilding discussion</option><option value="audit">Audit existing lore</option><option value="handover">Session handover</option></select></label>
+            </div>
+            <label class="check-label"><input type="checkbox" id="include-notes" checked> Include local focus objectives and notes</label>
+            <label>Generated brief<textarea id="prompt-output" rows="11" readonly></textarea></label>
+            <div class="dialog-actions"><button class="primary" type="button" data-action="copy-prompt">Copy brief</button></div>
+        </form>
+    </dialog>
+
+    <dialog id="export-dialog">
+        <div class="dialog-heading"><h2>Export graph</h2><button class="icon-button" type="button" data-action="close-dialog" aria-label="Close export">×</button></div>
+        <p>The SVG uses the current graph filters and information visibility.</p>
+        <div class="dialog-actions"><button class="quiet" type="button" data-action="export-focus">Export focus</button><button class="primary" type="button" data-action="export-visible">Export filtered graph</button></div>
+    </dialog>
+
+    <div id="toast" class="toast" role="status" hidden></div>
+</body>
+</html>
