@@ -783,6 +783,18 @@ function resolveNpcTravelForActor(npcOrId, nowMonths) {
     return { changed: true, arrived: true, arrival };
 }
 
+function getNextNpcArrivalBoundary(now) {
+    let next = Infinity;
+    for (const uid of G.npcTravel?.activeUids || []) {
+        const npc = resolveTravelNpc(uid);
+        const travel = npc?.travel;
+        if (!npc?.alive || travel?.status !== 'travelling' || travel.arrivalApplied) continue;
+        const at = travel.arrivesAtMonths;
+        if (Number.isFinite(at) && at > now + 1e-9) next = Math.min(next, at);
+    }
+    return next;
+}
+
 function tickNpcTravel() {
     const reg = touchNpcTravelRegistry();
     if (!reg) return;

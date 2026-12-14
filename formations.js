@@ -193,7 +193,7 @@ function getPersonalDwellingFormationSlot(slotIndex) {
     return G.dwelling?.formations?.slots?.[slotIndex] || null;
 }
 
-function getPersonalDwellingFormationEffects() {
+function getPersonalDwellingFormationEffects(elapsed = false) {
     ensurePersonalDwellingFormationState();
     const fx = { cultivatePct: 0, foundationPerCultivate: 0, labels: [] };
     // Local-hub rule: personal courtyard patterns only bless while you are there.
@@ -201,7 +201,7 @@ function getPersonalDwellingFormationEffects() {
     if ((G.dwelling?.mode || 'homeless') !== 'owned') return fx;
     (G.dwelling.formations?.slots || []).forEach(slot => {
         if (!slot) return;
-        const mult = getFormationEffectMultForSlot(slot);
+        const mult = getFormationEffectMultForSlot(slot, elapsed);
         if (mult <= 0) return;
         const def = getFormationDef(slot.id);
         if (!def?.effects) return;
@@ -389,8 +389,8 @@ function getMaintainPersonalDwellingFormationBlockReason(slotIndex) {
 function maintainPersonalDwellingFormation(slotIndex) {
     const block = getMaintainPersonalDwellingFormationBlockReason(slotIndex);
     if (block) return { success: false, message: block };
-    const slot = getPersonalDwellingFormationSlot(slotIndex);
-    const def = getFormationDef(slot.id);
+    const def = getFormationDef(getPersonalDwellingFormationSlot(slotIndex).id);
+    const settlementId = G.dwelling.settlementId;
     const cfg = getFormationF1aConfig();
     const cost = cfg.maintain || {};
     const months = cost.months || 1;
@@ -406,6 +406,11 @@ function maintainPersonalDwellingFormation(slotIndex) {
         }
         if ((cost.stones || 0) > 0) G.stones += cost.stones;
         return { success: false, message: 'Your lifespan ends before the touch-up completes.' };
+    }
+    // Upkeep can normalize slot objects while the maintenance bill elapses.
+    const slot = getPersonalDwellingFormationSlot(slotIndex);
+    if (slot?.id !== def.id || G.dwelling.settlementId !== settlementId) {
+        return { success: false, message: 'The courtyard pattern is gone.' };
     }
     const before = slot.integrity;
     slot.integrity = Math.min(cfg.integrityMax, slot.integrity + (cost.restore || 35));
@@ -478,7 +483,7 @@ function getFormationMasterTier() {
 }
 
 function getFormationMasterInsight() {
-    return Math.max(0, Math.floor(G?.formationMaster?.insight || 0));
+    return Math.max(0, Math.floor((Number(G?.formationMaster?.insight) || 0) + 1e-9));
 }
 
 function grantFormationInsight(amount, options) {
@@ -680,6 +685,14 @@ function getFormationFuelPerMonth(def) {
     return def?.fuelPerMonth ?? cfg.defaultFuelPerMonth;
 }
 
+function getFormationOperatingMonths(slot, def, decay) {
+    if (slot.scattered || !slot.active || slot.integrity <= 0) return 0;
+    const burn = getFormationFuelPerMonth(def);
+    const fuelMonths = slot.powerMode === 'ambient' ? Infinity
+        : slot.fuel <= 0 ? 0 : burn > 0 ? slot.fuel / burn : Infinity;
+    return Math.min(fuelMonths, slot.integrity / decay);
+}
+
 function getFormationLayFuel(def) {
     const cfg = getFormationF1aConfig();
     return def?.layFuel ?? cfg.defaultLayFuel;
@@ -768,11 +781,13 @@ function getLaidResidenceFormations() {
         .filter(id => id && getFormationDef(id));
 }
 
-function getFormationIntegrityBand(integrity) {
+function getFormationIntegrityBand(integrity, elapsed = false) {
     const cfg = getFormationF1aConfig();
     if (integrity <= 0) return 'scattered';
-    if (integrity >= cfg.bands.sharp) return 'sharp';
-    if (integrity >= cfg.bands.fading) return 'fading';
+    // At an exact threshold the higher band still displays, but any elapsed
+    // time runs below it as the inscription continues to decay.
+    if (elapsed ? integrity > cfg.bands.sharp + 1e-9 : integrity >= cfg.bands.sharp) return 'sharp';
+    if (elapsed ? integrity > cfg.bands.fading + 1e-9 : integrity >= cfg.bands.fading) return 'fading';
     return 'decayed';
 }
 
@@ -783,11 +798,11 @@ function getFormationIntegrityLabel(band) {
     return 'Scattered';
 }
 
-function getFormationEffectMultForSlot(slot) {
+function getFormationEffectMultForSlot(slot, elapsed = false) {
     if (!slot || slot.scattered || slot.integrity <= 0) return 0;
     if (!slot.active || slot.fuel <= 0) return 0;
     const cfg = getFormationF1aConfig();
-    const band = getFormationIntegrityBand(slot.integrity);
+    const band = getFormationIntegrityBand(slot.integrity, elapsed);
     return cfg.effectMult[band] ?? 0;
 }
 
@@ -795,13 +810,13 @@ function isResidenceFormationRunning(slot) {
     return getFormationEffectMultForSlot(slot) > 0;
 }
 
-function getResidenceFormationEffects() {
+function getResidenceFormationEffects(elapsed = false) {
     ensureResidenceFormationSlots();
     const fx = { cultivatePct: 0, foundationPerCultivate: 0, labels: [] };
     // Sect Leader's Quarters: currently global (known locality inconsistency — see docs).
     G.sect.residence.formations.slots.forEach(slot => {
         if (!slot) return;
-        const mult = getFormationEffectMultForSlot(slot);
+        const mult = getFormationEffectMultForSlot(slot, elapsed);
         if (mult <= 0) return;
         const def = getFormationDef(slot.id);
         if (!def?.effects) return;
@@ -809,12 +824,12 @@ function getResidenceFormationEffects() {
         if (def.effects.foundationPerCultivate) {
             fx.foundationPerCultivate += def.effects.foundationPerCultivate * mult;
         }
-        const band = getFormationIntegrityBand(slot.integrity);
+        const band = getFormationIntegrityBand(slot.integrity, elapsed);
         const bandNote = band === 'sharp' ? '' : ` (${getFormationIntegrityLabel(band)})`;
         fx.labels.push(`${def.emoji} ${def.name}${bandNote}`);
     });
     // Personal dwelling: site-local only (via getPersonalDwellingFormationEffects).
-    const dwellFx = getPersonalDwellingFormationEffects();
+    const dwellFx = getPersonalDwellingFormationEffects(elapsed);
     fx.cultivatePct += dwellFx.cultivatePct || 0;
     fx.foundationPerCultivate += dwellFx.foundationPerCultivate || 0;
     if (dwellFx.labels?.length) fx.labels.push(...dwellFx.labels);
@@ -823,8 +838,8 @@ function getResidenceFormationEffects() {
     return fx;
 }
 
-function getResidenceFormationCultivateMult() {
-    const fx = getResidenceFormationEffects();
+function getResidenceFormationCultivateMult(elapsed = false) {
+    const fx = getResidenceFormationEffects(elapsed);
     return 1 + (fx.cultivatePct || 0) / 100;
 }
 
@@ -1000,8 +1015,7 @@ function getMaintainFormationBlockReason(slotIndex) {
 function maintainResidenceFormation(slotIndex) {
     const block = getMaintainFormationBlockReason(slotIndex);
     if (block) return { success: false, message: block };
-    const slot = getResidenceFormationSlot(slotIndex);
-    const def = getFormationDef(slot.id);
+    const def = getFormationDef(getResidenceFormationSlot(slotIndex).id);
     const cfg = getFormationF1aConfig();
     const cost = cfg.maintain || {};
     const months = cost.months || 1;
@@ -1018,6 +1032,8 @@ function maintainResidenceFormation(slotIndex) {
         if ((cost.stones || 0) > 0) G.stones += cost.stones;
         return { success: false, message: 'Your lifespan ends before the touch-up completes.' };
     }
+    const slot = getResidenceFormationSlot(slotIndex);
+    if (slot?.id !== def.id) return { success: false, message: 'The quarters pattern is gone.' };
     const before = slot.integrity;
     slot.integrity = Math.min(cfg.integrityMax, slot.integrity + (cost.restore || 35));
     slot.scattered = false;
@@ -1030,12 +1046,37 @@ function maintainResidenceFormation(slotIndex) {
     };
 }
 
-/**
- * Monthly tick: active slots burn fuel; all laid slots lose integrity (neglect).
- * Hooked from tickSectSystems — no render.
- */
-function tickResidenceFormations(monthsPassed) {
-    tickAllFormationSlots(monthsPassed);
+function getSectFormationSlotGroups() {
+    if (typeof isSectFounded === 'function' && !isSectFounded()) return [];
+    const anchors = typeof FORMATION_ANCHORS !== 'undefined' ? Object.keys(FORMATION_ANCHORS) : [];
+    return [G.sect?.residence?.formations?.slots,
+        ...anchors.filter(id => id !== 'residence').map(id => G.sect?.anchors?.[id]?.slots)];
+}
+
+function getNextFormationUpkeepBoundary(now) {
+    const cfg = getFormationF1aConfig();
+    const decay = cfg.integrityDecayPerMonth || 1;
+    let next = Infinity;
+    function check(slot, def) {
+        if (!slot || !def || slot.scattered || !(slot.integrity > 1e-9)) return;
+        next = Math.min(next, slot.integrity / decay);
+        const running = getFormationOperatingMonths(slot, def, decay);
+        if (running <= 1e-9) return;
+        next = Math.min(next, running);
+        for (const threshold of [cfg.bands.sharp, cfg.bands.fading]) {
+            if (slot.integrity > threshold + 1e-9) next = Math.min(next, (slot.integrity - threshold) / decay);
+        }
+    }
+    for (const slots of [G.dwelling?.formations?.slots, ...getSectFormationSlotGroups()]) {
+        for (const raw of slots || []) {
+            const slot = typeof raw === 'string' ? normalizeResidenceFormationSlot(raw) : raw;
+            check(slot, getFormationDef(slot?.id));
+        }
+    }
+    for (const inst of Object.values(G.worldFormations?.byId || {})) {
+        check(inst, getFormationDef(inst?.formationId));
+    }
+    return now + next;
 }
 
 /**
@@ -1043,6 +1084,8 @@ function tickResidenceFormations(monthsPassed) {
  */
 function tickAllFormationSlots(monthsPassed) {
     if (!monthsPassed || monthsPassed <= 0) return;
+    const slotGroups = [G.dwelling?.formations?.slots, ...getSectFormationSlotGroups()];
+    if (!slotGroups.some(slots => slots?.some(Boolean))) return;
     ensureFormationState();
     const cfg = getFormationF1aConfig();
     const decay = cfg.integrityDecayPerMonth || 1;
@@ -1063,29 +1106,23 @@ function tickAllFormationSlots(monthsPassed) {
                 continue;
             }
 
+            const runningMonths = Math.min(monthsPassed, getFormationOperatingMonths(slot, def, decay));
+            const remainingFuel = slot.fuel - getFormationFuelPerMonth(def) * runningMonths;
             slot.integrity = Math.max(0, slot.integrity - decay * monthsPassed);
-            if (slot.integrity <= 0) {
+            if (runningMonths > 0) {
+                slot.fuel = remainingFuel > 1e-9 ? remainingFuel : 0;
+                if (slot.fuel === 0 && typeof addLog === 'function') {
+                    addLog(`☯️ ${def.emoji} ${def.name} ran dry — still switched on, but inert until refueled.`);
+                }
+                const per = getFormationF2bConfig().fi?.activeMonth ?? 0.5;
+                fiAccrued += per * runningMonths;
+            }
+            if (slot.integrity <= 1e-9) {
                 slot.integrity = 0;
                 slot.scattered = true;
                 slot.active = false;
                 if (typeof addLog === 'function') {
                     addLog(`☯️ ${def.emoji} ${def.name} scattered from neglect — the lines are gone.`);
-                }
-                continue;
-            }
-
-            if (slot.active) {
-                const burn = getFormationFuelPerMonth(def) * monthsPassed;
-                if (burn > 0 && slot.fuel > 0) {
-                    const beforeFuel = slot.fuel;
-                    slot.fuel = Math.max(0, slot.fuel - burn);
-                    if (beforeFuel > 0 && slot.fuel <= 0 && typeof addLog === 'function') {
-                        addLog(`☯️ ${def.emoji} ${def.name} ran dry — still switched on, but inert until refueled.`);
-                    }
-                }
-                if (slot.fuel > 0) {
-                    const per = getFormationF2bConfig().fi?.activeMonth ?? 0.5;
-                    fiAccrued += per * monthsPassed;
                 }
             }
         }
@@ -1094,16 +1131,17 @@ function tickAllFormationSlots(monthsPassed) {
     // Personal courtyard ticks even without a sect.
     tickSlots(G.dwelling?.formations?.slots);
 
-    const sectFounded = typeof isSectFounded !== 'function' || isSectFounded();
-    if (sectFounded) {
-        tickSlots(G.sect.residence?.formations?.slots);
-        Object.keys(typeof FORMATION_ANCHORS !== 'undefined' ? FORMATION_ANCHORS : {}).forEach(anchorId => {
-            if (anchorId === 'residence') return;
-            tickSlots(G.sect.anchors?.[anchorId]?.slots);
-        });
+    for (const slots of getSectFormationSlotGroups()) tickSlots(slots);
+    if (fiAccrued > 0) {
+        // Keep sub-tenth credit across segments and saves at the existing rate.
+        const earned = (G.formationMaster.pendingUpkeepInsight || 0) + fiAccrued;
+        const credit = Math.floor(earned * 10 + 1e-9) / 10;
+        G.formationMaster.pendingUpkeepInsight = Math.max(0, earned - credit);
+        grantFormationInsight(credit);
     }
-    if (fiAccrued > 0) grantFormationInsight(Math.floor(fiAccrued * 10) / 10);
 }
+
+if (typeof registerWorldTick === 'function') registerWorldTick('formationUpkeep', tickAllFormationSlots, 51);
 
 function actionResidenceCultivate() {
     if (typeof actionBlocked === 'function' && actionBlocked()) return;
@@ -1115,19 +1153,38 @@ function actionResidenceCultivate() {
     }
     beginActionLog();
     const months = typeof getFocusedCultivateMonths === 'function' ? getFocusedCultivateMonths() : ACTION_MONTHS.cultivate;
-    if (!advanceTime(months, 'Cultivating at your quarters', { skipPassiveCirculation: true })) {
+    const support = {};
+    let cultivatePctMonths = 0;
+    let foundationMonths = 0;
+    const labels = new Set();
+    if (!advanceTime(months, 'Cultivating at your quarters', {
+        skipPassiveCirculation: true,
+        onInterval: elapsed => {
+            if (typeof recordCultivationSupport !== 'function') return;
+            const fx = getResidenceFormationEffects(true);
+            recordCultivationSupport(support, elapsed);
+            cultivatePctMonths += fx.cultivatePct * elapsed;
+            foundationMonths += fx.foundationPerCultivate * elapsed;
+            for (const label of fx.labels) labels.add(label);
+        }
+    })) {
         cancelActionLog();
         fullRender();
         return;
     }
-    const formFx = getResidenceFormationEffects();
+    const formFx = support.months > 0 ? {
+        cultivatePct: cultivatePctMonths / support.months,
+        foundationPerCultivate: foundationMonths / support.months,
+        labels: [...labels]
+    } : getResidenceFormationEffects();
     // Gather % already enters via getPassiveCultivationSupportMult → getResidenceFormationCultivateMult.
     // Do not pass it again as extraMult (double-count bug).
     const bonusParts = [];
-    if (formFx.cultivatePct > 0) bonusParts.push(`formations +${formFx.cultivatePct}%`);
+    if (formFx.cultivatePct > 0) bonusParts.push(`formations +${Number(formFx.cultivatePct.toFixed(2))}%`);
     let cultMsg = '';
     if (typeof runFocusedCultivateSession === 'function') {
         cultMsg = runFocusedCultivateSession({
+            support: getRecordedCultivationSupport(support),
             extraFoundation: formFx.foundationPerCultivate || 0,
             bonusNoteParts: bonusParts,
             logPrefix: '🏠 At your quarters'
@@ -1833,8 +1890,7 @@ function getMaintainAnchorFormationBlockReason(anchorId, slotIndex) {
 function maintainSectAnchorFormation(anchorId, slotIndex) {
     const block = getMaintainAnchorFormationBlockReason(anchorId, slotIndex);
     if (block) return { success: false, message: block };
-    const slot = getSectFormationAnchorSlot(anchorId, slotIndex);
-    const def = getFormationDef(slot.id);
+    const def = getFormationDef(getSectFormationAnchorSlot(anchorId, slotIndex).id);
     const cfg = getFormationF1aConfig();
     const cost = cfg.maintain || {};
     const months = cost.months || 1;
@@ -1849,6 +1905,8 @@ function maintainSectAnchorFormation(anchorId, slotIndex) {
         if ((cost.stones || 0) > 0) G.stones += cost.stones;
         return { success: false, message: 'Your lifespan ends before the touch-up completes.' };
     }
+    const slot = getSectFormationAnchorSlot(anchorId, slotIndex);
+    if (slot?.id !== def.id) return { success: false, message: 'The installed pattern is gone.' };
     const before = slot.integrity;
     slot.integrity = Math.min(cfg.integrityMax, slot.integrity + (cost.restore || 35));
     slot.scattered = false;
@@ -1861,10 +1919,10 @@ function maintainSectAnchorFormation(anchorId, slotIndex) {
     };
 }
 
-function accumulateRunningFormationEffects(slots, fx) {
+function accumulateRunningFormationEffects(slots, fx, elapsed = false) {
     (slots || []).forEach(slot => {
         if (!slot) return;
-        const mult = getFormationEffectMultForSlot(slot);
+        const mult = getFormationEffectMultForSlot(slot, elapsed);
         if (mult <= 0) return;
         const def = getFormationDef(slot.id);
         if (!def?.effects) return;
@@ -1883,10 +1941,10 @@ function accumulateRunningFormationEffects(slots, fx) {
 }
 
 /** Running meditation-chamber patterns (sect-wide cultivate / foundation while on). */
-function getMeditationChamberFormationEffects() {
+function getMeditationChamberFormationEffects(elapsed = false) {
     ensureFormationState();
     const fx = { cultivatePct: 0, foundationPerCultivate: 0, defenseRating: 0, meditationStatPct: 0, labels: [] };
-    accumulateRunningFormationEffects(G.sect.anchors?.meditation_chamber?.slots, fx);
+    accumulateRunningFormationEffects(G.sect.anchors?.meditation_chamber?.slots, fx, elapsed);
     fx.cultivatePct = Math.round(fx.cultivatePct * 10) / 10;
     fx.foundationPerCultivate = Math.round(fx.foundationPerCultivate * 10) / 10;
     fx.defenseRating = Math.round(fx.defenseRating * 10) / 10;

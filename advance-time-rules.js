@@ -132,6 +132,7 @@ function advanceSharedWorldTime(months, activity, options = {}) {
             || (typeof canRunPassiveCultivation === 'function' && !canRunPassiveCultivation());
         const assignmentEnded = () => (existingActivity && getPlayerActivity() !== existingActivity)
             || (project && getWorldClockProject() !== project);
+        let passiveSupport;
         batch = batch.concat(processWorldTime(from, end, {
             activity, quiet: !!options.quiet,
             onStart: commitCosts && (() => {
@@ -141,18 +142,33 @@ function advanceSharedWorldTime(months, activity, options = {}) {
                 startFailure = { code: 'start_rejected', message };
                 return false;
             }),
+            onCurrentDate: () => {
+                const rent = G.dwelling?.rentPaidThroughMonth;
+                if (G.dwelling?.mode === 'rent' && rent > 0 && rent <= G.ageMonths
+                    && typeof tickDwellingRent === 'function') tickDwellingRent();
+            },
             nextBoundary: now => {
                 const lifespan = typeof isImmortal === 'function' && isImmortal() ? Infinity : (G.lifespanMonths ?? Infinity);
-                const rent = G.dwelling?.mode === 'rent' ? G.dwelling.rentPaidThroughMonth : null;
+                const rent = G.dwelling?.mode === 'rent' ? Number(G.dwelling.rentPaidThroughMonth) : Infinity;
                 const board = G.wellRing?.member ? Math.floor(now + 1e-9) + 1 : Infinity;
                 const sectEvent = typeof getNextSectEventBoundary === 'function' ? getNextSectEventBoundary(now) : null;
-                return Math.min(lifespan, rent > now + 1e-9 ? rent : Infinity, board, sectEvent ?? Infinity);
+                return Math.min(lifespan, rent > now ? rent : Infinity, board, sectEvent ?? Infinity);
+            },
+            onInterval: elapsed => {
+                if (!suppressPassive && typeof getCultivationSupportForInterval === 'function') {
+                    passiveSupport = getCultivationSupportForInterval();
+                }
+                const focused = existingActivity || (project?.id === 'focused_cultivate' ? project : null);
+                if (focused && typeof accrueFocusedActivitySupport === 'function') {
+                    accrueFocusedActivitySupport(focused, elapsed);
+                }
+                options.onInterval?.(elapsed);
             },
             onElapsed: elapsed => {
                 if (typeof tickAlchemySupplyDecay === 'function') tickAlchemySupplyDecay(elapsed);
                 if (typeof applySharedCalendarObligations === 'function') applySharedCalendarObligations();
                 if (!suppressPassive && typeof tickPassiveCultivationForMonths === 'function') {
-                    tickPassiveCultivationForMonths(elapsed, true, options.cultivationTrack);
+                    tickPassiveCultivationForMonths(elapsed, true, options.cultivationTrack, passiveSupport);
                 }
             },
             shouldStop: () => !!note() || !!assignmentEnded()

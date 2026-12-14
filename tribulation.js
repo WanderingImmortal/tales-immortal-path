@@ -1002,13 +1002,23 @@ function removeTribulationScar(scarId, method) {
     return true;
 }
 
+function getScarTimeRecoveryMonths(mark) {
+    return (mark.gainedAtMonths || 0) + TRIBULATION_BALANCE.scarTimeHealYears * 12;
+}
+
+function getNextScarRecoveryBoundary(now) {
+    let next = Infinity;
+    for (const mark of getActiveScars()) {
+        const at = getScarTimeRecoveryMonths(mark);
+        if (at > now) next = Math.min(next, at);
+    }
+    return next;
+}
+
 function checkScarTimeHealing() {
-    const years = TRIBULATION_BALANCE.scarTimeHealYears;
-    const scars = getActiveScars().filter(m => {
-        const age = G.ageMonths - (m.gainedAtMonths || 0);
-        return age >= years * 12;
-    });
-    if (scars.length) removeTribulationScar(scars[0].id, 'time');
+    const due = getActiveScars().filter(mark => getScarTimeRecoveryMonths(mark) <= G.ageMonths)
+        .sort((a, b) => getScarTimeRecoveryMonths(a) - getScarTimeRecoveryMonths(b));
+    for (const mark of due) removeTribulationScar(mark.id, 'time');
 }
 
 function healScarByMethod(method, scarId) {

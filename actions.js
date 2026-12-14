@@ -56,7 +56,8 @@ function runCultivateSession(options) {
     const opts = options || {};
     const scale = opts.yieldScale != null ? Number(opts.yieldScale) : 1;
     const b = QI_BALANCE;
-    const sectMult = typeof getSectCultivationMult === 'function' ? getSectCultivationMult() : 1;
+    const sectMult = opts.sectCultivationMult
+        ?? (typeof getSectCultivationMult === 'function' ? getSectCultivationMult() : 1);
     const factionMult = typeof getFactionCultivateMult === 'function' ? getFactionCultivateMult() : 1;
     const traitMult = getPlayerTraitMultPct('cultivateSpeedPct', 0) * getPlayerTraitMultPct('qiEfficiencyPct', 0);
     const talentMult = typeof getCombinedCultivateMult === 'function' ? getCombinedCultivateMult() : 1;

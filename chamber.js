@@ -42,8 +42,7 @@ function advanceChamberWeeks(weeks, activity, advanceOpts) {
     return advanceTime(chamberWeeksToMonths(weeks), activity, opts);
 }
 
-function getChamberCultivateMult() {
-    const sectMult = typeof getSectCultivationMult === 'function' ? getSectCultivationMult() : 1;
+function getChamberCultivateMult(sectMult = typeof getSectCultivationMult === 'function' ? getSectCultivationMult() : 1) {
     const factionMult = typeof getFactionCultivateMult === 'function' ? getFactionCultivateMult() : 1;
     const traitMult = getPlayerTraitMultPct('cultivateSpeedPct', 0) * getPlayerTraitMultPct('qiEfficiencyPct', 0);
     const talentMult = typeof getCombinedCultivateMult === 'function' ? getCombinedCultivateMult() : 1;
@@ -399,12 +398,19 @@ function chamberGatherQi() {
     if (typeof ensureCultivationMethodState === 'function') ensureCultivationMethodState();
     const cfg = CHAMBER_BALANCE.gatherQi;
     beginActionLog();
-    if (!advanceChamberWeeks(cfg.weeks, 'Gathering Qi in the chamber')) {
+    const support = {};
+    if (!advanceChamberWeeks(cfg.weeks, 'Gathering Qi in the chamber', {
+        onInterval: elapsed => {
+            if (typeof recordCultivationSupport === 'function') recordCultivationSupport(support, elapsed);
+        }
+    })) {
         cancelActionLog();
         renderChamberUI();
         return;
     }
-    const cultMult = getChamberCultivateMult();
+    const averageSupport = typeof getRecordedCultivationSupport === 'function'
+        ? getRecordedCultivationSupport(support) : undefined;
+    const cultMult = getChamberCultivateMult(averageSupport?.sectMult);
     const qiRegMult = typeof getBodyChamberQiRegenMult === 'function' ? getBodyChamberQiRegenMult() : 1;
     const sessionGains = typeof computeQiCultivationSessionGains === 'function'
         ? computeQiCultivationSessionGains({
@@ -430,7 +436,7 @@ function chamberGatherQi() {
     G.chamberGatherCount = (G.chamberGatherCount || 0) + 1;
     if (typeof applyQcGatherBandProgress === 'function') {
         const units = typeof getChamberGatherProgressUnits === 'function'
-            ? getChamberGatherProgressUnits()
+            ? getChamberGatherProgressUnits(averageSupport?.mult)
             : (typeof getQcGatherProgressUnits === 'function' ? getQcGatherProgressUnits() : 1);
         applyQcGatherBandProgress(units);
     }

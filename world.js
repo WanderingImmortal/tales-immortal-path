@@ -1459,6 +1459,17 @@ function canWorldNpcGrow(npc) {
     return cultivation[track].realmIdx < getWorldNpcMaxRealm(npc, track);
 }
 
+function getNextWorldNpcExpiry(now) {
+    let next = Infinity;
+    for (const npc of G.worldNpcs || []) {
+        if (!npc.alive || npc.state === 'ambient'
+            || (typeof isPlayerControlledNpc === 'function' && isPlayerControlledNpc(npc))) continue;
+        const remaining = getWorldNpcLifespanMonths(npc) - npc.ageMonths;
+        if (remaining > 1e-9) next = Math.min(next, now + remaining);
+    }
+    return next;
+}
+
 function tickWorldNpcGrowth(monthsPassed) {
     if (!G.worldNpcs?.length) return;
     const base = NPC_ECOSYSTEM.growthMonthsPerBreakthrough;
@@ -1470,7 +1481,7 @@ function tickWorldNpcGrowth(monthsPassed) {
         }
         if (npc.state === 'ambient') return;
         let lifespanMonths = getWorldNpcLifespanMonths(npc);
-        if (npc.ageMonths >= lifespanMonths) {
+        if (npc.ageMonths >= lifespanMonths - 1e-9) {
             killWorldNpc(npc, 'old age');
             return;
         }
@@ -1494,7 +1505,7 @@ function tickWorldNpcGrowth(monthsPassed) {
             let rate = npc.growthRate || role.growthRate || 1;
             // Location-bound institutional formations (e.g. Well-Ring court gather).
             if (focus === 'dantian' && typeof getNpcLocalFormationCultivateMult === 'function') {
-                rate *= getNpcLocalFormationCultivateMult(npc);
+                rate *= getNpcLocalFormationCultivateMult(npc, true);
             }
             const ceiling = getWorldNpcMaxRealm(npc, focus);
             while (track.realmIdx < ceiling && rate > 0) {
@@ -1529,7 +1540,8 @@ function tickWorldNpcGrowth(monthsPassed) {
         }
         npc.ageMonths = Math.min(lifespanMonths, npc.ageMonths + remaining);
         clampWorldNpcThreat(npc);
-        if (npc.ageMonths >= lifespanMonths) {
+        if (npc.ageMonths >= lifespanMonths - 1e-9) {
+            npc.ageMonths = lifespanMonths;
             killWorldNpc(npc, 'old age');
             return;
         }

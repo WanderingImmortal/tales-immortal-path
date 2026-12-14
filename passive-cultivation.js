@@ -63,7 +63,7 @@ function getDwellingPassiveCultivateMult() {
         ?? PASSIVE_CULTIVATION_BALANCE.dwellingPassiveMult.homeless;
 }
 
-function getPassiveCultivationSupportMult() {
+function getPassiveCultivationSupportMult(elapsed = false, sectMult) {
     let mult = 1;
     mult *= getBareBreathMult();
     mult *= getTalentGatherMult();
@@ -72,14 +72,14 @@ function getPassiveCultivationSupportMult() {
         mult *= Math.max(0.85, getCultivationMethodGatherMult());
     }
     if (typeof getResidenceFormationCultivateMult === 'function') {
-        mult *= getResidenceFormationCultivateMult();
+        mult *= getResidenceFormationCultivateMult(elapsed);
     }
     // Well-Ring lodge court — only while member and physically at Redwell.
     if (typeof getPlayerWellRingLodgeFormationCultivateMult === 'function') {
-        mult *= getPlayerWellRingLodgeFormationCultivateMult();
+        mult *= getPlayerWellRingLodgeFormationCultivateMult(elapsed);
     }
     if (typeof getSectCultivationMult === 'function') {
-        mult *= getSectCultivationMult();
+        mult *= sectMult ?? getSectCultivationMult(elapsed);
     }
     if (typeof getFactionCultivateMult === 'function') {
         mult *= getFactionCultivateMult();
@@ -87,9 +87,9 @@ function getPassiveCultivationSupportMult() {
     return mult;
 }
 
-function getFocusedCultivationSupportMult(extraMult) {
+function getFocusedCultivationSupportMult(extraMult, support = getPassiveCultivationSupportMult()) {
     const b = PASSIVE_CULTIVATION_BALANCE;
-    return getPassiveCultivationSupportMult() * (extraMult || 1) * (b.focusedWeeksEquivalent / 4);
+    return support * (extraMult || 1) * (b.focusedWeeksEquivalent / 4);
 }
 
 function getPassiveGatherUnits() {
@@ -97,26 +97,25 @@ function getPassiveGatherUnits() {
     return Math.max(0, b.passiveBaseUnitsPerWeek * getPassiveCultivationSupportMult());
 }
 
-function getFocusedGatherUnits(extraMult) {
+function getFocusedGatherUnits(extraMult, support) {
     const b = PASSIVE_CULTIVATION_BALANCE;
-    const support = getPassiveCultivationSupportMult() * (extraMult || 1);
-    return Math.max(0, b.focusedUnitsPerMonth * support * (b.focusedWeeksEquivalent / 4));
+    return Math.max(0, b.focusedUnitsPerMonth * getFocusedCultivationSupportMult(extraMult, support));
 }
 
 /** One chamber Gather Qi week ≈ one focused week. */
-function getChamberGatherProgressUnits() {
-    return Math.max(0, getFocusedGatherUnits() / 4);
+function getChamberGatherProgressUnits(support) {
+    return Math.max(0, getFocusedGatherUnits(1, support) / 4);
 }
 
 /** One calendar year of dedicated seclusion — same band credit as 12 focused months. */
-function getSeclusionYearGatherUnits() {
-    return 12 * getFocusedGatherUnits();
+function getSeclusionYearGatherUnits(support) {
+    return 12 * getFocusedGatherUnits(1, support);
 }
 
-function applySeclusionYearBandProgress(yearFraction = 1) {
+function applySeclusionYearBandProgress(yearFraction = 1, support) {
     if (typeof isQiCondensationRealm === 'function' && isQiCondensationRealm()
         && typeof applyQcGatherBandProgress === 'function') {
-        const units = getSeclusionYearGatherUnits() * yearFraction;
+        const units = getSeclusionYearGatherUnits(support) * yearFraction;
         if (units > 0) applyQcGatherBandProgress(units);
     }
 }
@@ -128,7 +127,7 @@ function canRunPassiveCultivation() {
     return true;
 }
 
-function applyPassiveCultivationQiGain(yieldScale, logPrefix, track) {
+function applyPassiveCultivationQiGain(yieldScale, logPrefix, track, sectCultivationMult) {
     if (typeof runCultivateSession !== 'function') return;
     const prevDefer = G._deferringLogs;
     const prevQuiet = G._quietTime;
@@ -138,6 +137,7 @@ function applyPassiveCultivationQiGain(yieldScale, logPrefix, track) {
         runCultivateSession({
             yieldScale,
             track,
+            sectCultivationMult,
             logPrefix: logPrefix || '🌙 Night circulation',
             silent: true,
             quiet: true
@@ -165,28 +165,68 @@ function maybeLogPassiveCirculation() {
 }
 
 /** One calendar week of automatic circulation. */
-function tickPassiveCultivationWeek(earned = false, track) {
+function tickPassiveCultivationWeek(earned = false, track, support, sectMult) {
     if (!earned && !canRunPassiveCultivation()) return;
     ensurePassiveCultivationState();
     const b = PASSIVE_CULTIVATION_BALANCE;
-    const yieldScale = b.passiveYieldScale * getPassiveCultivationSupportMult();
-    applyPassiveCultivationQiGain(yieldScale, undefined, track);
-    applyPassiveCultivationBandProgress(getPassiveGatherUnits(), track);
+    support ??= getPassiveCultivationSupportMult();
+    const yieldScale = b.passiveYieldScale * support;
+    applyPassiveCultivationQiGain(yieldScale, undefined, track, sectMult);
+    applyPassiveCultivationBandProgress(Math.max(0, b.passiveBaseUnitsPerWeek * support), track);
     G.passiveCultivation.weeksCirculated = (G.passiveCultivation.weeksCirculated || 0) + 1;
     maybeLogPassiveCirculation();
 }
 
 /** Batch passive ticks when time jumps in paused / action mode. */
-function tickPassiveCultivationForMonths(months, earned = false, track) {
+function tickPassiveCultivationForMonths(months, earned = false, track, intervalSupport) {
     const m = Number(months) || 0;
     if (m <= 0 || (!earned && !canRunPassiveCultivation())) return;
     ensurePassiveCultivationState();
     const state = G.passiveCultivation;
     const weekMonths = typeof WORLD_CLOCK_WEEK_MONTHS !== 'undefined' ? WORLD_CLOCK_WEEK_MONTHS : 0.25;
-    const accumulated = (state.pendingMonths || 0) + m;
+    const { mult, sectMult } = intervalSupport || getCultivationSupportForInterval();
+    const pending = state.pendingMonths || 0;
+    const pendingSupport = state.pendingSupportMonths ?? pending * mult;
+    // Cultivation sessions also use the sect multiplier directly, in addition to the support stack.
+    const pendingCombined = state.pendingCombinedSupportMonths ?? pendingSupport * sectMult;
+    const accumulated = pending + m;
     const weeks = Math.floor((accumulated + 1e-9) / weekMonths);
     state.pendingMonths = Math.max(0, accumulated - weeks * weekMonths);
-    for (let i = 0; i < weeks; i++) tickPassiveCultivationWeek(earned, track);
+    if (!weeks) {
+        state.pendingSupportMonths = pendingSupport + m * mult;
+        state.pendingCombinedSupportMonths = pendingCombined + m * mult * sectMult;
+        return;
+    }
+    state.pendingSupportMonths = state.pendingMonths * mult;
+    state.pendingCombinedSupportMonths = state.pendingSupportMonths * sectMult;
+    const firstWeekSupport = pendingSupport + (weekMonths - pending) * mult;
+    const firstWeekCombined = pendingCombined + (weekMonths - pending) * mult * sectMult;
+    tickPassiveCultivationWeek(earned, track, firstWeekSupport / weekMonths,
+        firstWeekSupport > 0 ? firstWeekCombined / firstWeekSupport : sectMult);
+    for (let i = 1; i < weeks; i++) tickPassiveCultivationWeek(earned, track, mult, sectMult);
+}
+
+function getCultivationSupportForInterval() {
+    const sectMult = typeof getSectCultivationMult === 'function' ? getSectCultivationMult(true) : 1;
+    return { mult: getPassiveCultivationSupportMult(true, sectMult), sectMult };
+}
+
+/** Time-weighted modifier for a reward that still settles once at completion. */
+function recordCultivationSupport(sample, months) {
+    const { mult, sectMult } = getCultivationSupportForInterval();
+    sample.months = (sample.months || 0) + months;
+    sample.weighted = (sample.weighted || 0) + mult * months;
+    sample.sect = (sample.sect || 0) + sectMult * months;
+    sample.combined = (sample.combined || 0) + mult * sectMult * months;
+}
+
+function getRecordedCultivationSupport(sample) {
+    if (!(sample?.months > 0)) return undefined;
+    return {
+        mult: sample.weighted / sample.months,
+        sectMult: sample.sect / sample.months,
+        sectMultWithSupport: sample.weighted > 0 ? sample.combined / sample.weighted : sample.sect / sample.months
+    };
 }
 
 function getFocusedCultivateMonths() {
@@ -210,25 +250,26 @@ function runFocusedCultivateSession(options) {
     const opts = options || {};
     const b = PASSIVE_CULTIVATION_BALANCE;
     const extraMult = opts.extraMult || 1;
-    const yieldScale = b.focusedYieldScale * getFocusedCultivationSupportMult(extraMult);
+    const yieldScale = b.focusedYieldScale * getFocusedCultivationSupportMult(extraMult, opts.support?.mult);
     let msg = '';
     if (typeof runCultivateSession === 'function') {
         msg = runCultivateSession({
             yieldScale,
+            sectCultivationMult: opts.support?.sectMultWithSupport,
             extraMult: opts.extraMult || 1,
             extraFoundation: opts.extraFoundation || 0,
             bonusNoteParts: opts.bonusNoteParts || [],
             logPrefix: opts.logPrefix || '🧘 Focused cultivation'
         }) || '';
     }
-    applyPassiveCultivationBandProgress(getFocusedGatherUnits(extraMult));
+    applyPassiveCultivationBandProgress(getFocusedGatherUnits(extraMult, opts.support?.mult));
     ensurePassiveCultivationState();
     G.passiveCultivation.focusedSessions = (G.passiveCultivation.focusedSessions || 0) + 1;
     return msg;
 }
 
-function finishFocusedCultivateProject() {
-    const msg = runFocusedCultivateSession({ logPrefix: '🧘 Focused cultivation' });
+function finishFocusedCultivateProject(support) {
+    const msg = runFocusedCultivateSession({ logPrefix: '🧘 Focused cultivation', support });
     if (msg && typeof addLog === 'function') addLog(msg);
     if (typeof triggerTutorial === 'function') triggerTutorial('first_cultivate');
 }
@@ -249,14 +290,18 @@ function actionFocusedCultivate() {
         return;
     }
     if (typeof beginActionLog === 'function') beginActionLog();
+    const support = {};
     if (typeof advanceTime === 'function' && !advanceTime(months, 'Focused cultivation', {
-        skipPassiveCirculation: true, invalidateIfEvicted: G.dwelling?.mode === 'rent'
+        skipPassiveCirculation: true, invalidateIfEvicted: G.dwelling?.mode === 'rent',
+        onInterval: elapsed => recordCultivationSupport(support, elapsed)
     })) {
         if (typeof cancelActionLog === 'function') cancelActionLog();
         if (typeof fullRender === 'function') fullRender();
         return;
     }
-    const msg = runFocusedCultivateSession({ logPrefix: '🧘 Focused cultivation' });
+    const msg = runFocusedCultivateSession({
+        logPrefix: '🧘 Focused cultivation', support: getRecordedCultivationSupport(support)
+    });
     if (typeof commitActionLog === 'function') commitActionLog(msg);
     else if (msg && typeof addLog === 'function') addLog(msg);
     if (typeof triggerTutorial === 'function') triggerTutorial('first_cultivate');
