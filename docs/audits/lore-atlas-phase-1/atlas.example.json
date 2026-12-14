@@ -1,0 +1,456 @@
+{
+  "schemaVersion": 1,
+  "sources": [
+    {
+      "id": "src.capital-turn",
+      "channel": "main_note",
+      "revision": "b0d3bca6f92de9c7e645cc63650dba8a71c11868",
+      "path": "docs/ideas/dao-wars-capital-turn.md",
+      "lines": {
+        "start": 185,
+        "end": 229
+      },
+      "availability": "verified",
+      "owningScope": "Tianjing aftermath and the Ember Crown sequence",
+      "url": "https://github.com/WanderingImmortal/tales-immortal-path/blob/b0d3bca6f92de9c7e645cc63650dba8a71c11868/docs/ideas/dao-wars-capital-turn.md#L185-L229"
+    },
+    {
+      "id": "src.tian-family",
+      "channel": "main_note",
+      "revision": "b0d3bca6f92de9c7e645cc63650dba8a71c11868",
+      "path": "docs/ideas/tian-clan-family-history.md",
+      "lines": {
+        "start": 144,
+        "end": 189
+      },
+      "availability": "verified",
+      "owningScope": "Tian family roles and titles",
+      "url": "https://github.com/WanderingImmortal/tales-immortal-path/blob/b0d3bca6f92de9c7e645cc63650dba8a71c11868/docs/ideas/tian-clan-family-history.md#L144-L189"
+    },
+    {
+      "id": "src.managed-threat",
+      "channel": "main_note",
+      "revision": "b0d3bca6f92de9c7e645cc63650dba8a71c11868",
+      "path": "docs/ideas/imperial-clan.md",
+      "lines": {
+        "start": 148,
+        "end": 156
+      },
+      "availability": "verified",
+      "owningScope": "Public and private Demon survival accounts",
+      "url": "https://github.com/WanderingImmortal/tales-immortal-path/blob/b0d3bca6f92de9c7e645cc63650dba8a71c11868/docs/ideas/imperial-clan.md#L148-L156"
+    },
+    {
+      "id": "src.dune-draft",
+      "channel": "open_pr",
+      "revision": "94471abf6fd44080fe8e4701fb7f800a312ce54e",
+      "path": "docs/ideas/lore-scratchpad.md",
+      "lines": {
+        "start": 71,
+        "end": 100
+      },
+      "availability": "verified",
+      "owningScope": "Unmerged Dune Sovereign direction",
+      "url": "https://github.com/WanderingImmortal/tales-immortal-path/blob/94471abf6fd44080fe8e4701fb7f800a312ce54e/docs/ideas/lore-scratchpad.md#L71-L100",
+      "pr": 238
+    },
+    {
+      "id": "src.live-dune",
+      "channel": "runtime",
+      "revision": "b0d3bca6f92de9c7e645cc63650dba8a71c11868",
+      "path": "data.js",
+      "lines": {
+        "start": 4637,
+        "end": 4658
+      },
+      "availability": "verified",
+      "owningScope": "Live Ancient description and encounter reward",
+      "url": "https://github.com/WanderingImmortal/tales-immortal-path/blob/b0d3bca6f92de9c7e645cc63650dba8a71c11868/data.js#L4637-L4658"
+    }
+  ],
+  "entities": [
+    {
+      "id": "person.tian-immortal",
+      "kind": "person",
+      "label": "Tian founding Immortal",
+      "aliases": [
+        {
+          "text": "Sleeping Dragon",
+          "type": "title",
+          "evidence": [
+            {
+              "source": "src.tian-family",
+              "role": "supports"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "person.tian-emperor",
+      "kind": "person",
+      "label": "Reigning Tian emperor"
+    },
+    {
+      "id": "person.flame-emperor",
+      "kind": "person",
+      "label": "Flame Emperor"
+    },
+    {
+      "id": "person.phoenix-immortal",
+      "kind": "person",
+      "label": "Phoenix Immortal"
+    },
+    {
+      "id": "person.heavenly-demon",
+      "kind": "person",
+      "label": "Heavenly Demon"
+    },
+    {
+      "id": "person.dune-sovereign",
+      "kind": "person",
+      "label": "Dune Sovereign",
+      "externalIds": [
+        {
+          "registry": "SEALED_ANCIENTS",
+          "key": "dune_sovereign",
+          "source": "src.live-dune"
+        }
+      ]
+    },
+    {
+      "id": "place.tianjing",
+      "kind": "place",
+      "label": "Tianjing"
+    },
+    {
+      "id": "place.ember-crown",
+      "kind": "place",
+      "label": "Ember Crown Plain"
+    },
+    {
+      "id": "event.garden-walk",
+      "kind": "event",
+      "label": "Garden walk"
+    },
+    {
+      "id": "event.seven-days",
+      "kind": "event",
+      "label": "Seven Days of Weight"
+    },
+    {
+      "id": "event.ember-crown",
+      "kind": "event",
+      "label": "Ember Crown Plain last stand and execution"
+    },
+    {
+      "id": "event.phoenix-truce",
+      "kind": "agreement",
+      "label": "Phoenix truce"
+    },
+    {
+      "id": "org.golden-phoenix",
+      "kind": "faction",
+      "label": "Golden Phoenix Sect"
+    },
+    {
+      "id": "org.tian",
+      "kind": "faction",
+      "label": "Tian Clan"
+    },
+    {
+      "id": "org.dune-second",
+      "kind": "dynasty",
+      "label": "Dustbone Second Dynasty"
+    },
+    {
+      "id": "era.imperial-sky",
+      "kind": "era",
+      "label": "Imperial Sky"
+    }
+  ],
+  "claims": [
+    {
+      "id": "claim.tian-siblings",
+      "subject": "person.tian-immortal",
+      "predicate": "younger_sibling_of",
+      "object": {
+        "entity": "person.tian-emperor"
+      },
+      "disposition": "approved",
+      "truth": "asserted",
+      "visibility": {
+        "level": "unspecified"
+      },
+      "evidence": [
+        {
+          "source": "src.tian-family",
+          "role": "approval"
+        }
+      ]
+    },
+    {
+      "id": "claim.tian-garden-anchor",
+      "subject": "event.seven-days",
+      "predicate": "has_historical_timing",
+      "object": {
+        "value": "Tian acclimated to the Half-Step after the garden walk."
+      },
+      "disposition": "approved",
+      "truth": "asserted",
+      "visibility": {
+        "level": "public"
+      },
+      "evidence": [
+        {
+          "source": "src.capital-turn",
+          "role": "approval"
+        }
+      ],
+      "time": {
+        "relative": [
+          {
+            "relation": "after",
+            "target": "event.garden-walk",
+            "certainty": "asserted"
+          },
+          {
+            "relation": "before",
+            "target": "event.ember-crown",
+            "certainty": "asserted"
+          }
+        ],
+        "duration": {
+          "value": 7,
+          "unit": "day",
+          "exactness": "approximate"
+        }
+      },
+      "places": [
+        {
+          "entity": "place.tianjing",
+          "precision": "site"
+        }
+      ]
+    },
+    {
+      "id": "claim.tian-judgment",
+      "subject": "person.tian-immortal",
+      "predicate": "participates_in",
+      "object": {
+        "entity": "event.ember-crown"
+      },
+      "disposition": "approved",
+      "truth": "asserted",
+      "visibility": {
+        "level": "public"
+      },
+      "evidence": [
+        {
+          "source": "src.capital-turn",
+          "role": "approval"
+        }
+      ],
+      "qualifiers": {
+        "role": "executes_opposing_leader",
+        "allegiance": "org.tian"
+      },
+      "places": [
+        {
+          "entity": "place.ember-crown",
+          "precision": "site"
+        }
+      ]
+    },
+    {
+      "id": "claim.phoenix-execution",
+      "subject": "person.tian-immortal",
+      "predicate": "executed",
+      "object": {
+        "entity": "person.flame-emperor"
+      },
+      "disposition": "approved",
+      "truth": "asserted",
+      "visibility": {
+        "level": "public"
+      },
+      "evidence": [
+        {
+          "source": "src.capital-turn",
+          "role": "approval"
+        }
+      ],
+      "time": {
+        "startEvent": "event.ember-crown"
+      }
+    },
+    {
+      "id": "claim.phoenix-witness",
+      "subject": "person.phoenix-immortal",
+      "predicate": "participates_in",
+      "object": {
+        "entity": "event.ember-crown"
+      },
+      "disposition": "approved",
+      "truth": "asserted",
+      "visibility": {
+        "level": "unspecified"
+      },
+      "evidence": [
+        {
+          "source": "src.capital-turn",
+          "role": "approval"
+        }
+      ],
+      "qualifiers": {
+        "role": "witness",
+        "allegiance": "org.golden-phoenix"
+      }
+    },
+    {
+      "id": "claim.truce-follows",
+      "subject": "event.phoenix-truce",
+      "predicate": "has_historical_timing",
+      "object": {
+        "value": "The younger Phoenix brother took command and signed the truce."
+      },
+      "disposition": "approved",
+      "truth": "asserted",
+      "visibility": {
+        "level": "public"
+      },
+      "evidence": [
+        {
+          "source": "src.capital-turn",
+          "role": "approval"
+        }
+      ],
+      "time": {
+        "relative": [
+          {
+            "relation": "after",
+            "target": "event.ember-crown",
+            "certainty": "asserted"
+          }
+        ]
+      }
+    },
+    {
+      "id": "claim.demon-public",
+      "subject": "person.heavenly-demon",
+      "predicate": "vital_status",
+      "object": {
+        "value": "slain at Tianjing"
+      },
+      "disposition": "approved",
+      "truth": "reported",
+      "visibility": {
+        "level": "public",
+        "reportedBy": [
+          "org.tian"
+        ]
+      },
+      "evidence": [
+        {
+          "source": "src.managed-threat",
+          "role": "approval"
+        }
+      ],
+      "time": {
+        "era": "era.imperial-sky"
+      }
+    },
+    {
+      "id": "claim.demon-private",
+      "subject": "person.heavenly-demon",
+      "predicate": "vital_status",
+      "object": {
+        "value": "survived the battle; clone was destroyed"
+      },
+      "disposition": "approved",
+      "truth": "asserted",
+      "visibility": {
+        "level": "secret",
+        "holders": [
+          "person.tian-immortal"
+        ]
+      },
+      "evidence": [
+        {
+          "source": "src.managed-threat",
+          "role": "approval"
+        }
+      ],
+      "time": {
+        "era": "era.imperial-sky"
+      }
+    },
+    {
+      "id": "claim.dune-buried",
+      "subject": "person.dune-sovereign",
+      "predicate": "court_history",
+      "object": {
+        "value": "Court was buried alive to cheat heavenly judgment."
+      },
+      "disposition": "implementation",
+      "truth": "contested",
+      "visibility": {
+        "level": "unspecified"
+      },
+      "evidence": [
+        {
+          "source": "src.live-dune",
+          "role": "runtime_support"
+        }
+      ],
+      "issues": [
+        "issue.dune-history"
+      ]
+    },
+    {
+      "id": "claim.dune-second",
+      "subject": "person.dune-sovereign",
+      "predicate": "reigns_over",
+      "object": {
+        "entity": "org.dune-second"
+      },
+      "disposition": "author_direction_in_review",
+      "truth": "candidate",
+      "visibility": {
+        "level": "unspecified"
+      },
+      "evidence": [
+        {
+          "source": "src.dune-draft",
+          "role": "supports"
+        }
+      ],
+      "issues": [
+        "issue.dune-history"
+      ]
+    }
+  ],
+  "issues": [
+    {
+      "id": "issue.dune-history",
+      "kind": "source_conflict",
+      "state": "open",
+      "question": "How does burial of the court fit the Second Cascade and the Sovereign’s voluntary stewardship?",
+      "subjects": [
+        "person.dune-sovereign",
+        "org.dune-second"
+      ],
+      "evidence": [
+        {
+          "source": "src.live-dune",
+          "role": "context"
+        },
+        {
+          "source": "src.dune-draft",
+          "role": "context"
+        }
+      ],
+      "ownerScope": "Dustbone dynasties and Sealed Sites"
+    }
+  ]
+}

@@ -22,3 +22,4 @@ Use [system reconciliation](system-reconciliation.md) to compare those sources f
 ## Audits
 
 - [Mobile UI and UX audit](audits/mobile-ui-ux-audit.md) covers verified layout and interaction findings, screenshots, the proposed PR sequence, and decisions for owner review.
+- [Lore Atlas Phase 1](audits/lore-atlas-phase-1/README.md) inventories the setting, maps documented relationships and history, and records open authority questions and a developer atlas data proposal.
