@@ -66,6 +66,8 @@ The older taxonomy uses **Sealed Ancient** for an Immortal or near-Immortal boun
 
 **Forbidden Grounds** and **Sealed Sites** should eventually have their own lore section. [Forbidden Grounds and Sealed Sites audit (PR #275)](https://github.com/WanderingImmortal/tales-immortal-path/pull/275)
 
+The [Forbidden Grounds checkpoint](forbidden-grounds.md) now records each ground's design and the links requiring review. The grounds have independent histories. The older Sealed Site taxonomy and any individual links to Ancients remain open. [The Heart of Threshold](forbidden-grounds.md#the-heart-of-threshold) is the proposed Dustbone ground. Its relationship to the Dune Sovereign's array and to Whistling Dunes needs separate review.
+
 ### The Dune Sovereign
 
 #### Identity and character direction
@@ -116,6 +118,8 @@ The author is considering an ancient golden age of Gods and Immortals, possibly 
 
 **Status.** Author direction sets the framework for this draft. The proposed chronology, names and mechanisms remain provisional. The reconciliation notes record older accounts that still need an author decision. See also the preceding [Era of Gods and Immortals note](#era-of-gods-and-immortals--future-discussion).
 
+The [Forbidden Grounds checkpoint](forbidden-grounds.md) records possible survivals of ancient Dharma, Time cultivation, alchemy and Body cultivation. The sites have separate origins, and their placement in the historical spine remains open.
+
 ### The Primordial Seal and nascent Heaven
 
 **Author direction.** The Primordial Seal began the transition from Chaos towards an ordered universe. Heaven's restrictions were comparatively lax in deep antiquity. Heaven is an impersonal system whose rules shape the universe. The draft attributes no deliberate persecution or plan to end the golden era to Heaven.
@@ -160,6 +164,8 @@ Qi returned on an Immortal's death replenishes the world's supply. Repairing the
 **Open author proposal.** One or more golden-era races may now be extinct, forbidden or exceptionally rare, and a major war of extinction may have contributed to the decline. The race design, participants, motives and outcome are deferred. Humanity's historical standing, the motives and character of any threatened race, and which races survive today remain open.
 
 ### Saints and Gods
+
+**Author direction from the Forbidden Grounds checkpoint.** Saints were more common in the golden era than they are today, and they were still fewer than Immortals. Even two or three Saints could present a substantial strategic problem because permanently killing them was so difficult. Those who advanced beyond Sainthood may have demanded overwhelming might or extraordinary preparations to kill. How higher Body cultivation worked and what became of ancient Saints and higher practitioners remain open. Ancient martial powers could flourish while producing fewer apex cultivators than orthodox Qi traditions. The [Iron Crucible](forbidden-grounds.md#iron-crucible) is evidence of a lost training tradition, with the fate of its sect left open. Da Chi's modern attainment remains exceptional in its own right. [Body cultivation and Saints](body-refinement-philosophy-and-ceilings.md#16-body-dao-practice-and-saints)
 
 **Author direction.** Keep the paths' costs distinct. The existing design connects Immortality to world Qi held out of circulation, sanctification to materials and the difficulty of the Body Path crossing, and godhood to the soul's relationship with reincarnation and how a God sustains it. These are distinct dependencies. The detailed costs of Saints and Gods remain open. [The three apexes](heaven-cycle-and-apexes.md#3-the-three-apexes)
 

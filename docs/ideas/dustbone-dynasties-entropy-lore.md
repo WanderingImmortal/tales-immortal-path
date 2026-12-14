@@ -66,6 +66,8 @@ Authoritative record: **why Dustbone is a desert**, three **successive** dynasti
 - Salvaged **architecture** of First; built **towering sandstone** shell of what is now **Threshold City**; registry law.
 - **Arrogance of density** — mistook exception for mastery.
 
+**Later author direction.** The Second Dynasty established Threshold around the site of the Pinwright's original Order Anchor, now the proposed [Heart of Threshold](forbidden-grounds.md#the-heart-of-threshold). The Anchor's surviving condition and how its study, if any, relates to the [Dune Sovereign's grand array](lore-scratchpad.md#historical-accomplishments-and-provisional-array-mechanism) remain open. The older account above and the later direction that the dynasty accumulated real knowledge and prospered under the array still need reconciliation.
+
 ### Third — outsiders (**before the Dao Wars**)
 
 - **Continental / Heartlands-scale** garrison and extraction — **not** the Tian mandate (that comes later).
