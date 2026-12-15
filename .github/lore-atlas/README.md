@@ -10,7 +10,25 @@ From the repository root with Node.js 24:
 node .github/lore-atlas/serve.mjs
 ```
 
-Open **http://127.0.0.1:4176/** on the same computer. Pass a different port as the first argument if needed, for example `node .github/lore-atlas/serve.mjs 4177`. The Atlas uses Node’s built-in HTTP server and plain browser modules. Installation of project dependencies is needed for browser checks only.
+Open **http://127.0.0.1:4176/** on the same computer. Pass a different port as the first argument if needed, for example `node .github/lore-atlas/serve.mjs 4177`. The Atlas uses Node’s built-in HTTP server and plain browser modules. Install project development dependencies for schema validation and browser checks.
+
+## Receive updates from merged PRs
+
+From your Atlas checkout, check your branch and local changes before updating.
+
+```sh
+git status --short --branch
+git fetch origin
+git log --oneline HEAD..origin/main
+```
+
+If this is a clean `main` checkout and you intend to update it, run
+`git pull --ff-only origin main`, restart the Atlas server, and refresh the
+browser. If you have local work or another branch, keep that checkout and use a
+separate clean checkout of the latest `main` for the Atlas. The server does not
+update Git. Use the same browser profile, hostname and port to retain focus and
+notes. Export notes from the Focus panel if you plan to move to a different
+browser or port. [Maintenance and draft refresh](maintenance.md)
 
 ## Explore and run a session
 
@@ -20,6 +38,7 @@ Open **http://127.0.0.1:4176/** on the same computer. Pass a different port as t
 - **Worldbuilding gaps** marks documented questions and provisional material. An intentional mystery has its own marker and profile label. The Atlas does not score completeness.
 - **Focus** accepts Shift-select, Control/Command-select, or the inspector’s **Add to focus** button. Change the focus list, name it, list objectives, and optionally include directly connected neighbours. The rest of the graph fades and remains navigable. On a phone, tap a node and use the inspector button.
 - **Notes and prompts** store the active focus and its questions, objectives, decisions, and parked ideas in the local browser’s Atlas storage. Export notes as JSON from the focus panel. Copy a deterministic discussion, read-only audit, or session handover brief. The brief applies the selected authority and knowledge settings and can include local notes. There is no external network call to generate it.
+- **Sync** shows the last local check, pinned and current source revisions, review findings, and intentionally partial coverage. Select a linked profile to investigate.
 - **Export SVG** downloads the filtered graph, or the intersection of that graph and the focus. The SVG includes a legend and active filter context. Notes, source prose, and filtered-out claims stay outside the SVG.
 
 ## Deployment boundary
@@ -31,8 +50,10 @@ The checked-in seed only indexes evidence already available in repository source
 ## Validate and capture
 
 ```sh
+npm ci --ignore-scripts
 node .github/lore-atlas/validate.mjs
-npm ci
+node .github/lore-atlas/sync.mjs
+node --test .github/lore-atlas/sync.test.mjs
 npx playwright install --only-shell chromium
 node .github/lore-atlas/check-browser.mjs
 node .github/lore-atlas/check-browser.mjs --screenshots
@@ -45,3 +66,9 @@ For an installed system Chromium, set `PLAYWRIGHT_CHROMIUM_EXECUTABLE` to its ab
 The seed uses the Phase 1 schema format. Its scope is the siege and settlement, the Tian, Sword, Phoenix, Lotus, Void and Cult connections around them, and a few candidate War Legends. A supplied relationship may be official, a working proposal, or a reported belief. A dossier can therefore contain multiple attributed accounts. The phone graph starts close to the selection so text remains readable. Fit is available for the whole map. A single active focus is persisted per browser origin. The graph uses modifier-click or the inspector to add entities. Box-selection, shared sessions, import of exported notes, and large graph layouts are deferred.
 
 For expansion, add dossiers one connected historical slice at a time, beginning with the Jade maritime settlement or Dustbone’s consecutive dynasties. Reuse the Phase 1 IDs, add precise evidence for each claim and preserve chronology as constraints. Give draft statements from open PRs a fixed revision and working authority. When an author approves a change, record it in the owning note before promoting the indexed claim. Treat JSON as curated source pointers and concise projections. The repository’s lore notes remain the authoring surface.
+
+
+## Roadmap
+
+- **Global historical timeline.** Cover established and provisional eras with expandable periods and campaigns, parallel regional developments, and geographic context. Retain uncertain dates, durations, and partial ordering.
+- **Authored techniques and inheritances.** Index major authored techniques, sect-defining Canons and Scriptures, signature arts, secrets, and significant legacies. Record requirements, limits, functions, feats, creators, lineages, owners and known practitioners. Track possession and mastery separately and surface unfinished sect legacies. Routine procedural techniques are outside the initial catalogue.

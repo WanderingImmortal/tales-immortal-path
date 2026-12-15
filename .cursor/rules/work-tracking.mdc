@@ -100,6 +100,10 @@ significant work, update the affected slice and its verification in the owning
 note. When you find a contradiction, record it there and apply the existing
 design approval boundary to consequential choices.
 
+For a lore change or a change to a watched registry, follow
+[indexed lore reconciliation](../../docs/system-reconciliation.md#reconcile-indexed-lore)
+as part of the same PR handoff.
+
 Keep small changes to the relevant check. Do broader reviews of selected
 systems when requested. A reconciliation can be a brief update or handover,
 with no separate report file or recurring review required.

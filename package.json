@@ -9,6 +9,7 @@
   },
   "devDependencies": {
     "@playwright/test": "1.58.2",
+    "ajv": "8.18.0",
     "jimp": "^1.6.0",
     "polygon-clipping": "^0.15.7",
     "potrace": "^2.1.8"

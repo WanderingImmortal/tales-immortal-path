@@ -1,6 +1,7 @@
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
+import { checkSync } from './sync.mjs';
 
 const files = new Map([
     ['/', ['workspace.html', 'text/html']],
@@ -9,7 +10,8 @@ const files = new Map([
     ['/app.mjs', ['app.mjs', 'text/javascript']],
     ['/model.mjs', ['model.mjs', 'text/javascript']],
     ['/graph.mjs', ['graph.mjs', 'text/javascript']],
-    ['/api/atlas', ['atlas.json', 'application/json']]
+    ['/api/atlas', ['atlas.json', 'application/json']],
+    ['/api/sync', [null, 'application/json']]
 ]);
 
 export function createAtlasServer() {
@@ -22,7 +24,9 @@ export function createAtlasServer() {
         }
 
         try {
-            const bytes = await readFile(new URL(file[0], import.meta.url));
+            const bytes = file[0]
+                ? await readFile(new URL(file[0], import.meta.url))
+                : Buffer.from(JSON.stringify(await checkSync()));
             response.writeHead(200, {
                 'Content-Type': `${file[1]}; charset=utf-8`,
                 'Content-Length': bytes.length,

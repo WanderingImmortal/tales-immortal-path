@@ -1,6 +1,6 @@
 import {
     AUTHORITY, DEFAULT_FILTERS, GAP_LABEL, RELATIONSHIP_GROUPS, discussionBrief, edgeLabel, emptyFocus,
-    entityClaims, findEntities, groupOf, loadFocus, makeModel, project, saveFocus, timeline, visibleTo
+    entityClaims, findEntities, groupOf, loadFocus, makeModel, project, resolveEntityId, saveFocus, timeline, visibleTo
 } from './model.mjs';
 import { createGraph } from './graph.mjs';
 
@@ -31,6 +31,8 @@ let gaps = false;
 let collection = 'Capital Turn';
 let graph;
 let toastTimer;
+let syncReport;
+let syncPending = false;
 
 function announce(message) {
     clearTimeout(toastTimer);
@@ -261,6 +263,7 @@ function openInspector() {
 }
 
 function selectEntity(id, bringIntoView = false) {
+    id = resolveEntityId(model, id);
     if (!model.entities.has(id)) return;
     selected = id;
     inspectorTab = 'profile';
@@ -286,8 +289,8 @@ function persistFocus() {
 }
 
 function toggleFocus(id) {
-    if (!model.entities.has(id)) return;
     const inFocus = focus.ids.includes(id);
+    if (!inFocus && !model.entities.has(id)) return;
     focus.ids = inFocus ? focus.ids.filter(item => item !== id) : [...focus.ids, id];
     persistFocus();
     refresh();
@@ -299,7 +302,9 @@ function drawSession() {
     const restrictedIds = new Set(findEntities(model, '', filters.knowledge).map(entity => entity.id));
     el('session-body').innerHTML = `
         <label>Focus name<input id="focus-name" value="${escape(focus.name)}" placeholder="e.g. Phoenix succession" maxlength="100"></label>
-        <div class="session-members">${focus.ids.map(id => `<span class="focus-chip">${escape(restrictedIds.has(id) ? model.entities.get(id).label : 'Restricted entity')}
+        <div class="session-members">${focus.ids.map(id => `<span class="focus-chip">${escape(
+            !model.entities.has(id) ? `Unavailable profile · ${id}`
+                : restrictedIds.has(id) ? model.entities.get(id).label : 'Restricted entity')}
             <button type="button" data-remove-focus="${escape(id)}" aria-label="Remove from focus">×</button></span>`).join('')
             || '<p class="missing">Shift-select graph nodes or use Add to focus in the inspector.</p>'}</div>
         <label class="check-label"><input id="focus-neighbors" type="checkbox" ${focus.neighbors ? 'checked' : ''}> Include direct neighbours</label>
@@ -342,15 +347,74 @@ function exportGraph(scope) {
     announce('SVG downloaded');
 }
 
+function drawSync() {
+    if (!syncReport) return;
+    const { counts, checkedAt, currentRevision, indexDigest, findings, sources } = syncReport;
+    const needsReview = counts.review + counts.structural;
+    el('sync-indicator').dataset.state = needsReview ? 'review' : counts.unavailable ? 'pending' : 'checked';
+    el('sync-summary').innerHTML = `
+        <p><strong>${needsReview ? `${needsReview} ${needsReview === 1 ? 'finding' : 'findings'} to review`
+            : counts.unavailable ? 'Local check complete · some evidence unavailable' : 'No active review findings'}</strong></p>
+        <p class="muted">Checked ${escape(new Date(checkedAt).toLocaleString())} · Checkout ${escape(currentRevision?.slice(0, 12) ?? 'unavailable')} · Index ${escape(indexDigest.slice(0, 12))}</p>
+        <p class="muted">Coverage is partial by design. Unavailable evidence ${counts.unavailable} · Coverage candidates ${counts.coverage} · Deferred ${counts.deferred}</p>`;
+    const discoverable = new Set(findEntities(model, '', filters.knowledge).map(entity => entity.id));
+    const visibleClaims = new Set(model.claims.filter(claim => visibleTo(claim, filters.knowledge)).map(claim => claim.id));
+    const order = { structural: 0, review: 1, unavailable: 2, info: 3, coverage: 4 };
+    const cards = [...findings].sort((first, second) => order[first.level] - order[second.level]).map(finding => {
+        const navigable = finding.entities.filter(id => discoverable.has(id));
+        const claimIds = finding.claims.filter(id => visibleClaims.has(id));
+        return `<section class="sync-finding"><span class="tag">${escape(finding.deferral ? 'Deferred' : finding.level)}</span>
+            <p>${escape(finding.detail)}</p>
+            ${finding.path ? `<small>${escape(finding.path)}</small>` : ''}
+            ${claimIds.length ? `<p class="sync-claims">Claims ${claimIds.map(escape).join(', ')}</p>` : ''}
+            ${finding.deferral ? `<p>${escape(finding.deferral.scope)} · ${escape(finding.deferral.reason)}</p>` : ''}
+            <div class="timeline-links">${navigable.slice(0, 12).map(id =>
+                `<button class="entity-link" type="button" data-sync-entity="${escape(id)}">${escape(model.entities.get(id).label)} ›</button>`).join('')}</div>
+        </section>`;
+    }).join('');
+    el('sync-report').innerHTML = `${cards}<details class="sync-sources">
+        <summary>Evidence revisions (${sources.length})</summary>
+        ${sources.map(source => `<p><strong>${escape(source.scope)}</strong> · ${escape(source.status)}
+            <small>${escape(source.currentPath ?? source.path)}${source.currentLines ? `:${source.currentLines.start}–${source.currentLines.end}` : ''}</small>
+            <small>Indexed ${escape(source.indexedRevision.slice(0, 12))} → current ${escape(source.currentRevision?.slice(0, 12) ?? 'unavailable')}
+            ${source.pr ? ` · PR #${source.pr} ${escape(source.draftState)}${source.draftCheckedAt ? ` · observed ${escape(new Date(source.draftCheckedAt).toLocaleString())}` : ''}` : ''}</small></p>`).join('')}
+        </details>`;
+}
+
+async function updateSync() {
+    if (syncPending) return;
+    syncPending = true;
+    el('sync-summary').textContent = 'Checking local evidence…';
+    try {
+        const response = await fetch('/api/sync');
+        if (!response.ok) throw new Error('Sync check unavailable.');
+        syncReport = await response.json();
+        drawSync();
+    } catch {
+        el('sync-indicator').dataset.state = 'pending';
+        el('sync-summary').textContent = 'Check unavailable. Run node .github/lore-atlas/sync.mjs for details.';
+        el('sync-report').replaceChildren();
+        syncReport = undefined;
+    } finally {
+        syncPending = false;
+    }
+}
+
 function preset(name) {
     collection = name;
     view = 'graph';
     filters = name === 'War Legends' ? { ...DEFAULT_FILTERS, region: 'all', authority: 'all' } : { ...DEFAULT_FILTERS };
     gaps = name === 'War Legends';
-    selected = gaps ? 'person.soul-king' : 'person.flame-emperor';
+    selected = preferredProfile(gaps ? 'person.soul-king' : 'person.flame-emperor');
     inspectorTab = 'profile';
     refresh(true);
     if (gaps) announce('War Legends · includes working-source evidence');
+}
+
+function preferredProfile(id) {
+    const preferred = resolveEntityId(model, id);
+    return model.entities.has(preferred) ? preferred
+        : findEntities(model, '', filters.knowledge)[0]?.id ?? model.entities.keys().next().value;
 }
 
 const actions = {
@@ -371,6 +435,12 @@ const actions = {
     'legends-preset'() { preset('War Legends'); },
     'toggle-selected-focus'() { toggleFocus(selected); },
     'focus-session'() { drawSession(); el('session-dialog').showModal(); },
+    'open-sync'() {
+        if (syncReport) drawSync();
+        else void updateSync();
+        el('sync-dialog').showModal();
+    },
+    'check-sync'() { void updateSync(); },
     'clear-focus'() { focus.ids = []; persistFocus(); drawSession(); refresh(); },
     'prompt-dialog'() {
         el('prompt-scope').value = focus.ids.length ? 'focus' : 'entity';
@@ -406,6 +476,10 @@ function bind() {
         const button = event.target.closest('button');
         if (!button) return;
         if (button.dataset.action) actions[button.dataset.action]?.(button);
+        if (button.dataset.syncEntity) {
+            el('sync-dialog').close();
+            selectEntity(button.dataset.syncEntity, true);
+        }
         if (button.dataset.view) { view = button.dataset.view; refresh(); }
         if (button.dataset.entityLink) {
             if (button.hasAttribute('data-search-result')) el('search').value = '';
@@ -475,6 +549,7 @@ try {
     const response = await fetch('/api/atlas');
     if (!response.ok) throw new Error(`Atlas data returned HTTP ${response.status}.`);
     model = makeModel(await response.json());
+    selected = preferredProfile(selected);
     focus = loadFocus(model, localStorage);
     el('relationship-legend').innerHTML = [
         ['political','Faction & office'],['family','Kinship'],['event','Participation'],['conflict','Conflict']
@@ -487,6 +562,7 @@ try {
     if (matchMedia('(max-width: 760px)').matches) el('graph-legend').open = false;
     bind();
     refresh(true);
+    void updateSync();
 } catch (error) {
     console.error(error);
     el('projection-count').textContent = 'Atlas unavailable. Launch it with the local Atlas server.';

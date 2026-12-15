@@ -173,6 +173,17 @@ export function emptyFocus() {
     return { name: '', objectives: '', ids: [], neighbors: false, notes: [] };
 }
 
+export function resolveEntityId(model, id) {
+    const visited = new Set();
+    let current = id;
+    while (model.entities.get(current)?.redirectTo) {
+        if (visited.has(current)) return id;
+        visited.add(current);
+        current = model.entities.get(current).redirectTo;
+    }
+    return model.entities.has(current) ? current : id;
+}
+
 export function loadFocus(model, storage) {
     try {
         const saved = JSON.parse(storage.getItem(STORE_KEY));
@@ -180,7 +191,8 @@ export function loadFocus(model, storage) {
         return {
             name: typeof saved.name === 'string' ? saved.name : '',
             objectives: typeof saved.objectives === 'string' ? saved.objectives : '',
-            ids: [...new Set(saved.ids.filter(id => model.entities.has(id)))],
+            ids: [...new Set(saved.ids.filter(id => typeof id === 'string' && id)
+                .map(id => resolveEntityId(model, id)))],
             neighbors: saved.neighbors === true,
             notes: saved.notes.filter(note => NOTE_TYPES.has(note?.type) && typeof note.text === 'string')
                 .map(({ type, text }) => ({ type, text }))

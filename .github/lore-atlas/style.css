@@ -398,3 +398,20 @@ dialog::backdrop { background: #091013b8; }
     #note-form { grid-template-columns: 1fr; }
     .profile-header h2 { font-size: 31px; }
 }
+
+.sync-dot {
+    display: inline-block;
+    width: .52rem;
+    height: .52rem;
+    border-radius: 50%;
+    background: var(--faint);
+}
+.sync-dot[data-state="review"] { background: var(--gold); }
+.sync-dot[data-state="checked"] { background: var(--teal); }
+#sync-summary { display: grid; gap: 5px; margin-bottom: 12px; }
+.sync-finding { padding: 9px 0; border-top: 1px solid var(--edge); }
+.sync-claims { color: var(--muted); font-size: 11px; overflow-wrap: anywhere; }
+.sync-sources { border-top: 1px solid var(--edge); padding-top: 9px; }
+.sync-sources summary { cursor: pointer; color: var(--gold); }
+.sync-sources p { padding: 7px 0; border-bottom: 1px solid var(--edge); overflow-wrap: anywhere; }
+.sync-sources small { display: block; }

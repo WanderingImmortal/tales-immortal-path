@@ -13,6 +13,7 @@ and unresolved questions side by side.
 | What does the game do today? | Reachable production paths and observed behaviour. Tests demonstrate specific outcomes under stated conditions. Notes and PRs help locate the implementation and its history. |
 | Why was it decided? | The recorded rationale and dated approval or discussion linked from the decision. Mark unavailable reasoning unknown. |
 | What remains unfinished? | Reconcile accepted scope, current implementation, and verification. Keep exploratory ambitions separate from outstanding commitments. |
+| Where is a lore relationship indexed? | The [developer Lore Atlas](../.github/lore-atlas/README.md) links to pinned owning notes, draft evidence and implementation records. Use their recorded dispositions for authority. |
 | What should be built next? | The author's current priorities and approved direction, dependencies, and actionable Issues. [NOW](NOW.md) records immediate focus. Queue position conveys priority rather than design approval. |
 
 ## Where to look

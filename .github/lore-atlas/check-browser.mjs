@@ -37,11 +37,14 @@ async function getDownload(page, button) {
 
 try {
     // Both route boundaries and the visible UI are verified on an actual HTTP listener.
-    for (const path of ['/index.html', '/main.js', '/data.js', '/atlas.json', '/docs/', '/.github/lore-atlas/atlas.json']) {
+    for (const path of ['/index.html', '/main.js', '/data.js', '/atlas.json', '/maintenance.json', '/sync.mjs', '/docs/', '/.github/lore-atlas/atlas.json']) {
         assert.equal((await fetch(origin + path)).status, 404, path);
     }
     const document = await (await fetch(origin)).text();
     assert.ok(!/(?:src|href)=["'][^"']*(?:main\.js|data\.js|index\.html)/.test(document));
+    const report = await (await fetch(origin + '/api/sync')).json();
+    assert.ok(report.checkedAt && report.indexDigest);
+    assert.equal(report.coverage, 'Partial by design');
 
     const { context, page } = await launchPage({ viewport: { width: 1512, height: 960 } });
     const node = id => page.locator(`.graph-node[data-entity="${id}"]`);
@@ -49,6 +52,22 @@ try {
     const count = page.locator('#projection-count');
     await expect(count).toContainText('relationships');
     await expect(page.locator('#inspection h2')).toHaveText('Flame Emperor');
+    await page.getByRole('button', { name: 'Sync', exact: true }).click();
+    const sync = page.getByRole('dialog').filter({ has: page.getByRole('heading', { name: 'Atlas synchronisation' }) });
+    await expect(sync.getByText(/Coverage is partial by design/)).toBeVisible();
+    await expect(sync.getByText(/Evidence revisions/)).toBeVisible();
+    await page.route('**/api/sync', route => route.fulfill({ json: {
+        ...report, counts: { ...report.counts, review: 1, structural: 0 },
+        findings: [{
+            level: 'review', detail: 'Controlled browser case: the sword passage changed.',
+            path: 'docs/ideas/celestial-sword-sect.md', claims: ['claim.sword'], entities: ['person.sword-immortal']
+        }]
+    }}), { times: 1 });
+    await sync.getByRole('button', { name: 'Check again' }).click();
+    await expect(sync.getByText('1 finding to review')).toBeVisible();
+    await expect(sync.getByText('Claims claim.sword')).toBeVisible();
+    await sync.getByRole('button', { name: /Sword Immortal/ }).click();
+    await expect(page.locator('#inspection h2')).toHaveText('Sword Immortal');
     const initialZoom = await page.locator('#zoom-value').innerText();
     await page.getByRole('button', { name: 'Zoom in' }).click();
     await expect(page.locator('#zoom-value')).not.toHaveText(initialZoom);
@@ -186,10 +205,25 @@ try {
     await expect(session.getByText('Compare the Phoenix and Tian records in a future session.')).toBeVisible();
     await session.getByRole('button', { name: 'Done', exact: true }).click();
     await expect(page.locator('#focus-count')).toBeHidden();
+    await page.evaluate(() => {
+        const key = 'wandering-immortal-atlas-session-v1';
+        const saved = JSON.parse(localStorage.getItem(key));
+        saved.ids = ['person.removed'];
+        localStorage.setItem(key, JSON.stringify(saved));
+    });
+    await page.reload();
+    await expect(page.locator('#focus-count')).toHaveText('1');
+    await page.getByRole('button', { name: /^Focus / }).click();
+    await expect(session.getByText(/Unavailable profile · person.removed/)).toBeVisible();
+    await session.getByRole('button', { name: 'Remove from focus' }).click();
+    await expect(session.getByText('Compare the Phoenix and Tian records in a future session.')).toBeVisible();
     await context.close();
 
     const mobile = await launchPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
     assert.ok(await mobile.page.evaluate(() => document.documentElement.scrollWidth === innerWidth));
+    await mobile.page.getByRole('button', { name: 'Sync', exact: true }).tap();
+    await expect(mobile.page.getByRole('heading', { name: 'Atlas synchronisation' })).toBeVisible();
+    await mobile.page.getByRole('button', { name: 'Close synchronisation' }).tap();
     await expect(mobile.page.getByRole('button', { name: 'Open explorer' })).toBeVisible();
     await mobile.page.getByRole('button', { name: 'Open explorer' }).tap();
     await expect(mobile.page.getByRole('searchbox', { name: 'Find an entity' })).toBeVisible();
@@ -210,7 +244,7 @@ try {
         await phone.context.close();
     }
     assert.deepEqual(errors, []);
-    console.log('Atlas browser checks passed: maps, filters, inspector, timeline, focus, notes, prompt clipboard, SVG and phone layout.');
+    console.log('Atlas browser checks passed: maps, filters, inspector, timeline, focus, notes, prompt clipboard, SVG, Sync and phone layout.');
 } finally {
     await browser.close();
     server.close();
