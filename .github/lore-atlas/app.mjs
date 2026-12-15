@@ -1,6 +1,6 @@
 import {
-    AUTHORITY, DEFAULT_FILTERS, GAP_LABEL, RELATIONSHIP_GROUPS, discussionBrief, edgeLabel, emptyFocus,
-    entityClaims, findEntities, groupOf, loadFocus, makeModel, project, resolveEntityId, saveFocus, timeline, visibleTo
+    AUTHORITY, COLLECTIONS, DEFAULT_FILTERS, GAP_LABEL, GRAPH_PAGE_SIZE, RELATIONSHIP_GROUPS, discussionBrief, edgeLabel, emptyFocus,
+    entityClaims, findEntities, graphPage, groupOf, loadFocus, makeModel, neighborhood, orderForPages, project, resolveEntityId, saveFocus, timeline, visibleTo
 } from './model.mjs';
 import { createGraph } from './graph.mjs';
 
@@ -9,9 +9,7 @@ const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
 })[char]);
 
-const LABEL_GROUPS = [
-    ['Faction', '#70bead'], ['Character', '#a9bde2'], ['Event', '#d7b87e'], ['Place', '#a7afbf']
-];
+const LABEL_GROUPS = ['Faction', 'Character', 'Event', 'Place', 'Region', 'Office', 'Era', 'Concept'];
 const GAP_COLOR = {
     development_gap: '#79b5d8', deliberate_mystery: '#b6a1da', source_conflict: '#e59a86',
     identity_review: '#d6b171', provisional: '#c6a86e'
@@ -23,6 +21,9 @@ const NOTE_LABELS = ['Question', 'Objective', 'Decision', 'Parked idea'];
 let model;
 let focus = emptyFocus();
 let projection;
+let fullProjection;
+let pageIndex = 0;
+let localGraph = null;
 let filters = { ...DEFAULT_FILTERS };
 let selected = 'person.flame-emperor';
 let view = 'graph';
@@ -52,8 +53,9 @@ function entityLinks(ids) {
 function sourceLinks(ids) {
     return [...new Set(ids)].filter(id => model.sources.has(id)).map(id => {
         const source = model.sources.get(id);
+        const channel = source.pr ? `PR #${source.pr}` : ({ runtime: 'Runtime', audit: 'Audit' }[source.channel] ?? 'Main');
         return `<a class="source-link" href="${escape(source.url)}" target="_blank" rel="noopener noreferrer">
-            <span>${escape(source.owningScope)}</span><small>${source.pr ? `PR #${source.pr}` : 'main'} · ${escape(source.revision.slice(0, 7))} ›</small></a>`;
+            <span>${escape(source.owningScope)}</span><small>${escape(channel)} · ${escape(source.revision.slice(0, 7))} ›</small></a>`;
     }).join('');
 }
 
@@ -79,7 +81,7 @@ function filterLists() {
     const entities = [...model.entities.values()];
     const list = kind => entities.filter(entity => entity.kind === kind).map(({id,label}) => [id,label]);
     return {
-        type: ['Entity type', [['all','All entities'], ...LABEL_GROUPS.map(([label]) => [label, label + 's'])]],
+        type: ['Entity type', [['all','All entities'], ...LABEL_GROUPS.map(label => [label, label === 'Office' ? 'Offices' : label + 's'])]],
         region: ['Region', [['all','All regions'], ...list('region')]],
         era: ['Era', [['all','All eras'], ...list('era')]],
         relationship: ['Relationship', [['all','All relationships'], ...Object.entries(RELATIONSHIP_GROUPS)]],
@@ -98,7 +100,9 @@ function drawFilters() {
     el('gap-key').innerHTML = legendKeys.map(key => `<span class="gap-${key}"><i></i>${GAP_LEGEND[key]}</span>`).join('');
     el('gap-key').hidden = !gaps;
     el('toggle-gaps').setAttribute('aria-checked', String(gaps));
-    el('collection-name').textContent = collection;
+    el('collection-name').textContent = localGraph === 'focus' ? 'Current focus'
+        : localGraph ? `Connections · ${model.entities.get(localGraph).label}` : collection;
+    el('collection-picker').value = collection;
 }
 
 function drawSearch() {
@@ -126,14 +130,23 @@ function drawChrome() {
     el('empty-graph').hidden = projection.nodes.length > 0;
     for (const button of document.querySelectorAll('[data-view]')) button.setAttribute('aria-pressed', String(button.dataset.view === view));
     if (view === 'graph') {
-        el('projection-count').textContent = `${projection.nodes.length} entities · ${projection.edges.length} relationships`;
+        const pageCount = Math.ceil(fullProjection.nodes.length / GRAPH_PAGE_SIZE);
+        el('projection-count').textContent = `${fullProjection.nodes.length} entities · ${fullProjection.edges.length} relationships${pageCount > 1 ? ` · ${projection.nodes.length} on this page` : ''}`;
+        el('graph-pages').hidden = pageCount <= 1;
+        el('page-number').textContent = `${pageIndex + 1} / ${pageCount}`;
+        el('previous-page').disabled = pageIndex === 0;
+        el('next-page').disabled = pageIndex >= pageCount - 1;
     }
 }
 
+function claimEvidence(claim) {
+    return `<details class="claim-evidence"><summary>Evidence</summary>${sourceLinks(claim.evidence.map(ref => ref.source))}</details>`;
+}
+
 function claimItem(claim) {
-    const qualifiers = [AUTHORITY[claim.disposition], claim.truth !== 'asserted' ? claim.truth : '', claim.visibility.level !== 'public' ? claim.visibility.level : '']
+    const qualifiers = [AUTHORITY[claim.disposition], claim.truth !== 'asserted' ? claim.truth : '', claim.visibility.level !== 'public' ? claim.visibility.level : '', claim.qualifiers?.note]
         .filter(Boolean).join(' · ');
-    return `<div class="claim"><p>${escape(claim.object.value)}</p><small>${escape(qualifiers)}</small></div>`;
+    return `<div class="claim"><p>${escape(claim.object.value)}</p><small>${escape(qualifiers)}</small>${claimEvidence(claim)}</div>`;
 }
 
 function recordSection(title, claims, missing = 'Undeveloped in this slice.') {
@@ -145,7 +158,11 @@ function linkedSection(title, claims, id) {
         const outgoing = claim.subject === id;
         const other = outgoing ? claim.object.entity : claim.subject;
         const label = edgeLabel(claim);
-        return `<div>${buttonEntity(other)}<small>${claim.qualifiers?.symmetric ? '↔' : outgoing ? '→' : '←'} ${escape(label)} · ${escape(AUTHORITY[claim.disposition])}${claim.time?.era ? ` · ${escape(model.entities.get(claim.time.era).label)}` : ''}</small></div>`;
+        const time = [model.entities.get(claim.time?.era)?.label, claim.time?.note].filter(Boolean).join(' · ');
+        const bounds = [['From', claim.time?.startEvent], ['Until', claim.time?.endEvent]].filter(([, event]) => event);
+        return `<div>${buttonEntity(other)}<small>${claim.qualifiers?.symmetric ? '↔' : outgoing ? '→' : '←'} ${escape(label)} · ${escape(AUTHORITY[claim.disposition])}${time ? ` · ${escape(time)}` : ''}</small>
+            ${bounds.map(([when, event]) => `<div><small>${when}</small> ${buttonEntity(event)}</div>`).join('')}
+            ${claim.qualifiers?.note ? `<small>${escape(claim.qualifiers.note)}</small>` : ''}${claimEvidence(claim)}</div>`;
     }).join('')}</div>` : '<p class="missing">No indexed connections.</p>'}</section>`;
 }
 
@@ -191,12 +208,17 @@ function drawInspector() {
             content += recordSection('Consequences', facts('consequence'));
         }
         const historical = links.filter(claim => groupOf(connected(claim)) === 'Event');
-        const affiliations = links.filter(claim => groupOf(connected(claim)) === 'Faction' && ['leads','represents','defends','acts_for'].includes(claim.predicate));
+        const affiliations = links.filter(claim => groupOf(connected(claim)) === 'Faction' && ['leads','represents','defends','acts_for','affiliated_with'].includes(claim.predicate));
         const remaining = links.filter(claim => !historical.includes(claim) && !affiliations.includes(claim));
         if (profile === 'Character') content += linkedSection('Faction affiliations', affiliations, entity.id);
         if (profile === 'Event') content += linkedSection('Participants & factions', links, entity.id);
         else content += linkedSection('Historical involvement', historical, entity.id)
             + linkedSection('Relationships', profile === 'Character' ? remaining : [...affiliations, ...remaining], entity.id);
+        if (facts('account').length) content += recordSection('Other accounts', facts('account'));
+        if (facts('open_question').length) content += recordSection('Restricted open questions', facts('open_question'));
+        const regions = subjects.flatMap(claim => (claim.places ?? []).filter(place => place.precision === 'region').map(place => place.entity))
+            .filter(id => id !== entity.id);
+        if (regions.length && profile !== 'Event') content += `<section class="profile-section"><h3>Regions in indexed evidence</h3>${entityLinks(regions)}</section>`;
         if (issues.length) content += `<button type="button" class="text-button inspect-questions" data-inspector-tab="gaps">Review ${issues.length} open ${issues.length === 1 ? 'question' : 'questions'} →</button>`;
     }
     el('inspection').innerHTML = `
@@ -206,6 +228,7 @@ function drawInspector() {
             <h2>${escape(entity.label)}</h2>
             ${aliases.length ? `<p class="aliases">${aliases.map(alias => escape(alias.text)).join(' · ')}</p>` : ''}
             <button type="button" class="focus-button ${hasFocus ? 'in-focus' : ''}" data-action="toggle-selected-focus" aria-pressed="${hasFocus}">${hasFocus ? '✓ In focus' : '+ Add to focus'}</button>
+            <button type="button" class="focus-button" data-action="show-connections">Show connections</button>
         </div>
         <div class="profile-tabs" role="group" aria-label="Inspector sections">
             ${[['profile','Profile'],['sources','Sources'],['gaps',`Gaps${issues.length ? ' ' + issues.length : ''}`]].map(([id,label]) =>
@@ -247,14 +270,25 @@ function drawTimeline() {
         '<p class="empty-state">No events match the selected region, era and authority.</p>';
 }
 
-function refresh(relayout = false) {
-    projection = project(model, filters, collection);
+function refresh(relayout = false, reveal = null) {
+    fullProjection = project(model, filters, collection);
+    if (localGraph) fullProjection = neighborhood(fullProjection,
+        localGraph === 'focus' ? focus.ids : [localGraph], localGraph !== 'focus' || focus.neighbors);
+    fullProjection = orderForPages(fullProjection);
+    const previousPage = pageIndex;
+    const target = reveal && fullProjection.nodes.findIndex(node => node.id === reveal);
+    if (reveal && target >= 0) pageIndex = Math.floor(target / GRAPH_PAGE_SIZE);
+    pageIndex = Math.min(pageIndex, Math.max(0, Math.ceil(fullProjection.nodes.length / GRAPH_PAGE_SIZE) - 1));
+    const next = graphPage(fullProjection, pageIndex);
+    const nodesChanged = next.nodes.length !== projection?.nodes.length ||
+        next.nodes.some((node, index) => node.id !== projection.nodes[index].id);
+    projection = next;
     drawChrome();
     drawFilters();
     drawSearch();
     drawInspector();
     if (view === 'timeline') drawTimeline();
-    graph.update(projection, { selected, focus, gaps: gapPalette(), labels: true }, relayout);
+    graph.update(projection, { selected, focus, gaps: gapPalette(), labels: true }, relayout || nodesChanged || pageIndex !== previousPage);
 }
 
 function openInspector() {
@@ -273,7 +307,7 @@ function selectEntity(id, bringIntoView = false) {
         announce('This profile has evidence in the all-knowledge view.');
     }
     openInspector();
-    refresh();
+    refresh(false, id);
     graph.centerOn(id);
     if (bringIntoView && matchMedia('(max-width: 760px)').matches) {
         el('inspector').scrollIntoView({ block: 'start', behavior: 'instant' });
@@ -319,6 +353,7 @@ function drawSession() {
                 <p>${escape(note.text)}</p></article>`).join('') || '<p class="missing">Notes are saved on this device.</p>'}</div>
         </section>
         <div class="dialog-actions"><button type="button" class="text-button" data-action="clear-focus" ${focus.ids.length ? '' : 'disabled'}>Clear selection</button>
+            <button type="button" class="quiet" data-action="show-focus-graph" ${focus.ids.length ? '' : 'disabled'}>Map focus</button>
             <button type="button" class="primary" data-action="close-dialog">Done</button></div>`;
 }
 
@@ -340,7 +375,9 @@ function download(name, type, contents) {
 function exportGraph(scope) {
     const entries = Object.entries(filterLists()).map(([key,[, choices]]) =>
         choices.find(([value]) => value === filters[key])?.[1]).filter(Boolean);
-    const output = graph.export(scope, [[collection, ...entries.slice(0,3)].join(' · '), entries.slice(3).join(' · ')]);
+    const pageCount = Math.ceil(fullProjection.nodes.length / GRAPH_PAGE_SIZE);
+    const scopeLabel = [el('collection-name').textContent, pageCount > 1 ? `Page ${pageIndex + 1} of ${pageCount}` : null].filter(Boolean);
+    const output = graph.export(scope, [[...scopeLabel, ...entries.slice(0,3)].join(' · '), entries.slice(3).join(' · ')]);
     if (!output) return announce('No in-view entities to export for that scope.');
     download(`lore-atlas-${scope}.svg`, 'image/svg+xml', output);
     el('export-dialog').close();
@@ -402,13 +439,29 @@ async function updateSync() {
 
 function preset(name) {
     collection = name;
+    localGraph = null;
+    pageIndex = 0;
     view = 'graph';
-    filters = name === 'War Legends' ? { ...DEFAULT_FILTERS, region: 'all', authority: 'all' } : { ...DEFAULT_FILTERS };
+    filters = collectionFilters(name);
     gaps = name === 'War Legends';
     selected = preferredProfile(gaps ? 'person.soul-king' : 'person.flame-emperor');
     inspectorTab = 'profile';
     refresh(true);
     if (gaps) announce('War Legends · includes working-source evidence');
+}
+
+function collectionFilters(name) {
+    return name === 'Capital Turn' ? { ...DEFAULT_FILTERS } : { ...DEFAULT_FILTERS, region: 'all', authority: 'all' };
+}
+
+function showLocalGraph(id) {
+    localGraph = id;
+    pageIndex = 0;
+    collection = 'World Index';
+    filters = { ...collectionFilters(collection), knowledge: filters.knowledge };
+    view = 'graph';
+    refresh(true, id === 'focus' ? null : id);
+    if (matchMedia('(max-width: 760px)').matches) el('workspace').scrollIntoView({ block: 'start', behavior: 'instant' });
 }
 
 function preferredProfile(id) {
@@ -427,9 +480,15 @@ const actions = {
         el('open-inspector').hidden = !hidden;
     },
     'reset-filters'() {
-        filters = collection === 'War Legends' ? { ...DEFAULT_FILTERS, region: 'all', authority: 'all' } : { ...DEFAULT_FILTERS };
+        filters = collectionFilters(collection);
+        localGraph = null;
+        pageIndex = 0;
         refresh(true);
     },
+    'show-connections'() { showLocalGraph(selected); },
+    'show-focus-graph'() { el('session-dialog').close(); showLocalGraph('focus'); },
+    'previous-page'() { pageIndex = Math.max(0, pageIndex - 1); refresh(true); },
+    'next-page'() { pageIndex++; refresh(true); },
     'toggle-gaps'() { gaps = !gaps; refresh(); },
     'capital-preset'() { preset('Capital Turn'); },
     'legends-preset'() { preset('War Legends'); },
@@ -501,9 +560,15 @@ function bind() {
         const element = event.target;
         if (element.dataset.filter) {
             filters[element.dataset.filter] = element.value;
+            if (element.dataset.filter === 'region' && collection === 'Capital Turn' && element.value !== DEFAULT_FILTERS.region) {
+                collection = 'World Index';
+                localGraph = null;
+            }
+            pageIndex = 0;
             refresh(true);
             el(element.id)?.focus();
         }
+        if (element.id === 'collection-picker') preset(element.value);
         if (element.id === 'focus-neighbors') {
             focus.neighbors = element.checked;
             persistFocus();
@@ -551,9 +616,9 @@ try {
     model = makeModel(await response.json());
     selected = preferredProfile(selected);
     focus = loadFocus(model, localStorage);
-    el('relationship-legend').innerHTML = [
-        ['political','Faction & office'],['family','Kinship'],['event','Participation'],['conflict','Conflict']
-    ].map(([key,label]) => `<span class="legend-${key}"><i></i>${label}</span>`).join('');
+    el('collection-picker').innerHTML = COLLECTIONS.map(name => `<option>${name}</option>`).join('');
+    el('relationship-legend').innerHTML = Object.entries(RELATIONSHIP_GROUPS)
+        .map(([key,label]) => `<span class="legend-${key}"><i></i>${label}</span>`).join('');
     graph = createGraph(el('graph'), {
         select: id => selectEntity(id, true), toggleFocus,
         zoom: value => { el('zoom-value').textContent = `${Math.round(value * 100)}%`; }

@@ -50,7 +50,13 @@ export function openRepository(root) {
         return entries;
     }
 
-    const commit = revision => optional('rev-parse', '--verify', '--end-of-options', `${revision}^{commit}`)?.trim() || null;
+    const revisions = new Map();
+    function commit(revision) {
+        if (!revisions.has(revision)) {
+            revisions.set(revision, optional('rev-parse', '--verify', '--end-of-options', `${revision}^{commit}`)?.trim() || null);
+        }
+        return revisions.get(revision);
+    }
     const blobs = new Map();
     return {
         head: commit('HEAD'), commit, changes,

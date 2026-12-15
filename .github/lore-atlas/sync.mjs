@@ -67,6 +67,8 @@ export function validatePolicy(policy, entityIds) {
 export function buildReport({ data, policy, repo, drafts = {}, base, now = new Date() }) {
     const findings = [];
     const sources = [];
+    const indexChanges = { added: [], superseded: [] };
+    const claimIds = new Set(data.claims.map(claim => claim.id));
     const activeClaimIds = new Set(data.claims.filter(claim => claim.disposition !== 'superseded').map(claim => claim.id));
     const coverageBase = base ? repo.commit(base) : repo.commit(policy.coverageBaseline);
     const recordedObservations = new Set();
@@ -174,14 +176,23 @@ export function buildReport({ data, policy, repo, drafts = {}, base, now = new D
             const before = new Map(previous.claims.map(claim => [claim.id, claim]));
             for (const claim of data.claims) {
                 const old = before.get(claim.id);
-                if (!old || (old.disposition !== 'superseded' && claim.disposition === 'superseded')) {
-                    add({ code: old ? 'claim-superseded' : 'claim-indexed', level: 'info', key: claim.id,
-                        detail: `${claim.id} ${old ? 'is marked superseded' : 'was added to the index'}.`,
-                        claimIds: [claim.id] });
+                if (!old) indexChanges.added.push(claim.id);
+                else if (old.disposition !== 'superseded' && claim.disposition === 'superseded') indexChanges.superseded.push(claim.id);
+            }
+            for (const [code, ids, action] of [
+                ['claim-indexed', indexChanges.added, 'added to the index'],
+                ['claim-superseded', indexChanges.superseded, 'marked superseded']
+            ]) {
+                if (ids.length > 12) {
+                    add({ code: `${code}-batch`, level: 'info', key: coverageBase, version: ids.join('\n'),
+                        detail: `${ids.length} claims were ${action}. The sync JSON lists every claim ID under indexChanges.` });
+                } else {
+                    for (const id of ids) add({ code, level: 'info', key: id,
+                        detail: `${id} was ${action}.`, claimIds: [id] });
                 }
             }
             for (const old of previous.claims) {
-                if (!data.claims.some(claim => claim.id === old.id)) add({
+                if (!claimIds.has(old.id)) add({
                     code: 'claim-removed', level: 'review', key: old.id,
                     detail: `${old.id} was removed. Review history and dependent records.`,
                     entityIds: claimEndpoints(old), claimIds: [old.id]
@@ -199,7 +210,7 @@ export function buildReport({ data, policy, repo, drafts = {}, base, now = new D
     return {
         checkedAt: now.toISOString(), currentRevision: repo.head, indexDigest: hash(JSON.stringify(data)),
         coverageBase, coverage: 'Partial by design',
-        sources, findings, counts
+        sources, findings, counts, indexChanges
     };
 }
 

@@ -28,7 +28,8 @@ checkout is behind GitHub until you fetch.
 The **Sync** button runs the same local read-only comparison and shows when it
 finished. Open a linked profile from a review finding or expand **Evidence
 revisions**. The CLI additionally gives complete ID lists and finding IDs for
-agent handoffs. The check does not alter source documents or the index.
+agent handoffs. For batches of claim additions or supersessions, the `--json`
+output lists each affected ID in `indexChanges`. The check is read-only.
 
 | Finding | Policy |
 | --- | --- |
@@ -36,7 +37,7 @@ agent handoffs. The check does not alter source documents or the index.
 | Review | Changed passages, removed documents, ambiguous locations, draft lifecycle changes, or changed scoped runtime records need review. The existing index and its evidence stay readable. |
 | Unavailable | The commit or current draft state is missing locally. Obtain the relevant source or record the access limit. A shallow or offline checkout alone does not fail validation. |
 | Informational | Unique relocation, an observed changed draft head, and claim additions or supersessions are visible in the report. Unrelated prose changes are noted on the affected source row. |
-| Coverage | Changed uncited topic notes are candidates for future indexing. The Phase 2 slice is intentionally incomplete. |
+| Coverage | Changed uncited topic notes are candidates for future indexing. The [coverage report](coverage.md) describes what the index represents and where it is partial. |
 
 ## Update the index in a relevant PR
 

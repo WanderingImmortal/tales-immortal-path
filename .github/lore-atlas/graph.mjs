@@ -3,7 +3,7 @@ import { edgeLabel, focusMembers, groupOf, PREDICATE, RELATIONSHIP_GROUPS } from
 const NS = 'http://www.w3.org/2000/svg';
 const CARD_WIDTH = 174;
 const CARD_HEIGHT = 54;
-const COLORS = { political: '#66b1a0', conflict: '#d98878', event: '#cba96d', family: '#aaa5cf' };
+const COLORS = { political: '#66b1a0', conflict: '#d98878', event: '#cba96d', family: '#aaa5cf', mentorship: '#c693b6', geography: '#81a9d1' };
 const GROUP_STYLE = {
     Faction: ['#70bead','#182c2a','M2 4L9 1 16 4V10C16 13 12 16 9 17 6 16 2 13 2 10Z M6 8H12 M9 5V12'],
     Character: ['#a9bde2','#202b3a','M9 9A3 3 0 1 0 9 3 3 3 0 1 0 9 9 M3 15C3 10 15 10 15 15'],
@@ -36,12 +36,14 @@ export function layout(nodes, edges) {
     const lanes = groups.map(group => nodes.filter(node => {
         const kind = groupOf(node);
         return kind === group || (group === 'Other' && !groups.includes(kind));
-    })).filter(lane => lane.length);
+    })).flatMap(lane => Array.from({ length: Math.ceil(lane.length / 9) }, (_, index) =>
+        lane.slice(index * 9, (index + 1) * 9)));
     const positions = new Map();
+    const spacing = lanes.length > 3 ? 260 : 345;
 
     const arrange = () => {
         lanes.forEach((lane, column) => lane.forEach((node, row) => positions.set(node.id, {
-            x: column * 345 + 125,
+            x: column * spacing + 125,
             y: row * 77 - (lane.length - 1) * 38.5 + 320
         })));
     };
@@ -363,7 +365,7 @@ export function createGraph(surface, handlers) {
             const ids = new Set(nodes.map(node => node.id));
             const edges = projection.edges.filter(edge => ids.has(edge.subject) && ids.has(edge.object.entity));
             const box = bounds(nodes, positions);
-            const width = Math.max(620, box.width + 44);
+            const width = Math.max(Object.keys(COLORS).length * 131 + 24, box.width + 44);
             const height = box.height + 132;
             const output = svg('svg', { viewBox: `0 0 ${width} ${height}`, width, height, 'font-family': 'system-ui, sans-serif' });
             const title = scope === 'focus' ? 'Lore Atlas · Focus selection' : 'Lore Atlas · Filtered relationships';

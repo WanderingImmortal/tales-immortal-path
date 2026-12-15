@@ -38,7 +38,7 @@ jobs:
       - name: Validate Lore Atlas schema, references and maintenance
         run: |
           node .github/lore-atlas/validate.mjs
-          node --test .github/lore-atlas/sync.test.mjs
+          node --test .github/lore-atlas/*.test.mjs
       - name: Report Lore Atlas synchronisation
         env:
           ATLAS_PR_BASE: ${{ github.event.pull_request.base.sha }}
