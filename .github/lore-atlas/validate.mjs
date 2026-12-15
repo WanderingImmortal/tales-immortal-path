@@ -1,110 +1,140 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { execFileSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
-import { AUTHORITY, DEFAULT_FILTERS, GAP_LABEL, makeModel, PREDICATE, project, timeline } from './model.mjs';
+import { pathToFileURL } from 'node:url';
+import Ajv2020 from 'ajv/dist/2020.js';
+import { makeModel, PREDICATE } from './model.mjs';
+import { checkSync, validatePolicy } from './sync.mjs';
 
 const directory = new URL('./', import.meta.url);
-const root = fileURLToPath(new URL('../../', directory));
-const data = JSON.parse(await readFile(new URL('atlas.json', directory), 'utf8'));
-const schema = JSON.parse(await readFile(new URL('docs/audits/lore-atlas-phase-1/atlas.schema.json', new URL('../../', directory)), 'utf8'));
-assert.equal(data.schemaVersion, schema.properties.schemaVersion.const);
-for (const key of schema.required) assert.ok(Object.hasOwn(data, key), `Missing ${key}`);
+const repo = 'https://github.com/WanderingImmortal/tales-immortal-path';
 
-const ids = new Set();
-for (const key of ['sources', 'entities', 'claims', 'issues']) {
-    assert.ok(Array.isArray(data[key]), `${key} must be an array`);
-    for (const record of data[key]) {
-        assert.match(record.id, new RegExp(schema.$defs.id.pattern));
-        assert.ok(!ids.has(record.id), `Duplicate id ${record.id}`);
-        ids.add(record.id);
+function acyclic(ids, dependencies, label) {
+    const complete = new Set();
+    const path = new Set();
+    function visit(id) {
+        assert.ok(!path.has(id), `${label} cycle at ${id}`);
+        if (complete.has(id)) return;
+        path.add(id);
+        for (const dependency of dependencies(id)) visit(dependency);
+        path.delete(id);
+        complete.add(id);
     }
+    ids.forEach(visit);
 }
 
-const model = makeModel(data);
-const issues = new Set(data.issues.map(issue => issue.id));
-const claims = new Set(data.claims.map(claim => claim.id));
-const hasEntity = id => assert.ok(model.entities.has(id), `Unknown entity ${id}`);
-const requireEvidence = (evidence, id) => {
-    assert.ok(evidence?.length, `No evidence for ${id}`);
-    for (const ref of evidence) {
-        assert.ok(model.sources.has(ref.source), `Unknown source ${ref.source} in ${id}`);
-        assert.ok(schema.$defs.evidence.properties.role.enum.includes(ref.role), `Unknown evidence role for ${id}`);
-    }
-};
+export function validateAtlas(data, schema, policy) {
+    const ajv = new Ajv2020({ allErrors: true, strictTypes: false });
+    ajv.addFormat('uri', value => URL.canParse(value));
+    const validate = ajv.compile(schema);
+    assert.ok(validate(data), ajv.errorsText(validate.errors, { separator: '\n' }));
 
-let locallyVerified = 0;
-const external = [];
-for (const source of data.sources) {
-    assert.match(source.revision, /^[a-f0-9]{40}$/);
-    assert.ok(source.path.startsWith('docs/ideas/') && !source.path.includes('..'), `Invalid path for ${source.id}`);
-    const url = new URL(source.url);
-    const path = `/WanderingImmortal/tales-immortal-path/blob/${source.revision}/${source.path}`;
-    assert.equal(url.origin, 'https://github.com');
-    assert.equal(url.pathname, path);
-    assert.ok(source.lines.start > 0 && source.lines.end >= source.lines.start, `Invalid lines for ${source.id}`);
-    assert.equal(url.hash, `#L${source.lines.start}-L${source.lines.end}`);
+    const ids = new Set();
+    for (const records of [data.sources, data.entities, data.claims, data.issues]) {
+        for (const record of records) {
+            assert.ok(!ids.has(record.id), `Duplicate stable ID ${record.id}`);
+            ids.add(record.id);
+        }
+    }
+    const model = makeModel(data);
+    const issues = new Set(data.issues.map(issue => issue.id));
+    const claims = new Map(data.claims.map(claim => [claim.id, claim]));
+    const hasEntity = id => assert.ok(model.entities.has(id), `Unknown entity ${id}`);
+    const isEvent = id => ['event', 'agreement'].includes(model.entities.get(id)?.kind);
+    const requireEvidence = evidence => {
+        for (const ref of evidence) assert.ok(model.sources.has(ref.source), `Unknown source ${ref.source}`);
+    };
+    function requireTime(time) {
+        if (time?.era) assert.equal(model.entities.get(time.era)?.kind, 'era', `Invalid era ${time.era}`);
+        for (const id of [time?.startEvent, time?.endEvent, ...(time?.relative ?? []).map(item => item.target)].filter(Boolean)) {
+            assert.ok(isEvent(id), `Invalid event reference ${id}`);
+        }
+    }
 
-    try {
-        execFileSync('git', ['cat-file', '-e', `${source.revision}^{commit}`], { cwd: root, stdio: 'ignore' });
-    } catch {
-        // The app uses pinned open-PR citations without needing those refs fetched for local launch.
-        external.push(source.id);
-        continue;
+    for (const source of data.sources) {
+        const segments = source.path.split('/');
+        assert.ok(segments.every(segment => segment && !['.','..'].includes(segment)) &&
+            !/[\\\r\n\0:]/.test(source.path), `Invalid repository path for ${source.id}`);
+        assert.equal(source.channel === 'open_pr', Boolean(source.pr), `Invalid PR scope for ${source.id}`);
+        if (source.lines) assert.ok(source.lines.end >= source.lines.start, `Reversed lines for ${source.id}`);
+        const range = source.lines ? `#L${source.lines.start}-L${source.lines.end}` : '';
+        const permalink = `${repo}/blob/${source.revision}/${segments.map(encodeURIComponent).join('/')}`;
+        if (source.url) assert.ok(source.url === permalink + range ||
+            (!range && source.section && source.url.startsWith(permalink + '#')), `Invalid pinned URL for ${source.id}`);
     }
-    const text = execFileSync('git', ['show', `${source.revision}:${source.path}`], { cwd: root, encoding: 'utf8' });
-    assert.ok(source.lines.end <= text.trimEnd().split('\n').length, `Stale line locator for ${source.id}`);
-    locallyVerified++;
-}
-for (const entity of data.entities) {
-    assert.ok(entity.label.trim() && schema.$defs.entity.properties.kind.enum.includes(entity.kind), entity.id);
-    if (entity.redirectTo) hasEntity(entity.redirectTo);
-    for (const alias of entity.aliases ?? []) requireEvidence(alias.evidence, entity.id);
-}
-for (const claim of data.claims) {
-    hasEntity(claim.subject);
-    const target = claim.object.entity;
-    assert.notEqual(Boolean(target), Object.hasOwn(claim.object,'value'), `Provide exactly one object form for ${claim.id}`);
-    if (target) {
-        hasEntity(target);
-        assert.ok(PREDICATE[claim.predicate], `Unmapped relationship ${claim.predicate}`);
+
+    const externalKeys = new Set();
+    for (const entity of data.entities) {
+        if (entity.redirectTo) hasEntity(entity.redirectTo);
+        for (const alias of entity.aliases ?? []) {
+            requireEvidence(alias.evidence);
+            requireTime(alias.time);
+        }
+        for (const id of entity.externalIds ?? []) {
+            const source = model.sources.get(id.source);
+            assert.ok(source?.channel === 'runtime', `External ID ${id.key} requires runtime evidence`);
+            const key = `${source.path}:${id.registry}.${id.key}`;
+            assert.ok(!externalKeys.has(key), `Conflicting external ID ${key}`);
+            externalKeys.add(key);
+        }
     }
-    assert.ok(AUTHORITY[claim.disposition], `Invalid authority for ${claim.id}`);
-    assert.ok(schema.$defs.claim.properties.truth.enum.includes(claim.truth), `Invalid truth scope for ${claim.id}`);
-    assert.ok(schema.$defs.visibility.properties.level.enum.includes(claim.visibility.level), `Invalid audience for ${claim.id}`);
-    for (const id of [...(claim.visibility.holders ?? []), ...(claim.visibility.reportedBy ?? [])]) hasEntity(id);
-    requireEvidence(claim.evidence, claim.id);
-    if (claim.disposition === 'approved') {
-        assert.ok(claim.evidence.some(ref => ref.role === 'approval' && model.sources.get(ref.source).channel === 'main_note'),
-            `Approved claim needs owning main evidence: ${claim.id}`);
+    acyclic([...model.entities.keys()], id => [model.entities.get(id).redirectTo].filter(Boolean), 'Entity redirect');
+
+    const sequence = new Map();
+    for (const claim of data.claims) {
+        hasEntity(claim.subject);
+        const target = claim.object.entity;
+        if (target) {
+            hasEntity(target);
+            assert.ok(Object.hasOwn(PREDICATE, claim.predicate), `Unmapped relationship ${claim.predicate}`);
+        }
+        if (claim.predicate === 'participates_in') {
+            assert.ok(isEvent(target), `Participation must target an event: ${claim.id}`);
+        }
+        requireEvidence(claim.evidence);
+        if (claim.disposition === 'approved') {
+            assert.ok(claim.evidence.some(ref => ref.role === 'approval' &&
+                ['main_note','author_record'].includes(model.sources.get(ref.source).channel)),
+                `Approved claim needs owning approval evidence: ${claim.id}`);
+        }
+        for (const id of [...(claim.visibility.holders ?? []), ...(claim.visibility.reportedBy ?? [])]) hasEntity(id);
+        for (const id of claim.issues ?? []) assert.ok(issues.has(id), `Unknown issue ${id}`);
+        for (const id of claim.supersedes ?? []) {
+            assert.ok(claims.has(id), `Unknown superseded claim ${id}`);
+            assert.equal(claims.get(id).disposition, 'superseded', `Replaced claim ${id} requires superseded disposition`);
+        }
+        requireTime(claim.time);
+        for (const place of claim.places ?? []) {
+            if (place.entity) assert.ok(['site','place','region'].includes(model.entities.get(place.entity)?.kind), `Invalid place for ${claim.id}`);
+        }
+        if (claim.qualifiers?.allegiance) hasEntity(claim.qualifiers.allegiance);
+
+        if (claim.predicate === 'overview' && isEvent(claim.subject) && claim.disposition !== 'superseded') {
+            for (const anchor of claim.time?.relative ?? []) {
+                if (anchor.certainty !== 'asserted' || !['before', 'after', 'during'].includes(anchor.relation)) continue;
+                const [later, earlier] = anchor.relation === 'before' ? [anchor.target, claim.subject] : [claim.subject, anchor.target];
+                if (!sequence.has(later)) sequence.set(later, []);
+                sequence.get(later).push(earlier);
+            }
+        }
     }
-    for (const id of claim.issues ?? []) assert.ok(issues.has(id), `Unknown issue ${id}`);
-    for (const id of claim.supersedes ?? []) assert.ok(claims.has(id), `Unknown superseded claim ${id}`);
-    if (claim.time?.era) assert.equal(model.entities.get(claim.time.era)?.kind, 'era', `Invalid era for ${claim.id}`);
-    for (const id of [claim.time?.startEvent, claim.time?.endEvent, ...(claim.time?.relative ?? []).map(item => item.target)].filter(Boolean)) {
-        assert.ok(['event','agreement'].includes(model.entities.get(id)?.kind), `Invalid event reference ${id}`);
+    acyclic([...claims.keys()], id => claims.get(id).supersedes ?? [], 'Claim supersession');
+    acyclic([...sequence.keys()], id => sequence.get(id) ?? [], 'Asserted historical sequence');
+    for (const issue of data.issues) {
+        requireEvidence(issue.evidence);
+        issue.subjects.forEach(hasEntity);
     }
-    for (const place of claim.places ?? []) {
-        if (place.precision !== 'unknown') assert.ok(['site','place','region'].includes(model.entities.get(place.entity)?.kind), claim.id);
-    }
-    if (claim.qualifiers?.allegiance) hasEntity(claim.qualifiers.allegiance);
-}
-for (const issue of data.issues) {
-    assert.ok(GAP_LABEL[issue.kind], issue.id);
-    requireEvidence(issue.evidence, issue.id);
-    issue.subjects.forEach(hasEntity);
+    validatePolicy(policy, new Set(model.entities.keys()));
 }
 
-const wholeAtlas = Object.fromEntries(Object.keys(DEFAULT_FILTERS).map(key => [key, 'all']));
-const sequence = timeline(model, wholeAtlas);
-const phases = new Map(sequence.phases.flatMap((phase, index) => phase.map(event => [event.subject, index])));
-assert.ok(phases.get('event.garden-walk') < phases.get('event.seven-days'));
-assert.ok(phases.get('event.seven-days') < phases.get('event.ember-crown'));
-assert.ok(phases.get('event.ember-crown') < phases.get('event.phoenix-truce'));
-assert.ok(sequence.undated.some(claim => claim.subject === 'event.time-envoy-battle'));
-const publicGraph = project(model, DEFAULT_FILTERS);
-assert.ok(publicGraph.nodes.some(({ id }) => id === 'person.flame-emperor'));
-assert.ok(!publicGraph.edges.some(({ id }) => id === 'claim.demon-clone'));
-assert.ok(project(model, wholeAtlas, 'War Legends').nodes.some(({ id }) => id === 'person.soul-king'));
-console.log(`Validated ${data.entities.length} entities, ${data.claims.length} claims and ${data.issues.length} gap records.`);
-console.log(`Checked ${locallyVerified} pinned source files locally. Source refs outside this checkout: ${external.join(', ') || 'none'}.`);
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+    const read = async path => JSON.parse(await readFile(new URL(path, directory), 'utf8'));
+    const [data, schema, policy] = await Promise.all([
+        read('atlas.json'), read('../../docs/audits/lore-atlas-phase-1/atlas.schema.json'), read('maintenance.json')
+    ]);
+    validateAtlas(data, schema, policy);
+    const report = await checkSync();
+    assert.equal(report.counts.structural, 0, report.findings.filter(item =>
+        item.level === 'structural').map(item => `${item.path}: ${item.detail}`).join('\n'));
+    console.log(`Validated schema and references for ${data.entities.length} entities, ${data.claims.length} claims and ${data.issues.length} gap records.`);
+    console.log(`${report.sources.filter(source => source.indexedLines).length}/${data.sources.length} pinned locators checked locally. Run sync.mjs for review, availability and coverage findings.`);
+}

@@ -18,6 +18,7 @@
         <nav class="view-switch" aria-label="Atlas views">
             <button type="button" data-view="graph" aria-pressed="true"><span aria-hidden="true">⌘</span> Relationships</button>
             <button type="button" data-view="timeline" aria-pressed="false"><span aria-hidden="true">≡</span> Timeline</button>
+            <button type="button" data-action="open-sync">Sync <span id="sync-indicator" class="sync-dot" data-state="pending" aria-hidden="true"></span></button>
         </nav>
         <div class="header-actions">
             <button class="quiet compact" type="button" data-action="focus-session"><span aria-hidden="true">◎</span> Focus <span id="focus-count" class="count-tag" hidden></span></button>
@@ -113,6 +114,13 @@
         <div class="dialog-heading"><h2>Export graph</h2><button class="icon-button" type="button" data-action="close-dialog" aria-label="Close export">×</button></div>
         <p>The SVG uses the current graph filters and information visibility.</p>
         <div class="dialog-actions"><button class="quiet" type="button" data-action="export-focus">Export focus</button><button class="primary" type="button" data-action="export-visible">Export filtered graph</button></div>
+    </dialog>
+
+    <dialog id="sync-dialog">
+        <div class="dialog-heading"><h2>Atlas synchronisation</h2><button class="icon-button" type="button" data-action="close-dialog" aria-label="Close synchronisation">×</button></div>
+        <div id="sync-summary" aria-live="polite"></div>
+        <div id="sync-report"></div>
+        <div class="dialog-actions"><button class="quiet" type="button" data-action="check-sync">Check again</button></div>
     </dialog>
 
     <div id="toast" class="toast" role="status" hidden></div>

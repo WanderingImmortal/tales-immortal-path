@@ -215,7 +215,8 @@ export function createGraph(surface, handlers) {
         scene.setAttribute('transform', `translate(${view.x},${view.y}) scale(${view.scale})`);
         edgesLayer.replaceChildren();
         labelsLayer.replaceChildren();
-        const members = focusMembers(options.focus, projection.edges);
+        const members = focusMembers({ ...options.focus,
+            ids: options.focus.ids.filter(id => positions.has(id)) }, projection.edges);
         drawEdges(edgesLayer, labelsLayer, projection.edges, positions, {
             prefix: 'atlas-arrow', labels: options.labels, members, selected: options.selected
         });

@@ -56,6 +56,21 @@ Correct a stale scoped status when the evidence supports it. Use the existing
 approval boundary for design choices. Queue actionable next work through the
 existing Issue convention.
 
+## Reconcile indexed lore
+
+For a relevant lore PR, locate the owning passages and review the affected Atlas
+claims, relationships, and events. Apply the same check to changes in a watched
+implementation registry. Keep approved lore, corrections, provisional ideas,
+superseded accounts, and implementation evidence in their respective scopes.
+Record intentional mysteries separately from undeveloped information. Leave
+authority and historical or in-world visibility attached to each assertion.
+Unrelated gameplay work only needs the shared checks.
+
+Use the [Atlas maintenance procedure](../.github/lore-atlas/maintenance.md) for the
+local report, update and validation commands, and scoped deferrals. Record
+unresolved dependencies in the PR handoff and keep creative approval in the
+owning note.
+
 ## Report on a substantial review
 
 Lead with a short plain-English summary for mobile review:

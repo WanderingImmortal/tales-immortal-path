@@ -30,11 +30,21 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '24'
       - run: npm ci --ignore-scripts
+      - name: Validate Lore Atlas schema, references and maintenance
+        run: |
+          node .github/lore-atlas/validate.mjs
+          node --test .github/lore-atlas/sync.test.mjs
+      - name: Report Lore Atlas synchronisation
+        env:
+          ATLAS_PR_BASE: ${{ github.event.pull_request.base.sha }}
+        run: node .github/lore-atlas/sync.mjs --base "$ATLAS_PR_BASE"
       - run: npx playwright install --with-deps --only-shell chromium
+      - run: node .github/lore-atlas/check-browser.mjs
       - run: npm run test:browser
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: failure()

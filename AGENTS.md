@@ -7,7 +7,7 @@ Project rules live in [`.cursor/rules/`](.cursor/rules/) and **apply to local an
 | `agent-organization.mdc` | Chat titles `[L·WIP]` / `[C·PR#N]`, one branch per agent, status script |
 | `github-branch-workflow.mdc` | `cursor/*` branches, push, open PRs, and explain changes in plain English |
 | `pre-pr-safety-checks.mdc` | Run unified verification before PRs and fix in-scope failures |
-| [`work-tracking.mdc`](.cursor/rules/work-tracking.mdc) | Discover dependencies, preserve design decisions, and reconcile scoped gameplay changes |
+| [`work-tracking.mdc`](.cursor/rules/work-tracking.mdc) | Discover dependencies, preserve decisions, and reconcile scoped gameplay and lore changes |
 | `client-migration-guardrails.mdc` | Require approval before changes that raise client or engine migration cost |
 
 ## Verification
@@ -31,6 +31,8 @@ and which gameplay paths the scenario exercises.
 
 Use the [Design Authority Map](docs/design-authority.md) to find the owning
 decision during discovery and reconciliation.
+For lore changes and changes to indexed registries, follow the
+[Lore Atlas reconciliation workflow](docs/system-reconciliation.md#reconcile-indexed-lore).
 
 | Layer | Location |
 |-------|----------|
