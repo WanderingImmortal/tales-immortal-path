@@ -2,3 +2,10 @@
 [build]
   publish = "."
   command = "echo 'No build — static HTML/JS game'"
+
+# The developer Atlas is only served by its loopback server.
+[[redirects]]
+  from = "/.github/lore-atlas/*"
+  to = "/404.html"
+  status = 404
+  force = true
