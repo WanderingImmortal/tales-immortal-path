@@ -1,6 +1,8 @@
 export const KIND_LABEL = {
     person: 'Character', being: 'Character', faction: 'Faction', polity: 'Faction',
-    event: 'Event', agreement: 'Event', place: 'Place', site: 'Place', region: 'Region', era: 'Era'
+    event: 'Event', agreement: 'Event', place: 'Place', site: 'Place', region: 'Region', era: 'Era',
+    office: 'Office', dynasty: 'Faction', concept: 'Concept', ability: 'Concept', attainment: 'Concept',
+    inheritance: 'Concept', treasure: 'Concept', physique: 'Concept'
 };
 
 export const AUTHORITY = {
@@ -24,7 +26,15 @@ export const PREDICATE = {
     creates: ['political', 'Creates', 'Faction & office'],
     opposes: ['conflict', 'Opposes', 'Conflict'],
     executes: ['conflict', 'Executes', 'Conflict'],
-    possible_discovery_at: ['event', 'Possible discovery', 'Participation']
+    possible_discovery_at: ['geography', 'Possible discovery', 'Geography & access'],
+    kinship: ['family', 'Kinship', 'Kinship'],
+    mentors: ['mentorship', 'Mentorship', 'Mentorship'],
+    affiliated_with: ['political', 'Affiliation', 'Faction & office'],
+    political_tie: ['political', 'Political tie', 'Faction & office'],
+    conflict_with: ['conflict', 'Conflict', 'Conflict'],
+    association: ['event', 'Association', 'Participation'],
+    historical_association: ['event', 'Historical connection', 'Participation'],
+    location_association: ['geography', 'Location association', 'Geography & access']
 };
 export const RELATIONSHIP_GROUPS = Object.fromEntries(Object.values(PREDICATE).map(([kind,,label]) => [kind, label]));
 export const DEFAULT_FILTERS = Object.freeze({
@@ -32,6 +42,49 @@ export const DEFAULT_FILTERS = Object.freeze({
     relationship: 'all', authority: 'approved', knowledge: 'public'
 });
 const OPEN_FILTERS = Object.fromEntries(Object.keys(DEFAULT_FILTERS).map(key => [key, 'all']));
+export const COLLECTIONS = ['Capital Turn', 'War Legends', 'Ancients & Sites', 'Faction Index', 'World Index'];
+export const GRAPH_PAGE_SIZE = 32;
+const CAPITAL_ENTITIES = new Set([
+    "era.dao-wars",
+    "era.imperial-sky",
+    "place.heartlands",
+    "place.tianjing",
+    "place.ember-crown",
+    "place.solitary-sword",
+    "place.lotus-valley",
+    "place.ashen-garden",
+    "place.emberwild",
+    "org.tian",
+    "org.celestial-sword",
+    "org.golden-phoenix",
+    "org.jade-lotus",
+    "org.heavenly-demon",
+    "org.void-temple",
+    "org.hollow-throne",
+    "org.sanctuary",
+    "person.tian-immortal",
+    "person.tian-emperor",
+    "person.sword-immortal",
+    "person.flame-emperor",
+    "person.phoenix-immortal",
+    "person.leng-shuyu",
+    "person.heavenly-demon",
+    "person.demon-blood-clone",
+    "person.soul-king",
+    "person.sanctuary-zither",
+    "person.river-time-envoy",
+    "person.black-flame-queen",
+    "event.tian-siege",
+    "event.garden-walk",
+    "event.seven-days",
+    "event.ember-crown",
+    "event.phoenix-truce",
+    "event.lotus-bluff",
+    "event.archive-oath",
+    "event.charter",
+    "event.soul-king-clash",
+    "event.time-envoy-battle"
+]);
 
 export function groupOf(entity) {
     return KIND_LABEL[entity.kind] ?? entity.kind;
@@ -61,36 +114,74 @@ export function makeModel(data) {
             addIndex(claimsByEntity, claim.object.entity, claim);
         }
     }
+    const discoverable = { public: new Set(), all: new Set() };
+    const legendIds = new Set(['person.da-chi']);
+    for (const claim of data.claims) {
+        const endpoints = [claim.subject, claim.object.entity].filter(Boolean);
+        for (const id of endpoints) {
+            discoverable.all.add(id);
+            if (visibleTo(claim, 'public')) discoverable.public.add(id);
+            if (claim.evidence.some(ref => sources.get(ref.source)?.pr === 266)) legendIds.add(id);
+        }
+    }
+    const searchEntries = [...entities.values()].map(entity => [entity,
+        [entity.label, groupOf(entity), ...(entity.aliases ?? []).map(alias => alias.text)].join(' ').toLowerCase()
+    ]).sort(([first], [second]) => first.label.localeCompare(second.label));
     for (const issue of data.issues) {
         for (const id of issue.subjects) addIndex(issuesByEntity, id, issue);
     }
-    return { ...data, entities, sources, claimsByEntity, issuesByEntity };
+    return { ...data, entities, sources, claimsByEntity, issuesByEntity, discoverable, legendIds, searchEntries };
 }
 
-function inContext(claim, filters) {
+function inAuthorityAndTime(claim, filters) {
     return visibleTo(claim, filters.knowledge) &&
         (filters.authority === 'all' || claim.disposition === filters.authority) &&
-        (filters.era === 'all' || claim.time?.era === filters.era) &&
-        (filters.region === 'all' || claim.places?.some(place => place.entity === filters.region));
+        (filters.era === 'all' || claim.time?.era === filters.era);
+}
+
+function matchesRegion(claim, region) {
+    return region === 'all' || (claim.places ?? []).some(place => place.entity === region);
 }
 
 function sourceScope(model, collection) {
-    if (collection !== 'War Legends') return null;
-    return new Set(model.claims.filter(claim =>
-        claim.evidence.some(ref => model.sources.get(ref.source)?.pr === 266)
-    ).flatMap(claim => [claim.subject, claim.object.entity].filter(Boolean)));
+    if (collection === 'Capital Turn') return CAPITAL_ENTITIES;
+    if (collection === 'War Legends') return model.legendIds;
+    if (collection === 'Ancients & Sites') {
+        const ages = new Set(['era.primordial', 'era.early-heaven', 'era.golden', 'era.warring-states']);
+        return new Set([
+            ...[...model.entities.values()].filter(entity => entity.kind === 'site' || ages.has(entity.id)).map(entity => entity.id),
+            ...model.claims.filter(claim => ages.has(claim.time?.era) ||
+                claim.evidence.some(ref => /^(src\.(taxonomy|hunt|sites|prisoner|grounds|scratch|dune)-)/.test(ref.source)))
+                .flatMap(claim => [claim.subject, claim.object.entity].filter(Boolean))
+        ]);
+    }
+    if (collection === 'Faction Index') {
+        return new Set([...model.entities.values()].filter(entity => groupOf(entity) === 'Faction').map(entity => entity.id));
+    }
+    return null;
 }
 
 export function project(model, filters, collection) {
     const scope = sourceScope(model, collection);
-    const contexts = model.claims.filter(claim => inContext(claim, filters) &&
-        (!scope || scope.has(claim.subject)));
+    const eligible = model.claims.filter(claim => inAuthorityAndTime(claim, filters) &&
+        (!scope || (scope.has(claim.subject) && (!claim.object.entity || scope.has(claim.object.entity)))));
+    const regionalMembers = new Set();
+    if (filters.region !== 'all') {
+        for (const claim of eligible) {
+            if (!matchesRegion(claim, filters.region)) continue;
+            regionalMembers.add(claim.subject);
+            if (claim.object.entity) regionalMembers.add(claim.object.entity);
+        }
+    }
+    const contexts = eligible.filter(claim => matchesRegion(claim, filters.region) ||
+        (claim.object.entity && !claim.places?.some(place => place.precision === 'region') &&
+            (regionalMembers.has(claim.subject) || regionalMembers.has(claim.object.entity))));
     const included = new Set(contexts.flatMap(claim => [claim.subject, claim.object.entity].filter(Boolean)));
     const connected = new Set(contexts.filter(claim => PREDICATE[claim.predicate])
         .flatMap(claim => [claim.subject, claim.object.entity]));
     const nodes = [...model.entities.values()].filter(entity =>
         included.has(entity.id) && (filters.type === 'all'
-            ? ['Faction', 'Character', 'Event'].includes(groupOf(entity)) || connected.has(entity.id)
+            ? collection !== 'Capital Turn' || ['Faction', 'Character', 'Event'].includes(groupOf(entity)) || connected.has(entity.id)
             : groupOf(entity) === filters.type));
     const ids = new Set(nodes.map(node => node.id));
     const edges = contexts.filter(claim => PREDICATE[claim.predicate] &&
@@ -103,15 +194,52 @@ export function project(model, filters, collection) {
     return { nodes, edges };
 }
 
+export function neighborhood(projection, ids, includeNeighbors = true) {
+    const selected = new Set(ids);
+    const connected = includeNeighbors ? projection.edges.filter(edge =>
+        selected.has(edge.subject) || selected.has(edge.object.entity)) : [];
+    const members = new Set([...ids, ...connected.flatMap(edge => [edge.subject, edge.object.entity])]);
+    return {
+        nodes: projection.nodes.filter(node => members.has(node.id)),
+        edges: projection.edges.filter(edge => members.has(edge.subject) && members.has(edge.object.entity))
+    };
+}
+
+export function graphPage(projection, page, size = GRAPH_PAGE_SIZE) {
+    const nodes = projection.nodes.slice(page * size, (page + 1) * size);
+    const ids = new Set(nodes.map(node => node.id));
+    return { nodes, edges: projection.edges.filter(edge => ids.has(edge.subject) && ids.has(edge.object.entity)) };
+}
+
+export function orderForPages(projection) {
+    if (projection.nodes.length <= GRAPH_PAGE_SIZE) return projection;
+    const byId = new Map(projection.nodes.map(node => [node.id, node]));
+    const neighbors = new Map();
+    for (const edge of projection.edges) {
+        addIndex(neighbors, edge.subject, edge.object.entity);
+        addIndex(neighbors, edge.object.entity, edge.subject);
+    }
+    const remaining = new Set(byId.keys());
+    const ordered = [];
+    for (const id of remaining) {
+        const queue = [id];
+        remaining.delete(id);
+        for (let index = 0; index < queue.length; index++) {
+            const current = queue[index];
+            ordered.push(byId.get(current));
+            for (const neighbor of neighbors.get(current) ?? []) {
+                if (remaining.delete(neighbor)) queue.push(neighbor);
+            }
+        }
+    }
+    return { nodes: ordered, edges: projection.edges };
+}
+
 export function findEntities(model, query, knowledge) {
-    const discoverable = new Set(model.claims.filter(claim => visibleTo(claim, knowledge))
-        .flatMap(claim => [claim.subject, claim.object.entity].filter(Boolean)));
+    const ids = model.discoverable[knowledge] ?? model.discoverable.public;
     const terms = query.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
-    return [...model.entities.values()].filter(entity => {
-        const keywords = [entity.label, groupOf(entity), ...(entity.aliases ?? []).map(alias => alias.text)]
-            .join(' ').toLocaleLowerCase();
-        return discoverable.has(entity.id) && terms.every(term => keywords.includes(term));
-    }).sort((first, second) => first.label.localeCompare(second.label));
+    return model.searchEntries.filter(([entity, keywords]) =>
+        ids.has(entity.id) && terms.every(term => keywords.includes(term))).map(([entity]) => entity);
 }
 
 export function entityClaims(model, id, knowledge) {
@@ -120,10 +248,14 @@ export function entityClaims(model, id, knowledge) {
 
 export function timeline(model, filters, collection) {
     const scope = sourceScope(model, collection);
-    const entries = model.claims.filter(claim => claim.predicate === 'overview' &&
-        groupOf(model.entities.get(claim.subject)) === 'Event' && inContext(claim, filters) &&
-        (!scope || scope.has(claim.subject)));
-    const byId = new Map(entries.map(claim => [claim.subject, claim]));
+    const byId = new Map();
+    for (const claim of model.claims) {
+        if (claim.predicate !== 'overview' || groupOf(model.entities.get(claim.subject)) !== 'Event' ||
+            !inAuthorityAndTime(claim, filters) || !matchesRegion(claim, filters.region) || (scope && !scope.has(claim.subject))) continue;
+        const indexed = byId.get(claim.subject);
+        if (!indexed || (indexed.disposition === 'superseded' && claim.disposition !== 'superseded')) byId.set(claim.subject, claim);
+    }
+    const entries = [...byId.values()];
     const prerequisites = new Map(entries.map(claim => [claim.subject, new Set()]));
     const anchors = new Map(entries.map(claim => [claim.subject, new Set()]));
 
@@ -245,7 +377,8 @@ export function discussionBrief(model, focus, ids, mode, filters, { includeNotes
         const target = claim.object.entity;
         if (target && filters.relationship !== 'all' && PREDICATE[claim.predicate]?.[0] !== filters.relationship) continue;
         const time = claim.time?.era ? ` · ${printLabel(claim.time.era)}` : '';
-        const qualifier = claim.qualifiers?.note ? ` — ${claim.qualifiers.note}` : '';
+        const notes = [claim.time?.note, claim.qualifiers?.note].filter(Boolean);
+        const qualifier = notes.length ? ` — ${notes.join(' · ')}` : '';
         lines.push(`- [${AUTHORITY[claim.disposition]} · ${claim.truth} · ${claim.visibility.level}${time}] ${printLabel(claim.subject)} — ${edgeLabel(claim)}: ${target ? printLabel(target) : claim.object.value}${qualifier}`);
         if (target && groupOf(model.entities.get(target)) === 'Event') relatedEvents.add(target);
         if (groupOf(model.entities.get(claim.subject)) === 'Event') relatedEvents.add(claim.subject);

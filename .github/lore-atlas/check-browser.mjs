@@ -104,7 +104,7 @@ try {
     await expect(inspector.getByRole('link', { name: /Sword Ancestor’s wartime role/ })).toHaveAttribute('href', /41db894.*celestial-sword-sect\.md#L35-L85/);
     await inspector.getByRole('button', { name: /^Gaps/ }).click();
     await expect(inspector.getByText('Source conflict', { exact: true })).toBeVisible();
-    await expect(inspector.getByText('Intentional mystery', { exact: true })).toBeVisible();
+    await expect(inspector.getByText('Intentional mystery', { exact: true }).first()).toBeVisible();
 
     await page.getByRole('switch', { name: 'Show worldbuilding gaps' }).click();
     await expect(page.locator('#gap-key')).toBeVisible();
@@ -114,7 +114,7 @@ try {
     await expect(node('person.flame-emperor')).toHaveCount(1);
     await page.locator('#filter-region').selectOption('place.emberwild');
     await expect(page.locator('#empty-graph')).toBeVisible();
-    await page.getByRole('button', { name: 'Reset', exact: true }).click();
+    await page.getByRole('button', { name: 'Capital Turn', exact: true }).click();
     await page.locator('#filter-era').selectOption('era.imperial-sky');
     await expect(node('event.garden-walk')).toHaveCount(0);
     await page.locator('#filter-era').selectOption('all');
@@ -220,6 +220,49 @@ try {
     await expect(session.getByText(/Unavailable profile · person.removed/)).toBeVisible();
     await session.getByRole('button', { name: 'Remove from focus' }).click();
     await expect(session.getByText('Compare the Phoenix and Tian records in a future session.')).toBeVisible();
+    await session.getByRole('button', { name: 'Done', exact: true }).click();
+
+    const collections = page.getByRole('combobox', { name: 'Browse collections' });
+    await collections.selectOption('World Index');
+    await expect(map.locator('.graph-node')).toHaveCount(32);
+    const firstPage = await map.locator('.graph-node').first().getAttribute('data-entity');
+    await page.locator('#graph-pages').getByRole('button', { name: 'Next' }).click();
+    await expect(map.locator('.graph-node').first()).not.toHaveAttribute('data-entity', firstPage);
+    await expect(map.locator('.graph-node')).toHaveCount(32);
+    await page.getByRole('button', { name: 'Export SVG' }).click();
+    assert.match(await getDownload(page, 'Export filtered graph'), /World Index · Page 2 of /);
+
+    for (const [region, name, id] of [
+        ['place.heartlands', 'Yun Jian', 'person.yun-jian'],
+        ['place.frostbite', 'Yin Maiden Palace', 'org.yin-maiden'],
+        ['place.dustbone', 'Threshold City', 'place.threshold'],
+        ['place.jade', 'Storm Dragon Sect', 'org.storm-dragon'],
+        ['place.emberwild', 'Emberwild Collective', 'org.emberwild']
+    ]) {
+        await page.locator('#filter-region').selectOption(region);
+        await expect(map.locator('.graph-node').first()).toBeVisible();
+        await search.fill(name);
+        await page.locator(`[data-search-result][data-entity-link="${id}"]`).click();
+        await expect(page.locator('#inspection h2')).toContainText(name);
+    }
+
+    await search.fill('Dune Sovereign');
+    await page.locator('[data-search-result][data-entity-link="person.dune-sovereign"]').click();
+    await expect(inspector.getByText(/sustains a grand array out of responsibility/)).toHaveCount(0);
+    await page.locator('#filter-knowledge').selectOption('all');
+    await expect(inspector.getByText(/sustains a grand array out of responsibility/)).toBeVisible();
+    await page.locator('#filter-knowledge').selectOption('public');
+
+    await search.fill('Da Chi');
+    await page.locator('[data-search-result][data-entity-link="person.da-chi"]').click();
+    await inspector.getByRole('button', { name: 'Show connections' }).click();
+    await expect(page.locator('#collection-name')).toContainText('Connections · Da Chi');
+    await expect(node('person.da-chi')).toBeVisible();
+    await inspector.getByRole('button', { name: 'Add to focus' }).click();
+    await page.getByRole('button', { name: /Discussion prompts/ }).click();
+    assert.match(await prompt.inputValue(), /Da Chi/);
+    assert.match(await prompt.inputValue(), /https:\/\/github\.com\/WanderingImmortal/);
+    await page.getByRole('button', { name: 'Close prompts' }).click();
     await context.close();
 
     const mobile = await launchPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });

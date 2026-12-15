@@ -38,6 +38,7 @@
             <div class="sidebar-card">
                 <span class="micro">Collection</span>
                 <p id="collection-name">Capital Turn</p>
+                <select id="collection-picker" aria-label="Browse collections"></select>
                 <div class="presets"><button class="text-button" type="button" data-action="capital-preset">Capital Turn</button><button class="text-button" type="button" data-action="legends-preset">War Legends</button></div>
             </div>
             <div class="aside-section">
@@ -83,7 +84,15 @@
                 </details>
             </section>
             <section id="timeline-view" class="timeline" aria-label="Historical timeline" hidden></section>
-            <footer class="workspace-footer" id="workspace-footer"><span class="desktop-hint">Drag to move nodes · Scroll to zoom</span><span class="desktop-hint">Shift + select to build a focus</span><span class="mobile-hint">Drag to pan · Tap a node to inspect</span></footer>
+            <footer class="workspace-footer" id="workspace-footer">
+                <span class="desktop-hint">Drag to move nodes · Scroll to zoom</span>
+                <span class="mobile-hint">Drag to pan · Tap a node to inspect</span>
+                <nav id="graph-pages" aria-label="Graph pages" hidden>
+                    <button class="text-button" type="button" id="previous-page" data-action="previous-page">‹ Previous</button>
+                    <span id="page-number" aria-live="polite"></span>
+                    <button class="text-button" type="button" id="next-page" data-action="next-page">Next ›</button>
+                </nav>
+            </footer>
         </main>
 
         <aside id="inspector" class="inspector" aria-label="Entity inspector">

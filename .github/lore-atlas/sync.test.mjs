@@ -171,6 +171,37 @@ test('new and superseded claims are reported separately, with the old evidence r
     assert.equal(report.counts.review, 0);
 });
 
+test('bulk additions keep exact claim IDs in the machine-readable sync report', t => {
+    const f = fixture(t);
+    const added = Array.from({ length: 13 }, (_, index) => ({ ...f.data.claims[0], id: `claim.added-${index}` }));
+    f.data.claims.push(...added);
+    const report = f.report();
+    assert.deepEqual(report.indexChanges.added, added.map(claim => claim.id));
+    assert.equal(report.counts.info, 1);
+    assert.equal(report.findings[0].code, 'claim-indexed-batch');
+});
+
+test('runtime external IDs watch their exact records and cite dependent indexed claims', t => {
+    const f = fixture(t);
+    const revision = f.git('rev-parse', 'HEAD');
+    f.policy.registryWatches = [];
+    f.data.sources.push({ id: 'src.sword-runtime', path: 'data.js', revision, channel: 'runtime', lines: { start: 2, end: 4 } });
+    f.data.entities.find(entity => entity.id === 'org.sword').externalIds = [
+        { source: 'src.sword-runtime', registry: 'FACTION_DEFINITIONS', key: 'sword' }
+    ];
+    f.data.claims.push({ ...f.data.claims[0], id: 'claim.sword-runtime', subject: 'org.sword',
+        disposition: 'implementation', evidence: [{ source: 'src.sword-runtime', role: 'runtime_support' }] });
+    f.write('data.js', registry.replace('"Other"', '"Revised Other"'));
+    assert.equal(f.report().counts.review, 0);
+    f.write('data.js', registry.replace('"Sword"', '"Revised Sword"'));
+    const findings = f.report().findings.filter(finding => ['registry-changed', 'evidence-changed'].includes(finding.code));
+    assert.equal(findings.length, 2);
+    for (const finding of findings) {
+        assert.ok(finding.entities.includes('org.sword'));
+        assert.ok(finding.claims.includes('claim.sword-runtime'));
+    }
+});
+
 test('focus follows a rename and redirect and retains removed IDs, objectives and notes', () => {
     let value;
     const storage = { getItem: () => value, setItem: (_, next) => { value = next; } };

@@ -1,25 +1,5 @@
 {
   "coverageBaseline": "51b6bab4523f1ad1e87e7c6bdba3281b155c504f",
-  "registryWatches": [
-    {
-      "path": "data.js",
-      "revision": "51b6bab4523f1ad1e87e7c6bdba3281b155c504f",
-      "registry": "FACTION_DEFINITIONS",
-      "entries": {
-        "celestial_sword": ["org.celestial-sword"],
-        "golden_phoenix": ["org.golden-phoenix"],
-        "jade_lotus": ["org.jade-lotus"],
-        "void_temple": ["org.void-temple"]
-      }
-    },
-    {
-      "path": "data.js",
-      "revision": "51b6bab4523f1ad1e87e7c6bdba3281b155c504f",
-      "registry": "FORBIDDEN_GROUNDS",
-      "entries": {
-        "ashen_garden": ["place.ashen-garden"]
-      }
-    }
-  ],
+  "registryWatches": [],
   "deferrals": []
 }

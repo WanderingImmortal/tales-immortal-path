@@ -415,3 +415,13 @@ dialog::backdrop { background: #091013b8; }
 .sync-sources summary { cursor: pointer; color: var(--gold); }
 .sync-sources p { padding: 7px 0; border-bottom: 1px solid var(--edge); overflow-wrap: anywhere; }
 .sync-sources small { display: block; }
+
+#collection-picker { margin-bottom: 6px; }
+#graph-pages { display: flex; align-items: center; justify-content: end; gap: .55rem; }
+.claim-evidence { margin-top: 4px; color: var(--muted); font-size: 11px; }
+.claim-evidence summary { cursor: pointer; }
+.legend-geography i { background: #81a9d1; }
+.legend-mentorship i { background: #c693b6; }
+@media (max-width: 480px) {
+    #workspace-footer { flex-wrap: wrap; }
+}
