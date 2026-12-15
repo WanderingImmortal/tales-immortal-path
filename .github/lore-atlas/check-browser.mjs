@@ -81,10 +81,13 @@ try {
     await page.mouse.up();
     await expect(page.locator('#graph > g')).not.toHaveAttribute('transform', initialScene);
     await page.getByRole('button', { name: 'Fit graph' }).click();
+    await expect(page.locator('#graph > g')).toHaveAttribute('transform', initialScene);
 
     const flame = node('person.flame-emperor');
-    const beforeDrag = await flame.getAttribute('transform');
-    const flameBox = await flame.boundingBox();
+    const { beforeDrag, flameBox } = await flame.evaluate(element => {
+        const { x, y } = element.getBoundingClientRect();
+        return { beforeDrag: element.getAttribute('transform'), flameBox: { x, y } };
+    });
     await page.mouse.move(flameBox.x + 20, flameBox.y + 16);
     await page.mouse.down();
     await page.mouse.move(flameBox.x + 63, flameBox.y - 14, { steps: 8 });
