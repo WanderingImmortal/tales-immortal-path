@@ -1,3 +1,4 @@
+import { checkWorkshop } from './check-workshop.mjs';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { readFile } from 'node:fs/promises';
@@ -157,6 +158,7 @@ try {
     assert.ok(report.checkedAt && report.indexDigest);
     assert.equal(report.coverage, 'Partial by design');
 
+    await checkWorkshop(launchPage,getDownload,screenshotPath);
     const { context, page } = await launchPage({ viewport: { width: 1512, height: 960 } });
     const node = id => page.locator(`.graph-node[data-entity="${id}"]`);
     const map = page.locator('#graph');

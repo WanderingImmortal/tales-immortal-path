@@ -89,7 +89,7 @@ export function renderHistory(data, { selected, focus, gaps, sourceLinks, button
         <h3>Recorded relative links</h3>${cards(ids)}</section>`).join('')}</div>
         ${data.groups.unplaced.length ? `<section class="history-unplaced"><h3>Events outside the displayed chains</h3><div class="history-grid">${cards(data.groups.unplaced)}</div></section>` : ''}`;
     return `${controls}<header class="history-intro">${details}<p>${explanation}</p>${detailsLink}
-        ${sequence ? `<details class="claim-evidence"><summary>Sequence evidence</summary>${sourceLinks(sequence.evidence.map(ref => ref.source))}</details>` : ''}</header>
+        ${sequence ? `<button class="text-button" data-inspect="${escape(sequence.id)}">Sequence ideas &amp; notes ›</button><details class="claim-evidence"><summary>Sequence evidence</summary>${sourceLinks(sequence.evidence.map(ref => ref.source))}</details>` : ''}</header>
         ${reviewPanel(data, sourceLinks)}${era && data.sequences.length ? `<div class="history-related">${data.sequences.map(item => detailButton('sequence', item.id, item.label)).join('')}</div>` : ''}${contents}`;
 }
 

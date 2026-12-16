@@ -35,7 +35,7 @@ test('workspace round trip preserves layouts without changing any evidence, orde
 test('import rejects malformed versions, extra fields, unsafe coordinates, wrong kinds and duplicate edits', () => {
     const work = add(first,'before',second);
     const [row] = work.proposals;
-    for (const change of [{ version: 2 }, { format: 'atlas' }, { claims: [] },
+    for (const change of [{ version: 3 }, { format: 'atlas' }, { claims: [] },
         { layouts: [layout,layout] }, { layouts: [{ ...layout, x: 1e12 }] }, { layouts: [{ ...layout, y: null }] },
         { proposals: [row,row] }, ...[{ target: first }, { basis: null }, { relation: 'during' }, { target: 'person.flame-emperor' },
             { target: sky }, { event: '<svg>' }, { evidence: [] }].map(p => ({ proposals: [{ ...row,...p }] }))]) {

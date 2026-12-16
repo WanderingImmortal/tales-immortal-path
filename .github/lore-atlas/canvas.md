@@ -1,6 +1,6 @@
 # Chronology canvas
 
-Use [Timeline](history.md) to read the source accounts. Open **Canvas** in the [local Atlas](README.md#launch-locally) to try out an ordering. Both views read the same claims and share the history filters. A canvas change has no effect on the timeline, the relationship graph, source documents or the game.
+Use [Timeline](history.md) to read the source accounts. Open **Canvas** in the [local Atlas](README.md#launch-locally) to try out an ordering. Both views read the same claims and share the history filters. Canvas positions and timing proposals leave the timeline, relationship graph, source documents and game unchanged. Turn on **Show local work** to arrange [local events](workspace.md#try-a-profile-or-connection) alongside indexed events.
 
 ## Try a working arrangement
 
@@ -21,9 +21,9 @@ Region filters limit cards. Constraints can cross regions. Authority and informa
 
 ## Persistence and recovery
 
-The version 1 JSON workspace has independent collections for scoped layouts and proposals. Each layout stores a stable event ID and coordinates in one era, sequence or open-placement view. Each proposal stores its endpoints, relation and a fingerprint of relevant indexed timing, grouping and evidence revisions. The fingerprint detects changes and confers no authority. The browser saves the workspace separately from focus and notes. It survives a refresh and server restart on the same profile, host and port. Zoom, pan, selection and editing mode are temporary.
+The [version 2 working layer](workspace.md#back-up-and-review) imports version 1 JSON and keeps scoped layouts and timing proposals alongside local entities, connections and ideas. Each layout stores a stable event ID and coordinates in one era, sequence or open-placement view. Each proposal stores its endpoints, relation and a fingerprint of relevant indexed timing, grouping and evidence revisions. The fingerprint detects changes and confers no authority. The browser saves the workspace separately from focus and notes. It survives a refresh and server restart on the same profile, host and port. Zoom, pan, selection and editing mode are temporary.
 
-Use **Workspace JSON** to move between browsers. For a complete backup choose all regions, all authority and all knowledge. A filtered export includes matching working records only. Import checks the format, version, record types, identifiers, duplicate entries, coordinate bounds and size before asking to replace the **entire** workspace. The limits are 2 MB, 3,000 layouts and 500 proposals. Reset all also clears filtered records. Neither operation changes focus notes. Use one editing tab at a time.
+Use **Workspace JSON** to move between browsers. For a complete backup choose all regions, all authority and all knowledge. A filtered export includes matching working records only. Import checks the format, version, record types, identifiers, duplicate entries, coordinate bounds and size before asking to replace the **entire** workspace. The 2 MB limit includes up to 3,000 layouts, 500 timing proposals and 2,000 records per new collection. Reset clears all working material including filtered records. Neither operation changes focus notes. Use one editing tab at a time.
 
 Labels come from the current index. New events enter the appropriate views automatically. Redirects resolve at display time. Missing references remain in the full backup for review. Changed claim or sequence evidence and relevant [Sync](maintenance.md) review findings flag affected proposals. Review the owning sources and explicitly remove or resubmit a proposal after checking it. Unavailable Git history and unobserved draft changes limit what Sync can detect.
 
