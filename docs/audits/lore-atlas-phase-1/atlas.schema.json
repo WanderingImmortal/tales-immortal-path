@@ -640,6 +640,17 @@
       },
       "allOf": [
         {
+          "if": { "properties": { "predicate": { "const": "technique_status" } } },
+          "then": {
+            "properties": {
+              "object": {
+                "required": ["value"],
+                "properties": { "value": { "enum": ["Restricted", "Incomplete", "Lost", "Shared", "Stolen"] } }
+              }
+            }
+          }
+        },
+        {
           "if": {
             "properties": {
               "disposition": {

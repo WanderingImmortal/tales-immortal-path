@@ -9,6 +9,7 @@ const files = new Map([
     ['/favicon.svg', ['favicon.svg', 'image/svg+xml']],
     ['/app.mjs', ['app.mjs', 'text/javascript']],
     ['/model.mjs', ['model.mjs', 'text/javascript']],
+    ['/catalogue.mjs', ['catalogue.mjs', 'text/javascript']],
     ['/chronology.mjs', ['chronology.mjs', 'text/javascript']],
     ['/history.mjs', ['history.mjs', 'text/javascript']],
     ['/history-view.mjs', ['history-view.mjs', 'text/javascript']],

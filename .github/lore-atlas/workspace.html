@@ -19,6 +19,7 @@
             <button type="button" data-view="graph" aria-pressed="true"><span aria-hidden="true">⌘</span> Relationships</button>
             <button type="button" data-view="timeline" aria-pressed="false"><span aria-hidden="true">≡</span> Timeline</button>
             <button type="button" data-view="canvas" aria-pressed="false"><span aria-hidden="true">◇</span> Canvas</button>
+            <button type="button" data-view="techniques" aria-pressed="false">Techniques</button>
             <button type="button" data-view="inbox" aria-pressed="false">Inbox</button>
             <button type="button" data-action="open-sync">Sync <span id="sync-indicator" class="sync-dot" data-state="pending" aria-hidden="true"></span></button>
         </nav>
@@ -43,7 +44,7 @@
                 <select id="collection-picker" aria-label="Browse collections"></select>
                 <div class="presets"><button class="text-button" type="button" data-action="capital-preset">Capital Turn</button><button class="text-button" type="button" data-action="legends-preset">War Legends</button></div>
             </div>
-            <div class="aside-section">
+            <div class="aside-section" id="explorer-filters">
                 <div class="section-title"><h3>Filters</h3><button type="button" class="text-button" data-action="reset-filters">Reset</button></div>
                 <div id="filters" class="filters"></div>
             </div>
@@ -69,12 +70,13 @@
 
             <div class="work-tools">
                 <button class="primary compact" data-new="idea">+ Idea</button>
-                <button class="quiet compact" data-new="local">+ Entity</button>
+                <button class="quiet compact" id="new-entity" data-new="local">+ Entity</button>
                 <button class="quiet compact" data-new="bond">+ Connection</button>
                 <button class="text-button" id="layer-switch" aria-pressed="false" data-action="toggle-layer">Show local work</button>
                 <button class="text-button" id="inbox-files" data-action="inbox-files" hidden>Workspace JSON</button>
             </div>
             <section id="inbox" hidden aria-label="Development inbox"></section>
+            <section id="catalogue" hidden aria-label="Techniques and inheritances"></section>
             <section id="graph-view" class="canvas" aria-label="Relationship map">
                 <svg id="graph" tabindex="0" aria-label="Interactive relationship graph. Use arrow keys to pan and plus or minus to zoom. Use Shift and Enter to add a focused node."></svg>
                 <p id="empty-graph" class="empty-state" hidden>Nothing matches these filters. <button class="text-button" type="button" data-action="reset-filters">Reset filters</button></p>

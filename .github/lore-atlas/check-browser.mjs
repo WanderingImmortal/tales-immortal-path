@@ -1,4 +1,5 @@
 import { checkWorkshop } from './check-workshop.mjs';
+import { checkCatalogue } from './check-catalogue.mjs';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { readFile } from 'node:fs/promises';
@@ -158,6 +159,7 @@ try {
     assert.ok(report.checkedAt && report.indexDigest);
     assert.equal(report.coverage, 'Partial by design');
 
+    await checkCatalogue(launchPage, screenshotPath, process.argv.includes('--technique-screenshots'));
     await checkWorkshop(launchPage,getDownload,screenshotPath);
     const { context, page } = await launchPage({ viewport: { width: 1512, height: 960 } });
     const node = id => page.locator(`.graph-node[data-entity="${id}"]`);
@@ -501,7 +503,7 @@ try {
         await phone.context.close();
     }
     assert.deepEqual(errors, []);
-    console.log('Atlas browser checks passed: maps, filters, inspector, timeline, canvas, focus, notes, prompt clipboard, SVG, Sync and phone layout.');
+    console.log('Atlas browser checks passed: maps, technique catalogue, filters, inspector, timeline, canvas, focus, notes, prompt clipboard, SVG, Sync and phone layout.');
 } finally {
     await browser.close();
     server.close();

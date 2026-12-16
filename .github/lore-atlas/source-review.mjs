@@ -131,9 +131,22 @@ export function compareSource(repo, source, current, record) {
 export function registryEntry(content, registry, key) {
     if (content === null) return null;
     const source = lines(content);
-    const start = source.findIndex(line => line.trimEnd() === `const ${registry} = {`);
+    const start = source.findIndex(line => [`const ${registry} = {`, `const ${registry} = [`].includes(line.trimEnd()));
     if (start < 0) return null;
-    const end = source.findIndex((line,index) => index > start && /^};\s*$/.test(line));
+    const array = source[start].trimEnd().endsWith('[');
+    const end = source.findIndex((line,index) => index > start && (array ? /^\];\s*$/ : /^};\s*$/).test(line));
+    if (end < 0) return null;
+    if (array) {
+        const starts = source.slice(start + 1, end).flatMap((line, index) =>
+            /^ {4}\{/.test(line) ? [start + 1 + index] : []);
+        for (const [index, line] of starts.entries()) {
+            const entry = source.slice(line, starts[index + 1] ?? end);
+            const text = entry[0].trimEnd().endsWith('},') ? entry[0] : entry.join('\n').split(/^ {4}\},?\s*$/m)[0];
+            const identity = /^\s*\{?\s*(?:id|name):\s*(['"])([^'"]+)\1/.exec(text);
+            if (identity?.[2] === key) return clean(text);
+        }
+        return null;
+    }
     if (end < 0) return null;
     const keys = source.slice(start + 1, end).flatMap((line,index) => {
         const match = /^ {4}([\w$]+):\s*\{/.exec(line);

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import Ajv2020 from 'ajv/dist/2020.js';
-import { makeModel, PREDICATE } from './model.mjs';
+import { groupOf, makeModel, PREDICATE, TECHNIQUE_FIELDS, TECHNIQUE_RELATIONSHIPS, visibleTo } from './model.mjs';
 import { checkSync, validatePolicy } from './sync.mjs';
 
 const directory = new URL('./', import.meta.url);
@@ -36,6 +36,8 @@ export function validateAtlas(data, schema, policy) {
         }
     }
     const model = makeModel(data);
+    const visibleTechniques = new Set(data.claims.filter(c =>
+        c.predicate === 'technique_classification' && visibleTo(c, 'public')).map(c => c.subject));
     const issues = new Set(data.issues.map(issue => issue.id));
     const claims = new Map(data.claims.map(claim => [claim.id, claim]));
     const hasEntity = id => assert.ok(model.entities.has(id), `Unknown entity ${id}`);
@@ -92,6 +94,34 @@ export function validateAtlas(data, schema, policy) {
             assert.ok(isEvent(target), `Participation must target an event: ${claim.id}`);
         }
         requireEvidence(claim.evidence);
+        if (Object.hasOwn(TECHNIQUE_FIELDS, claim.predicate)) {
+            const factionDetail = ['legacy_gap', 'cultivation_philosophy'].includes(claim.predicate) &&
+                groupOf(model.entities.get(claim.subject)) === 'Faction';
+            assert.ok(factionDetail || model.techniques.has(claim.subject), `Technique field needs a profile: ${claim.id}`);
+            assert.ok(typeof claim.object.value === 'string' && claim.object.value.trim(), `Empty technique field: ${claim.id}`);
+        }
+        if (Object.hasOwn(TECHNIQUE_RELATIONSHIPS, claim.predicate)) {
+            if (['technique_at_event','derived_from','part_of_legacy'].includes(claim.predicate)) {
+                assert.ok(model.techniques.has(claim.subject) &&
+                    (claim.predicate === 'technique_at_event' ? isEvent(target) : model.techniques.has(target)),
+                `Invalid technique or related endpoint: ${claim.id}`);
+            } else {
+                const groups = ['founded_on','signature_art','legacy_art'].includes(claim.predicate)
+                    ? ['Faction'] : ['Faction', 'Character'];
+                assert.ok(model.techniques.has(target) && groups.includes(groupOf(model.entities.get(claim.subject))),
+                    `Invalid actor or technique: ${claim.id}`);
+            }
+        }
+        const techniqueIds = [claim.subject, target].filter(id => model.techniques.has(id));
+        if (techniqueIds.length) {
+            assert.ok(!visibleTo(claim, 'public') || techniqueIds.every(id => visibleTechniques.has(id)),
+                `Public claim reveals a restricted technique: ${claim.id}`);
+            if (claim.disposition === 'implementation' && (Object.hasOwn(TECHNIQUE_FIELDS, claim.predicate) ||
+                Object.hasOwn(TECHNIQUE_RELATIONSHIPS, claim.predicate))) {
+                assert.ok(claim.evidence.some(ref => ref.role === 'runtime_support' &&
+                    model.sources.get(ref.source).channel === 'runtime'), `Technique implementation needs runtime evidence: ${claim.id}`);
+            }
+        }
         if (claim.disposition === 'approved') {
             assert.ok(claim.evidence.some(ref => ref.role === 'approval' &&
                 ['main_note','author_record'].includes(model.sources.get(ref.source).channel)),
