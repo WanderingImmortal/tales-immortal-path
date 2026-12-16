@@ -93,6 +93,10 @@ CI runs those checks and the PR-scoped report. Structural failures exit
 nonzero. Editorial review, availability and coverage findings remain actionable
 in the logs with a successful report exit.
 
+## Review historical timing
+
+Inspect **Timeline** and Sync when changing event chronology or adding a sourced historical sequence. A relative cycle, or overlap that competes with precedence, yields a review finding with the relevant claims and evidence. Keep unresolved alternatives with their original authority and audience. Collection membership and qualified era placement use the existing IDs and source pins. [Timeline metadata and review](history.md#maintenance)
+
 ## Refresh a draft explicitly
 
 The normal check uses local refs and the last explicitly observed PR metadata.

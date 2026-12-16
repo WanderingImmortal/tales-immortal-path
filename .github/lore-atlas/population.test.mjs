@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import {
     DEFAULT_FILTERS, GRAPH_PAGE_SIZE, discussionBrief, emptyFocus, entityClaims, findEntities,
-    graphPage, makeModel, neighborhood, orderForPages, project, timeline
+    graphPage, makeModel, neighborhood, orderForPages, project
 } from './model.mjs';
 
 const model = makeModel(JSON.parse(readFileSync(new URL('atlas.json', import.meta.url), 'utf8')));
@@ -55,11 +55,7 @@ test('cross-region links and two eras retain their separate terms and authority'
     const dustboneWar = project(model, { ...war, region: 'place.dustbone' }, 'World Index');
     assert.ok(dustboneWar.edges.some(edge => edge.id === 'claim.rel-lotus-caravans' &&
         edge.subject === 'org.jade-lotus' && edge.object.entity === 'org.dune-riders'));
-    const timelineResult = timeline(model, { ...filters, knowledge: 'all' }, 'World Index');
-    const phaseOf = id => timelineResult.phases.findIndex(phase => phase.some(claim => claim.subject === id));
-    assert.ok(phaseOf('event.first-cascade') >= 0);
-    assert.ok(phaseOf('event.second-cascade') > phaseOf('event.first-cascade'));
-    assert.ok(timelineResult.undated.some(claim => claim.subject === 'event.prisoner-lineage'));
+
 });
 
 test('restricted draft accounts and open questions follow knowledge and authority into prompts', () => {

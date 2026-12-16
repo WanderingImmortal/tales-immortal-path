@@ -35,7 +35,7 @@
                 <kbd aria-hidden="true">/</kbd>
             </div>
             <div id="search-results" class="search-results" hidden></div>
-            <div class="sidebar-card">
+            <div class="sidebar-card" id="graph-collections">
                 <span class="micro">Collection</span>
                 <p id="collection-name">Capital Turn</p>
                 <select id="collection-picker" aria-label="Browse collections"></select>
@@ -120,9 +120,9 @@
     </dialog>
 
     <dialog id="export-dialog">
-        <div class="dialog-heading"><h2>Export graph</h2><button class="icon-button" type="button" data-action="close-dialog" aria-label="Close export">×</button></div>
-        <p>The SVG uses the current graph filters and information visibility.</p>
-        <div class="dialog-actions"><button class="quiet" type="button" data-action="export-focus">Export focus</button><button class="primary" type="button" data-action="export-visible">Export filtered graph</button></div>
+        <div class="dialog-heading"><h2 id="export-title">Export graph</h2><button class="icon-button" type="button" data-action="close-dialog" aria-label="Close export">×</button></div>
+        <p id="export-description">The SVG uses the current graph filters and information visibility.</p>
+        <div class="dialog-actions"><button class="quiet" type="button" data-action="export-focus">Export focus</button><button class="primary" type="button" id="export-visible" data-action="export-visible">Export filtered graph</button></div>
     </dialog>
 
     <dialog id="sync-dialog">

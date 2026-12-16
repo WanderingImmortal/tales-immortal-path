@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Wandering Immortal Lore Atlas index, Phase 1 proposal",
+  "title": "Wandering Immortal Lore Atlas index",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -41,9 +41,32 @@
         "$ref": "#/$defs/issue"
       },
       "minItems": 0
+    },
+    "history": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["eraOrder", "sequences"],
+      "properties": {
+        "eraOrder": { "$ref": "#/$defs/uniqueIds" },
+        "sequences": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "label", "events", "evidence"],
+            "properties": {
+              "id": { "$ref": "#/$defs/id" },
+              "label": { "type": "string", "minLength": 1 },
+              "events": { "$ref": "#/$defs/uniqueIds", "minItems": 2 },
+              "evidence": { "type": "array", "items": { "$ref": "#/$defs/evidence" }, "minItems": 1 }
+            }
+          }
+        }
+      }
     }
   },
   "$defs": {
+    "uniqueIds": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/id" } },
     "id": {
       "type": "string",
       "pattern": "^[a-z][a-z0-9-]*[.][a-z0-9][a-z0-9.-]*$"
@@ -337,9 +360,22 @@
       "type": "object",
       "additionalProperties": false,
       "required": [],
+      "not": { "required": ["era", "eraPlacement"] },
       "properties": {
         "era": {
           "$ref": "#/$defs/id"
+        },
+        "eraPlacement": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["relation", "eras"],
+          "properties": {
+            "relation": { "enum": ["approximate", "before", "after", "transition"] },
+            "eras": { "$ref": "#/$defs/uniqueIds", "minItems": 1, "maxItems": 2 }
+          },
+          "if": { "properties": { "relation": { "const": "transition" } } },
+          "then": { "properties": { "eras": { "minItems": 2 } } },
+          "else": { "properties": { "eras": { "maxItems": 1 } } }
         },
         "startEvent": {
           "$ref": "#/$defs/id"

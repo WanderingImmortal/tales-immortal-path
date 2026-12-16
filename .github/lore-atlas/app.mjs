@@ -1,8 +1,11 @@
 import {
     AUTHORITY, COLLECTIONS, DEFAULT_FILTERS, GAP_LABEL, GRAPH_PAGE_SIZE, RELATIONSHIP_GROUPS, discussionBrief, edgeLabel, emptyFocus,
-    entityClaims, findEntities, graphPage, groupOf, loadFocus, makeModel, neighborhood, orderForPages, project, resolveEntityId, saveFocus, timeline, visibleTo
+    entityClaims, findEntities, graphPage, groupOf, loadFocus, makeModel, neighborhood, orderForPages, project, resolveEntityId, saveFocus, visibleTo
 } from './model.mjs';
 import { createGraph } from './graph.mjs';
+import { describeTime } from './chronology.mjs';
+import { describeRelation, eventEvidence, GLOBAL_HISTORY, historyView, NO_REGION } from './history.mjs';
+import { historySvg, renderHistory } from './history-view.mjs';
 
 const el = id => document.getElementById(id);
 const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({
@@ -27,6 +30,12 @@ let localGraph = null;
 let filters = { ...DEFAULT_FILTERS };
 let selected = 'person.flame-emperor';
 let view = 'graph';
+const HISTORY_FILTERS = { ...DEFAULT_FILTERS, region: 'all', authority: 'all' };
+let graphFilters = filters;
+let historyFilters = { ...HISTORY_FILTERS };
+let historyScope = GLOBAL_HISTORY;
+let historyRegional = false;
+let historyProjection;
 let inspectorTab = 'profile';
 let gaps = false;
 let collection = 'Capital Turn';
@@ -80,7 +89,7 @@ function gapPalette() {
 function filterLists() {
     const entities = [...model.entities.values()];
     const list = kind => entities.filter(entity => entity.kind === kind).map(({id,label}) => [id,label]);
-    return {
+    const choices = {
         type: ['Entity type', [['all','All entities'], ...LABEL_GROUPS.map(label => [label, label === 'Office' ? 'Offices' : label + 's'])]],
         region: ['Region', [['all','All regions'], ...list('region')]],
         era: ['Era', [['all','All eras'], ...list('era')]],
@@ -89,6 +98,10 @@ function filterLists() {
             .filter(([id]) => model.claims.some(claim => claim.disposition === id))]],
         knowledge: ['Information visibility', [['public','Public & unspecified'],['all','All recorded knowledge']]]
     };
+    if (view === 'graph') return choices;
+    choices.region[1].push([NO_REGION, 'Region unassigned']);
+    const { region, authority, knowledge } = choices;
+    return { region, authority, knowledge };
 }
 
 function drawFilters() {
@@ -103,6 +116,7 @@ function drawFilters() {
     el('collection-name').textContent = localGraph === 'focus' ? 'Current focus'
         : localGraph ? `Connections · ${model.entities.get(localGraph).label}` : collection;
     el('collection-picker').value = collection;
+    el('graph-collections').hidden = view !== 'graph';
 }
 
 function drawSearch() {
@@ -120,14 +134,13 @@ function drawChrome() {
     const count = el('focus-count');
     count.textContent = focus.ids.length;
     count.hidden = !focus.ids.length;
-    el('map-scope').textContent = filters.region === 'all' ? 'All regions' : model.entities.get(filters.region).label;
+    el('map-scope').textContent = filters.region === 'all' ? 'All regions' : model.entities.get(filters.region)?.label ?? 'Region unassigned';
     el('view-title').textContent = view === 'graph' ? 'Relationship map' : 'Historical timeline';
     el('canvas-status-label').textContent = filters.authority === 'all' ? 'All indexed evidence' : AUTHORITY[filters.authority] + ' evidence';
-    el('export-button').hidden = view !== 'graph';
     el('graph-view').hidden = view !== 'graph';
     el('timeline-view').hidden = view !== 'timeline';
     el('workspace-footer').hidden = view !== 'graph';
-    el('empty-graph').hidden = projection.nodes.length > 0;
+    el('empty-graph').hidden = !projection || projection.nodes.length > 0;
     for (const button of document.querySelectorAll('[data-view]')) button.setAttribute('aria-pressed', String(button.dataset.view === view));
     if (view === 'graph') {
         const pageCount = Math.ceil(fullProjection.nodes.length / GRAPH_PAGE_SIZE);
@@ -168,7 +181,11 @@ function linkedSection(title, claims, id) {
 
 function drawInspector() {
     const entity = model.entities.get(selected);
-    const claims = entityClaims(model, entity.id, filters.knowledge);
+    const profile = groupOf(entity);
+    const historicalProfile = profile === 'Event' || profile === 'Era';
+    const claims = entityClaims(model, entity.id, filters.knowledge).filter(claim =>
+        view !== 'timeline' || !historicalProfile || filters.authority === 'all' ||
+        claim.disposition === filters.authority);
     if (!findEntities(model, '', filters.knowledge).some(item => item.id === entity.id)) {
         el('inspection').innerHTML = '<p class="empty-state">This selection is outside the information visibility filter.</p>';
         return;
@@ -179,9 +196,10 @@ function drawInspector() {
     const connected = claim => model.entities.get(claim.subject === entity.id ? claim.object.entity : claim.subject);
     const issues = model.issuesByEntity.get(entity.id) ?? [];
     const aliases = entity.aliases ?? [];
-    const sources = [...claims, ...issues, ...aliases].flatMap(item => item.evidence.map(ref => ref.source));
+    const history = profile === 'Event' ? eventEvidence(model, entity.id,
+        view === 'timeline' ? filters : { ...filters, authority: 'all' }) : null;
+    const sources = [...claims, ...issues, ...aliases, ...history?.sourceClaims ?? []].flatMap(item => item.evidence.map(ref => ref.source));
     const hasFocus = focus.ids.includes(entity.id);
-    const profile = groupOf(entity);
     const authority = facts('overview')[0]?.disposition ?? subjects[0]?.disposition;
     let content;
     if (inspectorTab === 'sources') {
@@ -200,18 +218,34 @@ function drawInspector() {
             content += recordSection('Abilities & characteristics', facts('ability'));
             content += recordSection('Current status or fate', facts('fate'));
         }
-        if (profile === 'Event') {
-            const places = summary.flatMap(claim => (claim.places ?? []).map(place => place.entity));
-            const ordering = summary.flatMap(claim => (claim.time?.relative ?? []).map(item =>
-                `<div><small>${escape(item.relation)} · ${escape(item.certainty)}</small> ${buttonEntity(item.target)}</div>`));
-            content += `<section class="profile-section"><h3>Place & order</h3>${entityLinks(places) || '<p class="missing">Location unassigned.</p>'}${ordering.join('')}</section>`;
-            content += recordSection('Consequences', facts('consequence'));
+        if (history) {
+            const label = id => model.entities.get(id)?.label ?? id;
+            const places = history.assertions.flatMap(claim => (claim.places ?? []).map(place => place.entity));
+            const timed = history.assertions.filter(claim => claim.time).map(claim => {
+                const timing = describeTime(claim.time, label).join(' · ');
+                return `<div class="claim"><p>${escape(timing || 'Chronological placement open')}</p><small>${escape(AUTHORITY[claim.disposition])} · ${escape(claim.visibility.level)}</small>
+                    ${claim.predicate === 'chronology' ? `<p>${escape(claim.object.value)}</p>` : ''}${claimEvidence(claim)}</div>`;
+            }).join('');
+            const related = history.links.map(edge => `<div class="claim"><p>${escape(describeRelation(edge, label))}</p>
+                ${edge.note ? `<p>${escape(edge.note)}</p>` : ''}${buttonEntity(edge.subject === entity.id ? edge.target : edge.subject)}
+                <small>${escape(edge.claim.visibility.level)}</small>${claimEvidence(edge.claim)}</div>`).join('');
+            content += `<section class="profile-section"><h3>Geography</h3>${entityLinks(places) || '<p class="missing">Location unassigned.</p>'}</section>
+                <section class="profile-section"><h3>Chronology & related events</h3>
+                ${history.conflicts.length ? '<p class="history-warning">Timing claims conflict. Review the cited links.</p>' : ''}
+                ${timed || '<p class="missing">Era and date unassigned.</p>'}${related || '<p class="missing">No relative event links in this view.</p>'}</section>`;
+            content += recordSection('Causes', facts('cause')) + recordSection('Consequences', facts('consequence'));
         }
         const historical = links.filter(claim => groupOf(connected(claim)) === 'Event');
         const affiliations = links.filter(claim => groupOf(connected(claim)) === 'Faction' && ['leads','represents','defends','acts_for','affiliated_with'].includes(claim.predicate));
         const remaining = links.filter(claim => !historical.includes(claim) && !affiliations.includes(claim));
         if (profile === 'Character') content += linkedSection('Faction affiliations', affiliations, entity.id);
-        if (profile === 'Event') content += linkedSection('Participants & factions', links, entity.id);
+        if (profile === 'Event') {
+            const factions = history.factions;
+            content += linkedSection('Participants & factions', history.participants.filter(claim => !factions.includes(claim)), entity.id);
+            if (factions.length) content += linkedSection('Faction participation', factions, entity.id);
+            const other = links.filter(claim => !history.participants.includes(claim));
+            if (other.length) content += linkedSection('Other historical relationships', other, entity.id);
+        }
         else content += linkedSection('Historical involvement', historical, entity.id)
             + linkedSection('Relationships', profile === 'Character' ? remaining : [...affiliations, ...remaining], entity.id);
         if (facts('account').length) content += recordSection('Other accounts', facts('account'));
@@ -225,10 +259,11 @@ function drawInspector() {
         <div class="profile-header">
             <span class="tag entity-type ${profile.toLowerCase()}">${escape(profile)}</span>
             ${authority ? `<span class="tag authority">${escape(AUTHORITY[authority])}</span>` : ''}
-            <h2>${escape(entity.label)}</h2>
+            <h2 tabindex="-1">${escape(entity.label)}</h2>
             ${aliases.length ? `<p class="aliases">${aliases.map(alias => escape(alias.text)).join(' · ')}</p>` : ''}
             <button type="button" class="focus-button ${hasFocus ? 'in-focus' : ''}" data-action="toggle-selected-focus" aria-pressed="${hasFocus}">${hasFocus ? '✓ In focus' : '+ Add to focus'}</button>
-            <button type="button" class="focus-button" data-action="show-connections">Show connections</button>
+            <button type="button" class="focus-button" data-action="show-connections">${profile === 'Event' ? 'Show relationship graph' : 'Show connections'}</button>
+            ${['Character', 'Faction', 'Era', 'Event'].includes(profile) ? `<button type="button" class="focus-button" data-action="show-profile-history">${historicalProfile ? 'Open in timeline' : 'Historical involvement'}</button>` : ''}
         </div>
         <div class="profile-tabs" role="group" aria-label="Inspector sections">
             ${[['profile','Profile'],['sources','Sources'],['gaps',`Gaps${issues.length ? ' ' + issues.length : ''}`]].map(([id,label]) =>
@@ -238,39 +273,26 @@ function drawInspector() {
 }
 
 function drawTimeline() {
-    const { phases, undated } = timeline(model, filters, collection);
-    const renderCard = claim => {
-        const participants = entityClaims(model, claim.subject, filters.knowledge).filter(item =>
-            item.object.entity === claim.subject && (filters.authority === 'all' || item.disposition === filters.authority));
-        const locations = (claim.places ?? []).filter(place => place.precision === 'site');
-        const time = claim.time;
-        const relative = (time?.relative ?? []).map(item =>
-            `<span>${escape(item.relation)} ${buttonEntity(item.target)}</span>`).join(' ');
-        const consequence = entityClaims(model, claim.subject, filters.knowledge)
-            .find(item => item.subject === claim.subject && item.predicate === 'consequence' &&
-                (filters.authority === 'all' || item.disposition === filters.authority));
-        return `<article class="time-card ${selected === claim.subject ? 'current' : ''}">
-            <div class="time-meta"><span>${escape(model.entities.get(time?.era)?.label ?? 'Era unassigned')}</span>
-                ${time?.duration ? `<span>~${escape(time.duration.value)} ${escape(time.duration.unit)}s</span>` : ''}
-                <span class="tag">${escape(AUTHORITY[claim.disposition])}</span></div>
-            <h3>${buttonEntity(claim.subject)}</h3><p>${escape(claim.object.value)}</p>
-            ${relative ? `<div class="timeline-relatives">${relative}</div>` : ''}
-            ${participants.length ? `<div class="timeline-links">${participants.map(item =>
-                `<span>${buttonEntity(item.subject)} <small>${escape(edgeLabel(item))}</small></span>`).join('')}</div>` : ''}
-            ${locations.length ? `<div class="timeline-links">${entityLinks(locations.map(place => place.entity))}</div>` : '<small class="missing">No specific site recorded.</small>'}
-            ${consequence ? `<p class="consequence">${escape(consequence.object.value)}</p>` : ''}
-        </article>`;
-    };
-    const count = phases.flat().length + undated.length;
-    el('projection-count').textContent = `${count} events · Relative chronology`;
-    el('timeline-view').innerHTML = count ? `<div class="timeline-intro"><span class="micro">Relative chronology</span>
-        <p>Parallel entries share a row when the sources leave their order open.</p></div>
-        ${phases.map(group => `<div class="time-row">${group.map(renderCard).join('')}</div>`).join('')}
-        ${undated.length ? `<h2 class="floating-heading">Unplaced events</h2><div class="time-row floating">${undated.map(renderCard).join('')}</div>` : ''}` :
-        '<p class="empty-state">No events match the selected region, era and authority.</p>';
+    const pane = el('timeline-view');
+    const expanded = [...pane.querySelectorAll('[data-lane-details][open]')].map(details => details.dataset.laneDetails);
+    historyProjection = historyView(model, filters, historyScope, historyRegional);
+    el('projection-count').textContent = `${historyProjection.entries.length} indexed events · ${historyProjection.title}`;
+    pane.innerHTML = renderHistory(historyProjection, { selected, focus, gaps, sourceLinks, buttonEntity });
+    for (const lane of expanded) {
+        const details = pane.querySelector(`[data-lane-details="${CSS.escape(lane)}"]`);
+        if (details) details.open = true;
+    }
 }
 
 function refresh(relayout = false, reveal = null) {
+    if (view === 'timeline') {
+        drawChrome();
+        drawFilters();
+        drawSearch();
+        drawTimeline();
+        drawInspector();
+        return;
+    }
     fullProjection = project(model, filters, collection);
     if (localGraph) fullProjection = neighborhood(fullProjection,
         localGraph === 'focus' ? focus.ids : [localGraph], localGraph !== 'focus' || focus.neighbors);
@@ -287,7 +309,6 @@ function refresh(relayout = false, reveal = null) {
     drawFilters();
     drawSearch();
     drawInspector();
-    if (view === 'timeline') drawTimeline();
     graph.update(projection, { selected, focus, gaps: gapPalette(), labels: true }, relayout || nodesChanged || pageIndex !== previousPage);
 }
 
@@ -308,7 +329,7 @@ function selectEntity(id, bringIntoView = false) {
     }
     openInspector();
     refresh(false, id);
-    graph.centerOn(id);
+    if (view === 'graph') graph.centerOn(id);
     if (bringIntoView && matchMedia('(max-width: 760px)').matches) {
         el('inspector').scrollIntoView({ block: 'start', behavior: 'instant' });
     }
@@ -384,6 +405,15 @@ function exportGraph(scope) {
     announce('SVG downloaded');
 }
 
+function exportHistory(focusOnly) {
+    const labels = Object.entries(filterLists()).map(([key, [, choices]]) => choices.find(([id]) => id === filters[key])?.[1]);
+    const output = historySvg(historyProjection, labels, focusOnly ? focus.ids : null);
+    if (!output) return announce('No historical events to export in that scope.');
+    download('lore-atlas-timeline.svg', 'image/svg+xml', output);
+    el('export-dialog').close();
+    announce('Timeline SVG downloaded');
+}
+
 function drawSync() {
     if (!syncReport) return;
     const { counts, checkedAt, currentRevision, indexDigest, findings, sources } = syncReport;
@@ -400,13 +430,16 @@ function drawSync() {
     const cards = [...findings].sort((first, second) => order[first.level] - order[second.level]).map(finding => {
         const navigable = finding.entities.filter(id => discoverable.has(id));
         const claimIds = finding.claims.filter(id => visibleClaims.has(id));
+        const sequences = (model.history?.sequences ?? []).filter(sequence => finding.sequences?.includes(sequence.id) &&
+            sequence.events.some(id => discoverable.has(id)));
         return `<section class="sync-finding"><span class="tag">${escape(finding.deferral ? 'Deferred' : finding.level)}</span>
             <p>${escape(finding.detail)}</p>
             ${finding.path ? `<small>${escape(finding.path)}</small>` : ''}
             ${claimIds.length ? `<p class="sync-claims">Claims ${claimIds.map(escape).join(', ')}</p>` : ''}
             ${finding.deferral ? `<p>${escape(finding.deferral.scope)} · ${escape(finding.deferral.reason)}</p>` : ''}
             <div class="timeline-links">${navigable.slice(0, 12).map(id =>
-                `<button class="entity-link" type="button" data-sync-entity="${escape(id)}">${escape(model.entities.get(id).label)} ›</button>`).join('')}</div>
+                `<button class="entity-link" type="button" data-sync-entity="${escape(id)}">${escape(model.entities.get(id).label)} ›</button>`).join('')}
+                ${sequences.map(sequence => `<button class="entity-link" type="button" data-sync-sequence="${escape(sequence.id)}">${escape(sequence.label)} ›</button>`).join('')}</div>
         </section>`;
     }).join('');
     el('sync-report').innerHTML = `${cards}<details class="sync-sources">
@@ -437,11 +470,31 @@ async function updateSync() {
     }
 }
 
+function switchView(next) {
+    if (view === next) return;
+    const knowledge = filters.knowledge;
+    if (view === 'graph') graphFilters = filters;
+    else historyFilters = filters;
+    view = next;
+    filters = view === 'timeline' ? historyFilters : graphFilters;
+    filters.knowledge = knowledge;
+}
+
+function navigateHistory(kind = 'global', id) {
+    switchView('timeline');
+    historyScope = { kind, id };
+    historyRegional = false;
+    if (kind === 'involvement') filters.region = 'all';
+    refresh();
+    el('timeline-view').scrollTop = 0;
+    (el('history-heading') ?? el('timeline-view').querySelector('[data-history-kind="global"]'))?.focus({ preventScroll: true });
+}
+
 function preset(name) {
+    switchView('graph');
     collection = name;
     localGraph = null;
     pageIndex = 0;
-    view = 'graph';
     filters = collectionFilters(name);
     gaps = name === 'War Legends';
     selected = preferredProfile(gaps ? 'person.soul-king' : 'person.flame-emperor');
@@ -455,11 +508,12 @@ function collectionFilters(name) {
 }
 
 function showLocalGraph(id) {
+    const authority = view === 'timeline' ? filters.authority : 'all';
+    switchView('graph');
     localGraph = id;
     pageIndex = 0;
     collection = 'World Index';
-    filters = { ...collectionFilters(collection), knowledge: filters.knowledge };
-    view = 'graph';
+    filters = { ...collectionFilters(collection), authority, knowledge: filters.knowledge };
     refresh(true, id === 'focus' ? null : id);
     if (matchMedia('(max-width: 760px)').matches) el('workspace').scrollIntoView({ block: 'start', behavior: 'instant' });
 }
@@ -480,12 +534,34 @@ const actions = {
         el('open-inspector').hidden = !hidden;
     },
     'reset-filters'() {
-        filters = collectionFilters(collection);
+        filters = view === 'timeline' ? { ...HISTORY_FILTERS } : collectionFilters(collection);
         localGraph = null;
         pageIndex = 0;
         refresh(true);
     },
     'show-connections'() { showLocalGraph(selected); },
+    'show-profile-history'() {
+        const profile = groupOf(model.entities.get(selected));
+        if (profile === 'Era') navigateHistory('era', selected);
+        else navigateHistory('involvement', selected);
+        if (matchMedia('(max-width: 760px)').matches) el('workspace').scrollIntoView({ block: 'start', behavior: 'instant' });
+    },
+    'history-relative'() { historyRegional = false; refresh(); el('timeline-view').querySelector('[data-action="history-relative"]')?.focus(); },
+    'history-regional'() { historyRegional = true; refresh(); el('timeline-view').querySelector('[data-action="history-regional"]')?.focus(); },
+    'history-regionless'() {
+        filters.region = NO_REGION;
+        historyRegional = true;
+        refresh();
+        el('timeline-view').querySelector('[data-action="history-regional"]')?.focus();
+    },
+    'history-add-view'() {
+        const ids = historyProjection.entries.map(event => event.id);
+        focus.ids = [...new Set([...focus.ids, ...ids])];
+        persistFocus();
+        refresh();
+        el('timeline-view').querySelector('[data-action="history-add-view"]')?.focus();
+        announce(`${ids.length} events in this view added to focus`);
+    },
     'show-focus-graph'() { el('session-dialog').close(); showLocalGraph('focus'); },
     'previous-page'() { pageIndex = Math.max(0, pageIndex - 1); refresh(true); },
     'next-page'() { pageIndex++; refresh(true); },
@@ -520,9 +596,15 @@ const actions = {
         download('lore-atlas-session.json', 'application/json', JSON.stringify({ ...focus, format: 'lore-atlas-session-v1' }, null, 2));
         announce('Session notes downloaded');
     },
-    'export-dialog'() { el('export-dialog').showModal(); },
-    'export-focus'() { exportGraph('focus'); },
-    'export-visible'() { exportGraph('visible'); },
+    'export-dialog'() {
+        el('export-title').textContent = view === 'timeline' ? 'Export timeline' : 'Export graph';
+        el('export-description').textContent = view === 'timeline' ? 'The SVG includes this historical view and its uncertainty labels.' :
+            'The SVG uses the current graph filters and information visibility.';
+        el('export-visible').textContent = view === 'timeline' ? 'Export historical view' : 'Export filtered graph';
+        el('export-dialog').showModal();
+    },
+    'export-focus'() { if (view === 'timeline') exportHistory(true); else exportGraph('focus'); },
+    'export-visible'() { if (view === 'timeline') exportHistory(false); else exportGraph('visible'); },
     'close-dialog'(button) { button.closest('dialog').close(); },
     'zoom-in'() { graph.zoom(1.25); },
     'zoom-out'() { graph.zoom(.8); },
@@ -539,10 +621,22 @@ function bind() {
             el('sync-dialog').close();
             selectEntity(button.dataset.syncEntity, true);
         }
-        if (button.dataset.view) { view = button.dataset.view; refresh(); }
+        if (button.dataset.syncSequence) {
+            el('sync-dialog').close();
+            navigateHistory('sequence', button.dataset.syncSequence);
+        }
+        if (button.dataset.view) { switchView(button.dataset.view); refresh(view === 'graph'); }
+        if (button.dataset.historyKind) navigateHistory(button.dataset.historyKind, button.dataset.historyId);
+        if (button.dataset.historyFocus) {
+            const lane = button.closest('.history-lane')?.getAttribute('aria-label');
+            toggleFocus(button.dataset.historyFocus);
+            const scope = lane ? `.history-lane[aria-label="${CSS.escape(lane)}"] ` : '';
+            el('timeline-view').querySelector(`${scope}[data-history-focus="${CSS.escape(button.dataset.historyFocus)}"]`)?.focus({ preventScroll: true });
+        }
         if (button.dataset.entityLink) {
             if (button.hasAttribute('data-search-result')) el('search').value = '';
             selectEntity(button.dataset.entityLink, true);
+            if (event.detail === 0 && view === 'timeline') el('inspection').querySelector('.profile-header h2')?.focus();
         }
         if (button.dataset.inspectorTab) {
             inspectorTab = button.dataset.inspectorTab;
@@ -560,7 +654,7 @@ function bind() {
         const element = event.target;
         if (element.dataset.filter) {
             filters[element.dataset.filter] = element.value;
-            if (element.dataset.filter === 'region' && collection === 'Capital Turn' && element.value !== DEFAULT_FILTERS.region) {
+            if (view === 'graph' && element.dataset.filter === 'region' && collection === 'Capital Turn' && element.value !== DEFAULT_FILTERS.region) {
                 collection = 'World Index';
                 localGraph = null;
             }
