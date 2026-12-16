@@ -2,6 +2,7 @@ import {
     AUTHORITY, COLLECTIONS, DEFAULT_FILTERS, GAP_LABEL, GRAPH_PAGE_SIZE, RELATIONSHIP_GROUPS, discussionBrief, edgeLabel, emptyFocus,
     entityClaims, findEntities, graphPage, groupOf, loadFocus, makeModel, neighborhood, orderForPages, project, resolveEntityId, saveFocus, visibleTo
 } from './model.mjs';
+import { createPlanning } from './planning.mjs';
 import { createGraph } from './graph.mjs';
 import { describeTime } from './chronology.mjs';
 import { describeRelation, eventEvidence, GLOBAL_HISTORY, historyView, NO_REGION } from './history.mjs';
@@ -39,7 +40,8 @@ let historyProjection;
 let inspectorTab = 'profile';
 let gaps = false;
 let collection = 'Capital Turn';
-let graph;
+let graph, planning;
+let canvasSelection, previousSelection;
 let toastTimer;
 let syncReport;
 let syncPending = false;
@@ -135,9 +137,12 @@ function drawChrome() {
     count.textContent = focus.ids.length;
     count.hidden = !focus.ids.length;
     el('map-scope').textContent = filters.region === 'all' ? 'All regions' : model.entities.get(filters.region)?.label ?? 'Region unassigned';
-    el('view-title').textContent = view === 'graph' ? 'Relationship map' : 'Historical timeline';
+    el('view-title').textContent = view === 'graph' ? 'Relationship map' : view === 'canvas' ? 'Chronology canvas' : 'Historical timeline';
     el('canvas-status-label').textContent = filters.authority === 'all' ? 'All indexed evidence' : AUTHORITY[filters.authority] + ' evidence';
     el('graph-view').hidden = view !== 'graph';
+    el('planning').hidden = view !== 'canvas';
+    el('plan-panel').hidden = view !== 'canvas';
+    if (view !== 'canvas') el('inspection').hidden = false;
     el('timeline-view').hidden = view !== 'timeline';
     el('workspace-footer').hidden = view !== 'graph';
     el('empty-graph').hidden = !projection || projection.nodes.length > 0;
@@ -184,7 +189,7 @@ function drawInspector() {
     const profile = groupOf(entity);
     const historicalProfile = profile === 'Event' || profile === 'Era';
     const claims = entityClaims(model, entity.id, filters.knowledge).filter(claim =>
-        view !== 'timeline' || !historicalProfile || filters.authority === 'all' ||
+        view === 'graph' || (view === 'timeline' && !historicalProfile) || filters.authority === 'all' ||
         claim.disposition === filters.authority);
     if (!findEntities(model, '', filters.knowledge).some(item => item.id === entity.id)) {
         el('inspection').innerHTML = '<p class="empty-state">This selection is outside the information visibility filter.</p>';
@@ -197,7 +202,7 @@ function drawInspector() {
     const issues = model.issuesByEntity.get(entity.id) ?? [];
     const aliases = entity.aliases ?? [];
     const history = profile === 'Event' ? eventEvidence(model, entity.id,
-        view === 'timeline' ? filters : { ...filters, authority: 'all' }) : null;
+        view !== 'graph' ? filters : { ...filters, authority: 'all' }) : null;
     const sources = [...claims, ...issues, ...aliases, ...history?.sourceClaims ?? []].flatMap(item => item.evidence.map(ref => ref.source));
     const hasFocus = focus.ids.includes(entity.id);
     const authority = facts('overview')[0]?.disposition ?? subjects[0]?.disposition;
@@ -285,11 +290,13 @@ function drawTimeline() {
 }
 
 function refresh(relayout = false, reveal = null) {
-    if (view === 'timeline') {
+    if (view !== 'graph') {
         drawChrome();
         drawFilters();
         drawSearch();
-        drawTimeline();
+        if (view === 'canvas') {
+            el('inspection').hidden = !planning.draw({ filters, selected, focus, gaps, sync: syncReport });
+        } else drawTimeline();
         drawInspector();
         return;
     }
@@ -380,6 +387,11 @@ function drawSession() {
 
 function drawPrompt() {
     const scope = el('prompt-scope').value;
+    if (view === 'canvas' && (scope === 'canvas' || scope === 'focus' || groupOf(model.entities.get(selected)) === 'Event')) {
+        el('prompt-output').value = planning.brief(el('prompt-mode').value, el('include-notes').checked,
+            scope === 'canvas' ? null : scope === 'focus' ? focus.ids : [selected]);
+        return;
+    }
     el('prompt-output').value = discussionBrief(model, focus, scope === 'focus' ? focus.ids : [selected],
         el('prompt-mode').value, filters, { includeNotes: el('include-notes').checked });
 }
@@ -459,6 +471,7 @@ async function updateSync() {
         const response = await fetch('/api/sync');
         if (!response.ok) throw new Error('Sync check unavailable.');
         syncReport = await response.json();
+        if (view === 'canvas') refresh();
         drawSync();
     } catch {
         el('sync-indicator').dataset.state = 'pending';
@@ -475,8 +488,17 @@ function switchView(next) {
     const knowledge = filters.knowledge;
     if (view === 'graph') graphFilters = filters;
     else historyFilters = filters;
+    if (view === 'canvas') {
+        canvasSelection = selected;
+        if (el('inspection').hidden) selected = previousSelection;
+    }
     view = next;
-    filters = view === 'timeline' ? historyFilters : graphFilters;
+    if (view === 'canvas') {
+        previousSelection = selected;
+        selected = canvasSelection ?? model.history.eraOrder[0];
+        inspectorTab = 'profile';
+    }
+    filters = view !== 'graph' ? historyFilters : graphFilters;
     filters.knowledge = knowledge;
 }
 
@@ -508,7 +530,7 @@ function collectionFilters(name) {
 }
 
 function showLocalGraph(id) {
-    const authority = view === 'timeline' ? filters.authority : 'all';
+    const authority = view !== 'graph' ? filters.authority : 'all';
     switchView('graph');
     localGraph = id;
     pageIndex = 0;
@@ -534,7 +556,7 @@ const actions = {
         el('open-inspector').hidden = !hidden;
     },
     'reset-filters'() {
-        filters = view === 'timeline' ? { ...HISTORY_FILTERS } : collectionFilters(collection);
+        filters = view !== 'graph' ? { ...HISTORY_FILTERS } : collectionFilters(collection);
         localGraph = null;
         pageIndex = 0;
         refresh(true);
@@ -578,7 +600,9 @@ const actions = {
     'check-sync'() { void updateSync(); },
     'clear-focus'() { focus.ids = []; persistFocus(); drawSession(); refresh(); },
     'prompt-dialog'() {
-        el('prompt-scope').value = focus.ids.length ? 'focus' : 'entity';
+        el('prompt-scope').querySelector('[value="canvas"]').hidden = view !== 'canvas';
+        el('prompt-scope').querySelector('[value="entity"]').hidden = view === 'canvas' && el('inspection').hidden;
+        el('prompt-scope').value = view === 'canvas' ? 'canvas' : focus.ids.length ? 'focus' : 'entity';
         drawPrompt();
         el('prompt-dialog').showModal();
     },
@@ -597,6 +621,11 @@ const actions = {
         announce('Session notes downloaded');
     },
     'export-dialog'() {
+        if (view === 'canvas') {
+            const labels = Object.entries(filterLists()).map(([key, [, choices]]) => choices.find(([id]) => id === filters[key])?.[1]);
+            planning.export(labels);
+            return;
+        }
         el('export-title').textContent = view === 'timeline' ? 'Export timeline' : 'Export graph';
         el('export-description').textContent = view === 'timeline' ? 'The SVG includes this historical view and its uncertainty labels.' :
             'The SVG uses the current graph filters and information visibility.';
@@ -713,6 +742,9 @@ try {
     el('collection-picker').innerHTML = COLLECTIONS.map(name => `<option>${name}</option>`).join('');
     el('relationship-legend').innerHTML = Object.entries(RELATIONSHIP_GROUPS)
         .map(([key,label]) => `<span class="legend-${key}"><i></i>${label}</span>`).join('');
+    planning = createPlanning(model, {
+        select: (id, reveal = true) => selectEntity(id, reveal), toggleFocus, refresh, escape, download, announce, sourceLinks, openInspector
+    });
     graph = createGraph(el('graph'), {
         select: id => selectEntity(id, true), toggleFocus,
         zoom: value => { el('zoom-value').textContent = `${Math.round(value * 100)}%`; }

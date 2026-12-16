@@ -45,6 +45,107 @@ async function getDownload(page, button) {
     return readFile(await file.path(), 'utf8');
 }
 
+async function checkPlanning() {
+    const canvas = await launchPage({ viewport: { width: 1720, height: 1080 } });
+    const plan = canvas.page;
+    const enter = () => plan.locator('[data-view="canvas"]').click();
+    const card = id => plan.locator(`#plan-surface [data-entity="${id}"]`);
+    const control = action => plan.locator(`[data-plan="${action}"]`).first();
+    const capture = async name => {
+        if (!process.argv.includes('--canvas-screenshots')) return;
+        await plan.mouse.move(0,0);
+        await plan.locator('#toast').waitFor({state: 'hidden'});
+        await plan.screenshot({ path: screenshotPath('canvas-' + name), animations: 'disabled' });
+    };
+    const propose = async (event, relation, target) => {
+        await control('propose').click();
+        await plan.selectOption('#plan-event', event);
+        await plan.selectOption('#plan-relation', relation);
+        await plan.selectOption('#plan-target', target);
+        await control('add').click();
+    };
+    await enter();
+    await expect(plan.locator('#plan-surface [data-entity]')).toHaveCount(6);
+    await expect(plan.locator('#plan-surface')).toContainText('~3,000 years');
+    await capture('global');
+    const overview = card('era.primordial');
+    const start = await overview.boundingBox();
+    await plan.mouse.move(start.x + 20, start.y - 24);
+    await plan.mouse.down();
+    await plan.mouse.move(start.x + 75, start.y + 26, { steps: 4 });
+    await plan.mouse.up();
+    const panned = await overview.boundingBox();
+    assert.ok(panned.x > start.x + 50 && panned.y > start.y + 45);
+    await control('in').click();
+    assert.ok((await overview.boundingBox()).width > start.width);
+    await control('fit').click();
+    await card('era.dao-wars').click();
+    await control('fit').click();
+    await capture('era');
+    await plan.locator('[data-plan-jump="history.capital-turn"]').click();
+    await expect(card('event.seven-days')).toBeVisible();
+    await control('collapse').click();
+    await expect(plan.locator('#plan-scope')).toHaveValue('era.dao-wars');
+    await plan.selectOption('#plan-scope', 'history.dustbone-cascades');
+    await capture('sequence');
+    const first = card('event.first-cascade');
+    const original = await first.getAttribute('transform');
+    const box = await first.boundingBox();
+    await plan.mouse.move(box.x + 50, box.y + 50);
+    await plan.mouse.down();
+    await plan.mouse.move(box.x + 80, box.y + 150, { steps: 4 });
+    await plan.mouse.up();
+    const moved = await first.getAttribute('transform');
+    assert.notEqual(original,moved);
+    await expect(plan.locator('#plan-changes')).toContainText('0 proposals');
+    await plan.reload();
+    await enter();
+    await plan.selectOption('#plan-scope', 'history.dustbone-cascades');
+    await expect(first).toHaveAttribute('transform', moved);
+    await first.click({ modifiers: ['Shift'] });
+    await expect(plan.locator('#focus-count')).toHaveText('1');
+    await first.click();
+    await control('reset-card').click();
+    await expect(first).toHaveAttribute('transform', original);
+    await propose('event.first-cascade','in','era.warring-states');
+    await expect(first).toContainText('Proposed · Warring States Era');
+    await control('fit').click();
+    await capture('placement');
+    await plan.selectOption('#plan-scope','history.dustbone-cascades');
+    await propose('event.first-cascade','after','event.third-cascade');
+    await expect(plan.locator('#plan-panel .plan-warning').first()).toContainText('loops back');
+    await expect(plan.locator('#plan-panel .plan-warning a').first()).toHaveAttribute('href', /^https:\/\/github.com/);
+    await control('fit').click();
+    await capture('conflict');
+    await plan.locator('[data-action="prompt-dialog"]').click();
+    await expect(plan.locator('#prompt-output')).toHaveValue(/Working proposals.*loops back/s);
+    await plan.getByRole('button',{ name: 'Close prompts' }).click();
+    const svgDownload = plan.waitForEvent('download');
+    await plan.locator('#export-button').click();
+    const svg = await readFile(await (await svgDownload).path(),'utf8');
+    assert.match(svg, /CONFLICT/);
+    assert.doesNotMatch(svg, /role="button"|<script|redwell-graft/);
+    await control('files').click();
+    const json = await getDownload(plan, 'Export working JSON');
+    assert.equal(JSON.parse(json).proposals.length, 2);
+    const upload = text => plan.locator('#plan-file').setInputFiles({ name: 'work.json', mimeType: 'application/json', buffer: Buffer.from(text) });
+    await upload('{"version":99}');
+    await expect(plan.locator('#file-error')).toContainText('No changes made');
+    plan.once('dialog', d => d.accept());
+    await control('reset-all').click();
+    await expect(plan.locator('#plan-changes')).toContainText('0 proposals');
+    await control('files').click();
+    plan.once('dialog', d => d.accept());
+    await upload(json);
+    await expect(plan.locator('#plan-changes')).toContainText('unresolved');
+    await plan.locator('[data-view="timeline"]').click();
+    await expect(plan.locator('[data-history-id="history.dustbone-cascades"]')).toBeVisible();
+    await plan.locator('[data-view="graph"]').click();
+    await expect(plan.locator('.graph-node').first()).toBeVisible();
+    await canvas.context.close();
+}
+
+
 try {
     // Both route boundaries and the visible UI are verified on an actual HTTP listener.
     for (const path of ['/index.html', '/main.js', '/data.js', '/atlas.json', '/maintenance.json', '/sync.mjs', '/docs/', '/.github/lore-atlas/atlas.json']) {
@@ -369,8 +470,14 @@ try {
     await mobile.page.getByRole('button', { name: 'Regional lanes' }).tap();
     await expect(mobile.page.getByRole('region', { name: 'Frostbite Wastes' })).toBeVisible();
     assert.ok(await mobile.page.evaluate(() => document.documentElement.scrollWidth === innerWidth));
+    await mobile.page.locator('[data-view="canvas"]').tap();
+    await mobile.page.selectOption('#plan-scope', 'history.dustbone-cascades');
+    await mobile.page.locator('#plan-surface [data-entity="event.first-cascade"]').tap();
+    await expect(mobile.page.locator('#inspection h2')).toContainText('First Cascade');
+    assert.ok(await mobile.page.evaluate(() => document.documentElement.scrollWidth === innerWidth));
     await mobile.context.close();
 
+    await checkPlanning();
     const contested = JSON.parse(await readFile(new URL('atlas.json', import.meta.url), 'utf8'));
     contested.claims.find(claim => claim.id === 'claim.garden').time.relative.push({ relation: 'after', target: 'event.seven-days', certainty: 'asserted' });
     const conflict = await launchPage({ viewport: { width: 1400, height: 900 } }, contested);
@@ -392,7 +499,7 @@ try {
         await phone.context.close();
     }
     assert.deepEqual(errors, []);
-    console.log('Atlas browser checks passed: maps, filters, inspector, timeline, focus, notes, prompt clipboard, SVG, Sync and phone layout.');
+    console.log('Atlas browser checks passed: maps, filters, inspector, timeline, canvas, focus, notes, prompt clipboard, SVG, Sync and phone layout.');
 } finally {
     await browser.close();
     server.close();

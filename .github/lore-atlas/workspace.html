@@ -18,6 +18,7 @@
         <nav class="view-switch" aria-label="Atlas views">
             <button type="button" data-view="graph" aria-pressed="true"><span aria-hidden="true">⌘</span> Relationships</button>
             <button type="button" data-view="timeline" aria-pressed="false"><span aria-hidden="true">≡</span> Timeline</button>
+            <button type="button" data-view="canvas" aria-pressed="false"><span aria-hidden="true">◇</span> Canvas</button>
             <button type="button" data-action="open-sync">Sync <span id="sync-indicator" class="sync-dot" data-state="pending" aria-hidden="true"></span></button>
         </nav>
         <div class="header-actions">
@@ -84,6 +85,22 @@
                 </details>
             </section>
             <section id="timeline-view" class="timeline" aria-label="Historical timeline" hidden></section>
+            <section id="planning" aria-label="Chronology canvas" hidden>
+                <nav id="plan-nav" aria-label="Canvas navigation"></nav>
+                <div class="canvas">
+                    <svg id="plan-surface" tabindex="0" aria-label="Relative chronology. Arrow keys pan, plus and minus zoom. Enter inspects, Shift and Enter toggles focus."></svg>
+                    <div id="plan-caption" class="canvas-status"></div>
+                    <div class="viewport-controls">
+                        <button class="icon-button" data-plan="out" aria-label="Zoom out">−</button>
+                        <span id="plan-zoom"></span>
+                        <button class="icon-button" data-plan="in" aria-label="Zoom in">+</button>
+                        <span class="control-divider"></span>
+                        <button class="icon-button" data-plan="fit" aria-label="Fit canvas" title="Fit canvas">⛶</button>
+                    </div>
+                    <button class="quiet compact" id="plan-changes" data-plan="changes"></button>
+                </div>
+                <div class="workspace-footer"><span id="plan-help"></span><button class="text-button" data-plan="files">Workspace JSON</button></div>
+            </section>
             <footer class="workspace-footer" id="workspace-footer">
                 <span class="desktop-hint">Drag to move nodes · Scroll to zoom</span>
                 <span class="mobile-hint">Drag to pan · Tap a node to inspect</span>
@@ -97,9 +114,15 @@
 
         <aside id="inspector" class="inspector" aria-label="Entity inspector">
             <div class="aside-title"><h2>Inspector</h2><button type="button" class="icon-button" data-action="toggle-inspector" aria-label="Collapse inspector" title="Collapse inspector">›</button></div>
+            <div id="plan-panel" hidden></div>
             <div id="inspection"></div>
         </aside>
     </div>
+
+    <dialog id="work-dialog">
+        <div class="dialog-heading"><h2>Working chronology</h2><button class="icon-button" data-action="close-dialog" aria-label="Close workspace">×</button></div>
+        <div id="work-content"></div>
+    </dialog>
 
     <dialog id="session-dialog">
         <div class="dialog-heading"><div><span class="micro">Worldbuilding session</span><h2>Current focus</h2></div><button class="icon-button" type="button" data-action="close-dialog" aria-label="Close focus">×</button></div>
@@ -110,7 +133,7 @@
         <div class="dialog-heading"><div><span class="micro">Copyable context</span><h2>Discussion prompts</h2></div><button class="icon-button" type="button" data-action="close-dialog" aria-label="Close prompts">×</button></div>
         <form id="prompt-form">
             <div class="form-row">
-                <label>Scope<select id="prompt-scope" aria-label="Scope"><option value="entity">Selected entity</option><option value="focus">Current focus</option></select></label>
+                <label>Scope<select id="prompt-scope" aria-label="Scope"><option value="entity">Selected entity</option><option value="focus">Current focus</option><option value="canvas" hidden>Current canvas</option></select></label>
                 <label>Mode<select id="prompt-mode" aria-label="Mode"><option value="discuss">Start a worldbuilding discussion</option><option value="audit">Audit existing lore</option><option value="handover">Session handover</option></select></label>
             </div>
             <label class="check-label"><input type="checkbox" id="include-notes" checked> Include local focus objectives and notes</label>
