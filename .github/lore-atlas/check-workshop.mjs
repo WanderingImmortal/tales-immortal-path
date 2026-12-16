@@ -146,6 +146,15 @@ export async function checkWorkshop(launchPage, getDownload, screenshotPath) {
     await $('.inbox-row').filter({ hasText:thought }).click();
     await expect($('#inspection')).toContainText('Missing reference');
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth === innerWidth));
+    await page.setViewportSize({width:360,height:844});
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth === innerWidth));
+    assert.ok(await $('.view-switch').evaluate(nav => {
+        const { left, right } = nav.getBoundingClientRect();
+        return [...nav.querySelectorAll('button')].every(button => {
+            const bounds = button.getBoundingClientRect();
+            return bounds.width > 0 && bounds.left >= left && bounds.right <= right;
+        });
+    }), 'All Atlas navigation buttons fit inside the phone header');
     await page.setViewportSize({width:1440,height:940});
     await view('graph');
     await $('[data-action="capital-preset"]').click();

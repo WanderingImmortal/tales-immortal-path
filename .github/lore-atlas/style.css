@@ -416,8 +416,8 @@ dialog::backdrop { background: #091013b8; }
     .app-name { font-size: 21px; }
     .header-actions { grid-area: 1 / 2; gap: 4px; }
     .header-actions .compact { padding: 6px; min-height: 29px; font-size: 10px; }
-    .view-switch { grid-area: 2 / 1 / 3 / -1; min-height: 41px; justify-content: center; }
-    .view-switch button { font-size: 12px; padding-inline: 9px; white-space: nowrap; }
+    .view-switch { grid-area: 2 / 1 / 3 / -1; height: auto; min-height: 41px; flex-wrap: wrap; justify-content: center; }
+    .view-switch button { min-height: 32px; font-size: 12px; padding-inline: 9px; white-space: nowrap; }
     .atlas, .atlas.hide-inspector, .atlas.hide-explorer, .atlas.hide-explorer.hide-inspector {
         display: flex;
         flex-direction: column;
@@ -626,8 +626,4 @@ dialog::backdrop { background: #091013b8; }
     .work-tools { gap: 6px; }
     .work-tools button { font-size: 11px; padding-inline: 7px; }
     .inbox-tabs { gap: 10px; font-size: 12px; }
-}
-@media (max-width: 350px) {
-    .view-switch { flex-wrap: wrap; }
-    .view-switch button { min-height: 32px; }
 }
