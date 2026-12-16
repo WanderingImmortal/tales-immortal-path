@@ -1,4 +1,4 @@
-import { AUTHORITY, KIND_LABEL, groupOf } from './model.mjs';
+import { AUTHORITY, KIND_LABEL, groupOf, isTechnique } from './model.mjs';
 import { bucket, buckets, references, statuses } from './workshop.mjs';
 import { isHistorical } from './chronology.mjs';
 
@@ -8,7 +8,7 @@ const prefix = row => row.id.split('.')[0];
 const summary = value => value.length > 90 ? value.slice(0,87) + '…' : value;
 const byLabel = (a,b) => a[1].localeCompare(b[1]);
 
-export function createDevelopment({ planning, escape, sourceLinks, select, remove, map, connect, prompt, locate, announce }) {
+export function createDevelopment({ planning, escape, sourceLinks, select, remove, map, connect, prompt, locate, announce, techniqueWorkshop }) {
     let layer, selected, focus, view, draft, attachments;
     let tab = 'idea', query = {};
     const editor = el('editor'), form = el('edit-record');
@@ -55,6 +55,7 @@ export function createDevelopment({ planning, escape, sourceLinks, select, remov
             ${row.text ? '' : attach(id)}
             <button class="focus-button" data-brief>Discussion brief</button>
             ${row.kind ? start(id) : ''}
+            ${isTechnique(layer.profiles.get(id)) ? techniqueWorkshop.buttonsFor(id) : ''}
             ${row.events ? `<button class="focus-button" data-history-kind="sequence" data-history-id="${escape(id)}">Open timeline</button>` :
                 row.target || row.kind ? '<button class="focus-button" data-map>Show on graph</button>' : ''}
             ${isHistorical(row) ? '<button class="focus-button" data-locate>Open on canvas</button>' : ''}
@@ -70,12 +71,29 @@ export function createDevelopment({ planning, escape, sourceLinks, select, remov
 
     function inbox() {
         if (query.entity && !layer.profiles.has(query.entity)) query.entity = '';
-        const rows = [...layer.records.values()].reverse().filter(row => prefix(row) === tab && layer.matches(row,query,focus.ids));
         const counts = [...layer.records.values()];
+        const designs = techniqueWorkshop.inboxRows();
+        const tabs = Object.entries({ idea:'Ideas', local:'Entities', bond:'Connections', design:'Designs' }).map(([key,label]) =>
+            `<button data-tab="${key}" aria-pressed="${tab === key}">${label} <small>${key === 'design' ? designs.length :
+                counts.filter(row => prefix(row) === key).length}</small></button>`).join('');
+        const nav = `<nav class="inbox-tabs" aria-label="Local material">${tabs}</nav>`;
+        if (tab === 'design') {
+            const matches = designs.filter(row => (!query.status || row.status === query.status) &&
+                (!query.focus || focus.ids.includes(row.entity) || (row.source && focus.ids.includes(layer.resolve(row.source.id)))));
+            el('projection-count').textContent = matches.length + ' technique designs shown';
+            el('inbox').innerHTML = nav + `<div class="inbox-filters">
+                ${pick('status','Status',statusChoices,query.status,'All statuses')}
+                <label class="check-label"><input type="checkbox" name="focus" ${query.focus ? 'checked' : ''}> Related to current focus</label>
+                </div><div class="inbox-list">${matches.map(row => `<button type="button" class="inbox-row" data-tech-work="open" data-tech-value="${escape(row.entity)}">
+                    <span class="tag" data-status="${statuses.indexOf(row.status)}">${escape(row.status)}</span>
+                    <span><strong>${escape(layer.label(row.entity))}</strong><small>${row.nodes.length} components · ${row.edges.length} connections</small></span>
+                    <span aria-hidden="true">›</span></button>`).join('') || '<div class="inbox-empty"><h2>No matching designs</h2></div>'}</div>
+                <button type="button" class="primary compact" data-tech-work="new">+ New design</button>`;
+            return;
+        }
+        const rows = [...counts].reverse().filter(row => prefix(row) === tab && layer.matches(row,query,focus.ids));
         el('projection-count').textContent = rows.length + ' shown · ' + (layer.unrestricted ? 'All knowledge and authority' : 'Limited by knowledge and authority');
-        el('inbox').innerHTML = `<nav class="inbox-tabs" aria-label="Local material">${Object.entries({idea:'Ideas',local:'Entities',bond:'Connections'}).map(([key,label]) =>
-            `<button data-tab="${key}" aria-pressed="${tab === key}">${label} <small>${counts.filter(r => prefix(r) === key).length}</small></button>`).join('')}</nav>
-            <div class="inbox-filters">
+        el('inbox').innerHTML = nav + `<div class="inbox-filters">
             ${tab === 'idea' ? pick('status','Status',statusChoices,query.status,'All statuses') : ''}
             ${tab === 'local' ? pick('kind','Entity type',[['technique','Techniques & inheritances']],query.kind,'All types') : ''}
             ${pick('entity','Entity',profiles(),query.entity,'All entities')}
@@ -167,6 +185,9 @@ export function createDevelopment({ planning, escape, sourceLinks, select, remov
             row.directed = !!row.directed;
         }
         const work = planning.work;
+        if (type === 'local' && !isTechnique({ ...row, local:true }) && work.designs.some(item => item.entity === row.id)) {
+            return error('Choose a technique, Canon, Scripture or inheritance for a workshop design.');
+        }
         if (type === 'local' && !isHistorical(row) && [...work.layouts,...work.proposals].some(p => p.event === row.id || p.target === row.id)) {
             return error('This event has canvas work. Remove its layouts and proposals before changing its type.');
         }
@@ -216,9 +237,13 @@ export function createDevelopment({ planning, escape, sourceLinks, select, remov
         if ('brief' in d) prompt();
         if ('locate' in d) locate(selected);
         if ('map' in d) map(selected);
-        if ('delete' in d && confirm('Delete this local record? References will remain for review under All recorded knowledge and All authority levels.')) {
+        if ('delete' in d) {
             const key = bucket(selected), work = planning.work;
-            if (planning.commit({ ...work, [key]:work[key].filter(r => r.id !== selected) })) remove(selected);
+            const hasDesign = work.designs.some(row => row.entity === selected);
+            const message = hasDesign ? 'Delete this profile and its workshop design? Links from other designs will remain for review.' :
+                'Delete this local record? References will remain for review under All recorded knowledge and All authority levels.';
+            if (confirm(message) && planning.commit({ ...work, [key]:work[key].filter(r => r.id !== selected),
+                designs: work.designs.filter(row => row.entity !== selected) })) remove(selected);
         }
     });
     return {

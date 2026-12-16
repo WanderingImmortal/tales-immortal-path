@@ -50,7 +50,7 @@ test('graph, history and briefs preserve roles and visibility', () => {
     assert.match(privateBrief, /94471abf6fd44080fe8e4701fb7f800a312ce54e/);
 });
 
-test('provisional Canons round trip with v2 workspace data and inherit cited context through connections', () => {
+test('provisional Canons round trip with workspace data and inherit cited context through connections', () => {
     const work = emptyWork();
     const base = workshop(model, work, filters);
     const canon = { id: 'local.example-canon', kind: 'canon', label: 'Example working Canon',

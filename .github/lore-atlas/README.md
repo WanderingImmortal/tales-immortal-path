@@ -34,6 +34,7 @@ notes. Export notes from Focus and [back up the workspace](workspace.md#back-up-
 - **Relationships** opens on the Capital Turn. Drag a node to move it, drag the background to pan, and scroll or use the zoom controls. Fit shows the current graph page, and Reset layout restores automatic placement. Switch between Capital Turn, War Legends, Ancients & Sites, Faction Index and World Index. The explorer can filter by region, era, entity type, relationship, authority and in-world visibility. Large selections show up to 32 nodes per page. Search spans the index and opens the profile and its page when available.
 - **Timeline** opens the global era overview. Explore an era, a sourced sequence such as the Capital Turn, regional lanes, or events with open historical placement. The event inspector links the timing evidence to people, factions, places and the relationship graph. [Timeline guide and screenshots](history.md)
 - **Techniques** searches named arts, Canons, Scriptures, formations and inheritances. Open **Catalogue filters** to narrow evidence. Faction profiles link to their catalogue and technique graph. Use the **Technique Index** graph collection to examine cultivation relationships. [Technique guide, coverage and screenshots](techniques.md)
+- **Workshop** develops local technique sketches, links components to indexed evidence, and exports a discussion brief or SVG. [Technique Workshop guide and screenshots](technique-workshop.md)
 - **Canvas** opens the relative chronology workspace. Arrange cards for readability, propose timings, and inspect unresolved conflicts alongside their evidence. [Canvas guide and screenshots](canvas.md)
 - **Inbox** gathers your local ideas, entities and connections. Choose **+ Idea** anywhere or attach a thought to a profile, relationship or sequence. Use **Show local work** to display graph proposals and local canvas events. [Worldbuilding guide, backups and screenshots](workspace.md)
 - **Inspector** opens from a graph node, search result, timeline card, or connection. It shows character development, relationships, evidence and open questions. The lore authority filter changes graph and timeline inclusion. The inspector labels individual sources and claims, including proposals. The Evidence control beside each claim opens its citations. Information visibility also applies to the inspector. Use **Show connections** to map a profile’s directly linked neighbours across the index.
@@ -63,6 +64,7 @@ node .github/lore-atlas/check-browser.mjs --timeline-screenshots
 node .github/lore-atlas/check-browser.mjs --canvas-screenshots
 node .github/lore-atlas/check-browser.mjs --workspace-screenshots
 node .github/lore-atlas/check-browser.mjs --technique-screenshots
+node .github/lore-atlas/check-browser.mjs --technique-workshop-screenshots
 ```
 
 For an installed system Chromium, set `PLAYWRIGHT_CHROMIUM_EXECUTABLE` to its absolute path. The browser check starts its own loopback server and verifies graph geometry, filters, inspector navigation, relative ordering, focus persistence, notes, clipboard and download behavior, and phone layout. It exercises the World Index, all five regional views, scoped graph export and newly indexed evidence. It also checks that the Atlas server does not serve game files. The data check verifies pinned source paths and line ranges when the cited revision is available locally and reports refs that are absent. [Desktop screenshot](screenshots/desktop.png) · [Phone screenshot](screenshots/mobile.png)
@@ -76,5 +78,6 @@ The index reuses the Phase 1 schema and stable IDs. Each citation pins a source 
 - **Phase 4B — Interactive chronology canvas.** Local arrangements and proposals for the indexed history.
 - **Phase 4C — [Worldbuilding workspace](workspace.md).** Local profiles, connections, attached ideas, development inbox and discussion handoff.
 - **Phase 5 — [Authored technique and inheritance catalogue](techniques.md).** Pinned profiles, cultivation legacies, personal techniques, historical links and local designs.
+- **Phase 5B — [Technique Workshop](technique-workshop.md).** Local technique designs and their conceptual components, relationships, and cited discussion briefs.
 - **Phase 6 — Maintenance and accessibility.** Use the author’s experience with the populated Atlas to improve accessibility, safe local repository updates, agent-assisted semantic reconciliation and detection of newly authored but unindexed lore.
 - **Phase 7 — AI integration feasibility.** Parked.

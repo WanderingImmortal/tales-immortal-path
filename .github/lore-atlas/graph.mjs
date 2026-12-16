@@ -351,7 +351,7 @@ export function createGraph(surface, handlers) {
     };
 }
 
-// Both Atlas canvases use the same pointer capture, drag threshold and keyboard gestures.
+// Atlas canvases use the same pointer capture, drag threshold and keyboard gestures.
 export function bindSurface(surface, { camera, positionOf, zoom, schedulePaint, handlers, manual, move }) {
     let gesture = null;
     surface.addEventListener('wheel', event => {
@@ -398,7 +398,12 @@ export function bindSurface(surface, { camera, positionOf, zoom, schedulePaint, 
             else handlers.select(id);
         }
     });
-    for (const event of ['pointercancel', 'lostpointercapture']) surface.addEventListener(event, () => { gesture = null; });
+    for (const type of ['pointercancel', 'lostpointercapture']) surface.addEventListener(type, event => {
+        if (gesture?.pointer !== event.pointerId) return;
+        const { id, position, moved } = gesture;
+        gesture = null;
+        if (moved) handlers.cancel?.(id, position);
+    });
 
     surface.addEventListener('keydown', event => {
         const id = event.target.closest('[data-entity]')?.dataset.entity;
