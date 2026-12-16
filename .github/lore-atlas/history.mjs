@@ -4,6 +4,9 @@ import { chronologyConflicts, describeTime, hasChronology, inKnowledge, isHistor
 export const GLOBAL_HISTORY = Object.freeze({ kind: 'global' });
 export const NO_REGION = 'unassigned';
 
+export const inEra = (event, id) => event.eras.includes(id) || event.context.some(context =>
+    ['transition', 'approximate'].includes(context.relation) && context.eras.includes(id));
+
 export function historyView(model, filters, scope = GLOBAL_HISTORY, regional = false) {
     const label = id => model.entities.get(id)?.label ?? id;
     const visible = model.claims.filter(claim => inKnowledge(claim, filters.knowledge) &&
@@ -48,8 +51,6 @@ export function historyView(model, filters, scope = GLOBAL_HISTORY, regional = f
     }
     const eraIds = [...new Set([...(model.history?.eraOrder ?? []),
         ...[...model.entities.values()].filter(entity => entity.kind === 'era').map(entity => entity.id)])];
-    const inEra = (event, id) => event.eras.includes(id) || event.context.some(context =>
-        ['transition', 'approximate'].includes(context.relation) && context.eras.includes(id));
     const eras = eraIds.map(id => ({ id, label: label(id), accounts: overviews.get(id) ?? [], aliases: model.entities.get(id)?.aliases ?? [],
         issues: model.issuesByEntity.get(id) ?? [], count: [...events.values()].filter(event => inEra(event, id)).length,
         assigned: [...events.values()].filter(event => event.eras.includes(id)).length }));

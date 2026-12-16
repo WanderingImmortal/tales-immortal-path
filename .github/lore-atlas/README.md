@@ -34,12 +34,13 @@ browser or port. [Maintenance and draft refresh](maintenance.md)
 
 - **Relationships** opens on the Capital Turn. Drag a node to move it, drag the background to pan, and scroll or use the zoom controls. Fit shows the current graph page, and Reset layout restores automatic placement. Switch between Capital Turn, War Legends, Ancients & Sites, Faction Index and World Index. The explorer can filter by region, era, entity type, relationship, authority and in-world visibility. Large selections show up to 32 nodes per page. Search spans the index and opens the profile and its page when available.
 - **Timeline** opens the global era overview. Explore an era, a sourced sequence such as the Capital Turn, regional lanes, or events with open historical placement. The event inspector links the timing evidence to people, factions, places and the relationship graph. [Timeline guide and screenshots](history.md)
+- **Canvas** opens the relative chronology workspace. Arrange cards for readability, propose timings, and inspect unresolved conflicts alongside their evidence. [Canvas guide and screenshots](canvas.md)
 - **Inspector** opens from a graph node, search result, timeline card, or connection. It shows character development, relationships, evidence and open questions. The lore authority filter changes graph and timeline inclusion. The inspector labels individual sources and claims, including proposals. The Evidence control beside each claim opens its citations. Information visibility also applies to the inspector. Use **Show connections** to map a profile’s directly linked neighbours across the index.
 - **Worldbuilding gaps** marks documented questions and provisional material. An intentional mystery has its own marker and profile label. The Atlas does not score completeness.
 - **Focus** accepts Shift-select, Control/Command-select, or the inspector’s **Add to focus** button. Change the focus list, name it, list objectives, and optionally include directly connected neighbours. The rest of the graph fades and remains navigable. Use **Map focus** to bring a selection and its optional neighbours into the same map, with pages for large sessions. On a phone, tap a node and use the inspector button.
 - **Notes and prompts** store the active focus and its questions, objectives, decisions, and parked ideas in the local browser’s Atlas storage. Export notes as JSON from the focus panel. Copy a deterministic discussion, read-only audit, or session handover brief. The brief applies the selected authority and knowledge settings and can include local notes. There is no external network call to generate it.
 - **Sync** shows the last local check, pinned and current source revisions, review findings, and intentionally partial coverage. Select a linked profile to investigate.
-- **Export SVG** downloads the current graph page, historical view or the matching focus selection. The SVG carries the active filters and the displayed authority and uncertainty labels.
+- **Export SVG** downloads the current graph page, historical view, canvas or the matching graph or timeline focus selection. The SVG carries the active filters and the displayed authority and uncertainty labels.
 
 ## Deployment boundary
 
@@ -58,6 +59,7 @@ npx playwright install --only-shell chromium
 node .github/lore-atlas/check-browser.mjs
 node .github/lore-atlas/check-browser.mjs --screenshots
 node .github/lore-atlas/check-browser.mjs --timeline-screenshots
+node .github/lore-atlas/check-browser.mjs --canvas-screenshots
 ```
 
 For an installed system Chromium, set `PLAYWRIGHT_CHROMIUM_EXECUTABLE` to its absolute path. The browser check starts its own loopback server and verifies graph geometry, filters, inspector navigation, relative ordering, focus persistence, notes, clipboard and download behavior, and phone layout. It exercises the World Index, all five regional views, scoped graph export and newly indexed evidence. It also checks that the Atlas server does not serve game files. The data check verifies pinned source paths and line ranges when the cited revision is available locally and reports refs that are absent. [Desktop screenshot](screenshots/desktop.png) · [Phone screenshot](screenshots/mobile.png)
@@ -68,5 +70,8 @@ The index reuses the Phase 1 schema and stable IDs. Each citation pins a source 
 
 ## Roadmap
 
+- **Phase 4B — Interactive chronology canvas.** Local arrangements and proposals for the indexed history.
+- **Phase 4C — Worldbuilding workspace.** Provisional entities and relationships, attached ideas and a development inbox.
 - **Phase 5 — Authored technique and inheritance catalogue.** Index major Canons and Scriptures, signature arts, significant inheritances, requirements, limitations, feats, owners, lineages and practitioners. Keep possession and mastery separate.
 - **Phase 6 — Maintenance and accessibility.** Use the author’s experience with the populated Atlas to improve accessibility, safe local repository updates, agent-assisted semantic reconciliation and detection of newly authored but unindexed lore.
+- **Phase 7 — AI integration feasibility.** Parked.

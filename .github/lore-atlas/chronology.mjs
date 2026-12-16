@@ -5,8 +5,12 @@ export function inKnowledge(claim, knowledge) {
     return knowledge === 'all' || ['public', 'unspecified'].includes(claim.visibility.level);
 }
 
+export function established(claim) {
+    return ['approved', 'designed'].includes(claim.disposition) && claim.truth === 'asserted';
+}
+
 export function recordedOrder(claim, relation) {
-    return ['approved', 'designed'].includes(claim.disposition) && claim.truth === 'asserted' && relation.certainty === 'asserted';
+    return established(claim) && relation.certainty === 'asserted';
 }
 
 export function describeTime(time, label) {
@@ -35,13 +39,13 @@ export function timeRelations(claims, events) {
             .map(item => ({ ...item, subject: claim.subject, claim, recorded: recordedOrder(claim, item) })));
 }
 
-function before(edge) {
+export function before(edge) {
     if (edge.relation === 'before') return [edge.subject, edge.target];
     if (edge.relation === 'after') return [edge.target, edge.subject];
     return [];
 }
 
-function reachability(edges) {
+export function reachability(edges) {
     const successors = new Map();
     for (const edge of edges) {
         const [from, to] = before(edge);
@@ -64,6 +68,13 @@ function reachability(edges) {
     return reach;
 }
 
+export function precedencePath(edges, reach, from, to) {
+    return edges.filter(edge => {
+        const [start, end] = before(edge);
+        return start && (start === from || reach.get(from)?.has(start)) && (end === to || reach.get(end)?.has(to));
+    });
+}
+
 export function chronologyConflicts(relations) {
     const active = relations.filter(edge => edge.claim.disposition !== 'superseded');
     const reach = reachability(active);
@@ -81,10 +92,7 @@ export function chronologyConflicts(relations) {
         const [from, to] = reach.get(overlap.subject)?.has(overlap.target)
             ? [overlap.subject, overlap.target] : [overlap.target, overlap.subject];
         if (!reach.get(from)?.has(to)) continue;
-        const pathEdges = active.filter(edge => {
-            const [start, end] = before(edge);
-            return start && (start === from || reach.get(from)?.has(start)) && (end === to || reach.get(end)?.has(to));
-        });
+        const pathEdges = precedencePath(active, reach, from, to);
         conflicts.push({ kind: 'overlap', ids: [...new Set([from, to, ...pathEdges.flatMap(edge => before(edge))])], edges: [overlap, ...pathEdges] });
     }
     return conflicts;

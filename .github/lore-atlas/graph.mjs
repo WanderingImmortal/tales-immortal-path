@@ -13,7 +13,7 @@ const GROUP_STYLE = {
 const labelMeasure = document.createElement('canvas').getContext('2d');
 labelMeasure.font = '630 12px system-ui';
 
-function svg(tag, attrs = {}, value = '') {
+export function svg(tag, attrs = {}, value = '') {
     const node = document.createElementNS(NS, tag);
     for (const [key, val] of Object.entries(attrs)) node.setAttribute(key, val);
     if (value) node.textContent = value;
@@ -208,7 +208,6 @@ export function createGraph(surface, handlers) {
     let manualPositions = new Map();
     let positions = new Map();
     let size = { width: 0, height: 0 };
-    let gesture = null;
     let frame = null;
     let autoFit = true;
 
@@ -268,66 +267,12 @@ export function createGraph(surface, handlers) {
     });
     resize.observe(surface);
 
-    surface.addEventListener('wheel', event => {
-        event.preventDefault();
-        const box = surface.getBoundingClientRect();
-        zoom(Math.exp(-event.deltaY * .0015), event.clientX - box.left, event.clientY - box.top);
-    }, { passive: false });
-
-    surface.addEventListener('pointerdown', event => {
-        if (event.button !== 0 || gesture || !event.isPrimary) return;
-        const node = event.target.closest('[data-entity]');
-        const id = node?.dataset.entity;
-        gesture = {
-            pointer: event.pointerId, x: event.clientX, y: event.clientY, id, moved: false,
-            view: { ...view }, position: id ? { ...positions.get(id) } : null
-        };
-        surface.setPointerCapture(event.pointerId);
-    });
-    surface.addEventListener('pointermove', event => {
-        if (gesture?.pointer !== event.pointerId) return;
-        const dx = event.clientX - gesture.x;
-        const dy = event.clientY - gesture.y;
-        if (!gesture.moved && Math.hypot(dx, dy) < 5) return;
-        gesture.moved = true;
-        autoFit = false;
-        if (gesture.id) {
-            const {x,y} = gesture.position;
-            const position = { x: x + dx / view.scale, y: y + dy / view.scale };
-            positions.set(gesture.id, position);
-            manualPositions.set(gesture.id, position);
-        } else {
-            view.x = gesture.view.x + dx;
-            view.y = gesture.view.y + dy;
-        }
-        schedulePaint();
-    });
-    surface.addEventListener('pointerup', event => {
-        if (gesture?.pointer !== event.pointerId) return;
-        const {id,moved} = gesture;
-        gesture = null;
-        if (id && !moved) {
-            if (event.shiftKey || event.metaKey || event.ctrlKey) handlers.toggleFocus(id);
-            else handlers.select(id);
-        }
-    });
-    for (const event of ['pointercancel', 'lostpointercapture']) surface.addEventListener(event, () => { gesture = null; });
-
-    surface.addEventListener('keydown', event => {
-        const id = event.target.closest('[data-entity]')?.dataset.entity;
-        if (id && ['Enter', ' '].includes(event.key)) {
-            event.preventDefault();
-            if (event.shiftKey) handlers.toggleFocus(id);
-            else handlers.select(id);
-        } else if (['+', '=', '-'].includes(event.key)) {
-            event.preventDefault();
-            zoom(event.key === '-' ? .8 : 1.25);
-        } else if (event.key.startsWith('Arrow')) {
-            event.preventDefault();
-            view.x += event.key === 'ArrowLeft' ? 45 : event.key === 'ArrowRight' ? -45 : 0;
-            view.y += event.key === 'ArrowUp' ? 45 : event.key === 'ArrowDown' ? -45 : 0;
-            autoFit = false;
-            schedulePaint();
+    bindSurface(surface, {
+        camera: () => view, positionOf: id => positions.get(id), zoom, schedulePaint, handlers,
+        manual: () => { autoFit = false; },
+        move(id, position) {
+            positions.set(id, position);
+            manualPositions.set(id, position);
         }
     });
 
@@ -393,4 +338,71 @@ export function createGraph(surface, handlers) {
             return new XMLSerializer().serializeToString(output);
         }
     };
+}
+
+// Both Atlas canvases use the same pointer capture, drag threshold and keyboard gestures.
+export function bindSurface(surface, { camera, positionOf, zoom, schedulePaint, handlers, manual, move }) {
+    let gesture = null;
+    surface.addEventListener('wheel', event => {
+        event.preventDefault();
+        const box = surface.getBoundingClientRect();
+        zoom(Math.exp(-event.deltaY * .0015), event.clientX - box.left, event.clientY - box.top);
+    }, { passive: false });
+
+    surface.addEventListener('pointerdown', event => {
+        if (event.button !== 0 || gesture || !event.isPrimary) return;
+        const node = event.target.closest('[data-entity]');
+        const id = node?.dataset.entity;
+        gesture = {
+            pointer: event.pointerId, x: event.clientX, y: event.clientY, id, moved: false,
+            view: { ...camera() }, position: id ? positionOf(id) : null
+        };
+        surface.setPointerCapture(event.pointerId);
+    });
+    surface.addEventListener('pointermove', event => {
+        if (gesture?.pointer !== event.pointerId) return;
+        const dx = event.clientX - gesture.x;
+        const dy = event.clientY - gesture.y;
+        if (!gesture.moved && Math.hypot(dx, dy) < 5) return;
+        gesture.moved = true;
+        manual();
+        if (gesture.id && gesture.position) {
+            const {x,y} = gesture.position;
+            const position = { x: x + dx / camera().scale, y: y + dy / camera().scale };
+            move(gesture.id, position);
+        } else {
+            camera().x = gesture.view.x + dx;
+            camera().y = gesture.view.y + dy;
+        }
+        schedulePaint();
+    });
+    surface.addEventListener('pointerup', event => {
+        if (gesture?.pointer !== event.pointerId) return;
+        const {id,moved} = gesture;
+        gesture = null;
+        if (id && moved) handlers.drop?.(id);
+        if (id && !moved) {
+            if (event.shiftKey || event.metaKey || event.ctrlKey) handlers.toggleFocus(id);
+            else handlers.select(id);
+        }
+    });
+    for (const event of ['pointercancel', 'lostpointercapture']) surface.addEventListener(event, () => { gesture = null; });
+
+    surface.addEventListener('keydown', event => {
+        const id = event.target.closest('[data-entity]')?.dataset.entity;
+        if (id && ['Enter', ' '].includes(event.key)) {
+            event.preventDefault();
+            if (event.shiftKey) handlers.toggleFocus(id);
+            else handlers.select(id);
+        } else if (['+', '=', '-'].includes(event.key)) {
+            event.preventDefault();
+            zoom(event.key === '-' ? .8 : 1.25);
+        } else if (event.key.startsWith('Arrow')) {
+            event.preventDefault();
+            camera().x += event.key === 'ArrowLeft' ? 45 : event.key === 'ArrowRight' ? -45 : 0;
+            camera().y += event.key === 'ArrowUp' ? 45 : event.key === 'ArrowDown' ? -45 : 0;
+            manual();
+            schedulePaint();
+        }
+    });
 }

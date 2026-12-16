@@ -12,6 +12,9 @@ const files = new Map([
     ['/chronology.mjs', ['chronology.mjs', 'text/javascript']],
     ['/history.mjs', ['history.mjs', 'text/javascript']],
     ['/history-view.mjs', ['history-view.mjs', 'text/javascript']],
+    ['/working.mjs', ['working.mjs', 'text/javascript']],
+    ['/canvas-surface.mjs', ['canvas-surface.mjs', 'text/javascript']],
+    ['/planning.mjs', ['planning.mjs', 'text/javascript']],
     ['/graph.mjs', ['graph.mjs', 'text/javascript']],
     ['/api/atlas', ['atlas.json', 'application/json']],
     ['/api/sync', [null, 'application/json']]
