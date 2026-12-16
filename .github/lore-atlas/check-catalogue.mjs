@@ -1,0 +1,138 @@
+import assert from 'node:assert/strict';
+import { expect } from '@playwright/test';
+
+export async function checkCatalogue(launchPage, screenshotPath, screenshots) {
+    const { page, context } = await launchPage({ viewport: { width: 1540, height: 1040 } });
+    const $ = selector => page.locator(selector);
+    const click = selector => $(selector).click();
+    const view = name => click(`[data-view="${name}"]`);
+    const card = id => $(`#technique-results [data-entity-link="${id}"]`);
+    const profile = $('#inspection');
+    const capture = async (name, target = page) => {
+        if (!screenshots) return;
+        const size = target.viewportSize();
+        if (target === page && name !== 'catalogue') await target.setViewportSize({ ...size, height: 1270 });
+        await target.locator('#toast').waitFor({ state: 'hidden' });
+        await target.screenshot({ path: screenshotPath(`techniques-${name}`), animations: 'disabled' });
+        if (target === page && name !== 'catalogue') await target.setViewportSize(size);
+    };
+    const openFilters = async () => {
+        const details = $('#technique-facets');
+        if (await details.getAttribute('open') === null) await details.locator('summary').click();
+    };
+    const filter = async (name, value) => {
+        await openFilters();
+        await $(`#technique-${name}`).selectOption(value);
+    };
+    const clear = () => click('#clear-technique-filters');
+    const save = () => click('#edit-record button[type="submit"]');
+    const field = name => $(`#edit-record [name="${name}"]`);
+    const inspect = id => profile.locator(`[data-entity-link="${id}"]`).first().click();
+    const eventID = 'event.ember-crown';
+
+    await view('techniques');
+    await expect($('#view-title')).toHaveText('Techniques & inheritances');
+    await expect(card('power.sword-canon')).toBeVisible();
+    await filter('region', 'place.heartlands');
+    await filter('classification', 'Canon');
+    await expect(card('power.sword-canon')).toBeVisible();
+    await expect(card('power.vessel-canon')).toHaveCount(0);
+    await clear();
+    await capture('catalogue');
+
+    await $('#technique-search').fill('dragons edict');
+    await expect(card('power.tian-edict')).toBeVisible();
+    await $('#technique-search').fill('龙敕');
+    await card('power.tian-edict').click();
+    await expect(profile.getByRole('heading', { name: /Dragon’s Edict/ })).toBeVisible();
+    await expect(profile.getByText(/Historical|Recorded/).first()).toBeVisible();
+    await capture('edict');
+    await profile.locator('.claim-evidence summary').first().click();
+    await expect(profile.locator('.claim-evidence[open] a').first()).toHaveAttribute('href', /dao-wars-capital-turn\.md#L/);
+    await click('[data-action="show-profile-history"]');
+    await expect($(`#timeline-view [data-entity-link="${eventID}"]`).first()).toBeVisible();
+    await $(`#timeline-view [data-entity-link="${eventID}"]`).first().click();
+    await expect(profile.getByRole('heading', { name: 'Techniques in this account' })).toBeVisible();
+    await inspect('power.tian-edict');
+    await click('[data-action="show-connections"]');
+    await expect($('#graph [data-entity="power.tian-edict"]')).toBeVisible();
+    await expect($('#graph [data-entity="event.ember-crown"]')).toBeVisible();
+
+    await view('techniques');
+    await clear();
+    await $('#technique-search').fill('vessel canon');
+    await card('power.vessel-canon').click();
+    await inspect('org.vajra-ridge');
+    await expect(profile.getByRole('heading', { name: 'Foundational legacy', exact: true })).toBeVisible();
+    await expect(profile.getByRole('heading', { name: 'Documented practitioners & feats' })).toBeVisible();
+    await capture('vajra-legacies');
+    await click('[data-action="browse-faction-techniques"]');
+    await expect(card('power.vessel-canon')).toBeVisible();
+    await expect(card('power.sword-canon')).toHaveCount(0);
+    await inspect('person.da-chi');
+    await expect(profile.getByRole('heading', { name: 'Personal cultivation & techniques' })).toBeVisible();
+    await expect(profile.getByText(/Practises.*Documented design/).first()).toBeVisible();
+    await capture('da-chi');
+
+    await clear();
+    await $('#technique-search').fill('solitary sword path');
+    await expect(card('power.solitary-sword')).toHaveCount(0);
+    await openFilters();
+    await $('#catalogue-knowledge').selectOption('all');
+    await $('#technique-search').fill('solitary sword path');
+    await card('power.solitary-sword').click();
+    await expect(profile.getByText(/only|alone walks it/).first()).toBeVisible();
+    await $('#catalogue-knowledge').selectOption('public');
+    await expect(profile).toContainText('outside the information visibility filter');
+    await expect(card('power.solitary-sword')).toHaveCount(0);
+
+    await click('#new-entity');
+    await expect(field('kind')).toHaveValue('technique');
+    await field('kind').selectOption('canon');
+    await field('label').fill('Unfinished Canon (example)');
+    await field('description').fill('Compare how sworn disciples and archivists receive different chapters.');
+    await save();
+    await expect(profile.getByRole('heading', { name: 'Unfinished Canon (example)' })).toBeVisible();
+    await expect(profile).toContainText('Local only · No lore approval');
+    await click('#inspection [data-connect-editor]');
+    await field('target').selectOption('power.sword-canon');
+    await field('label').fill('Compare requirements for access');
+    await save();
+    await view('inbox');
+    await click('#inbox [data-tab="local"]');
+    await $('#inbox [name="kind"]').selectOption('technique');
+    await $('#inbox .inbox-row').getByText('Unfinished Canon (example)').click();
+    await click('#inspection [data-action="toggle-selected-focus"]');
+    await click('#inspection [data-attach]');
+    await field('text').fill('Who can read the final volume?');
+    await save();
+    await click('#inbox [data-tab="local"]');
+    await $('#inbox [name="kind"]').selectOption('technique');
+    await $('#inbox .inbox-row').getByText('Unfinished Canon (example)').click();
+    await expect(profile.getByRole('heading', { name: 'Unfinished Canon (example)' })).toBeVisible();
+    await capture('provisional-canon');
+    await click('#inspection [data-brief]');
+    await expect($('#prompt-output')).toHaveValue(/non-canonical[\s\S]*Who can read the final volume\?[\s\S]*Celestial Sword Canon/);
+    await expect($('#prompt-output')).toHaveValue(/celestial-sword-sect\.md#L440-L456/);
+    await click('#prompt-dialog [data-action="close-dialog"]');
+    await click('#inspection [data-map]');
+    await expect($('#graph [aria-label="Unfinished Canon (example)"]')).toBeVisible();
+    await expect($('#graph [data-entity="power.sword-canon"]')).toBeVisible();
+    await context.close();
+
+    const mobile = await launchPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    const phone = mobile.page;
+    await phone.locator('[data-view="techniques"]').tap();
+    await phone.locator('#technique-facets summary').tap();
+    await phone.locator('#technique-path').selectOption('Body');
+    await expect(phone.locator('#technique-results [data-entity-link="power.vessel-canon"]')).toBeVisible();
+    await phone.locator('#technique-facets summary').tap();
+    await phone.evaluate(() => scrollTo(0, 0));
+    assert.ok(await phone.evaluate(() => document.documentElement.scrollWidth === innerWidth));
+    await capture('mobile', phone);
+    await phone.locator('#technique-results [data-entity-link="power.vessel-canon"]').tap();
+    await expect(phone.locator('#inspection h2')).toHaveText('Vessel Canon');
+    await phone.setViewportSize({ width: 320, height: 800 });
+    assert.ok(await phone.evaluate(() => document.documentElement.scrollWidth === innerWidth));
+    await mobile.context.close();
+}

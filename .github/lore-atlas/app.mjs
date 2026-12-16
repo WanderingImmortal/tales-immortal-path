@@ -1,7 +1,9 @@
 import {
-    AUTHORITY, COLLECTIONS, DEFAULT_FILTERS, GAP_LABEL, GRAPH_PAGE_SIZE, RELATIONSHIP_GROUPS, discussionBrief, edgeLabel, emptyFocus,
-    entityClaims, findEntities, graphPage, groupOf, loadFocus, makeModel, neighborhood, orderForPages, project, resolveEntityId, saveFocus, visibleTo
+    AUTHORITY, COLLECTIONS, DEFAULT_FILTERS, GAP_LABEL, GRAPH_PAGE_SIZE, PRACTITIONER_RELATIONSHIPS, RELATIONSHIP_GROUPS, discussionBrief, edgeLabel, emptyFocus,
+    entityClaims, findEntities, graphPage, groupOf, isTechnique, loadFocus, makeModel, neighborhood, orderForPages, project,
+    resolveEntityId, saveFocus, TECHNIQUE_COLLECTION, TECHNIQUE_FIELDS, TECHNIQUE_RELATIONSHIPS, visibleTo
 } from './model.mjs';
+import { renderCatalogue, renderTechniqueRows, techniqueCatalogue } from './catalogue.mjs';
 import { createPlanning } from './planning.mjs';
 import { workshop, overlay } from './workshop.mjs';
 import { workingView, workingBrief } from './working.mjs';
@@ -16,7 +18,7 @@ const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
 })[char]);
 
-const LABEL_GROUPS = ['Faction', 'Character', 'Event', 'Place', 'Region', 'Office', 'Era', 'Concept'];
+const LABEL_GROUPS = ['Faction', 'Character', 'Event', 'Place', 'Region', 'Office', 'Era', 'Concept', 'Technique'];
 const GAP_COLOR = {
     development_gap: '#79b5d8', deliberate_mystery: '#b6a1da', source_conflict: '#e59a86',
     identity_review: '#d6b171', provisional: '#c6a86e'
@@ -46,6 +48,8 @@ let collection = 'Capital Turn';
 let graph, planning, development, layer;
 let showLocal = false, connecting = null;
 const inboxFilters = { ...HISTORY_FILTERS };
+const techniqueFilters = { ...HISTORY_FILTERS };
+let techniqueQuery = {};
 let canvasSelection, previousSelection;
 let toastTimer;
 let syncReport;
@@ -77,7 +81,9 @@ function sourceLinks(ids) {
 
 function issueCategories(id) {
     const types = new Set((model.issuesByEntity.get(id) ?? []).map(issue => issue.kind));
-    if (entityClaims(model, id, filters.knowledge).some(claim =>
+    const claims = entityClaims(model, id, filters.knowledge);
+    if (claims.some(claim => claim.predicate === 'legacy_gap')) types.add('development_gap');
+    if (claims.some(claim =>
         ['provisional', 'author_direction_in_review'].includes(claim.disposition))) types.add('provisional');
     return types;
 }
@@ -106,6 +112,7 @@ function filterLists() {
         knowledge: ['Information visibility', [['public','Public & unspecified'],['all','All recorded knowledge']]]
     };
     if (view === 'inbox') return { authority:choices.authority, knowledge:choices.knowledge };
+    if (view === 'techniques') return { authority:choices.authority, knowledge:choices.knowledge };
     if (view === 'graph') return choices;
     choices.region[1].push([NO_REGION, 'Region unassigned']);
     const { region, authority, knowledge } = choices;
@@ -146,13 +153,20 @@ function drawChrome() {
     el('map-scope').textContent = filters.region === 'all' ? 'All regions' : model.entities.get(filters.region)?.label ?? 'Region unassigned';
     const inbox = view === 'inbox';
     el('inbox').hidden = !inbox;
-    el('export-button').hidden = inbox;
+    el('catalogue').hidden = view !== 'techniques';
+    el('explorer-filters').hidden = view === 'techniques';
+    el('new-entity').textContent = view === 'techniques' ? '+ Technique' : '+ Entity';
+    el('new-entity').dataset.newKind = view === 'techniques' ? 'technique' : '';
+    el('export-button').hidden = inbox || view === 'techniques';
     el('inbox-files').hidden = !inbox;
     el('layer-switch').hidden = inbox || view === 'timeline';
     el('layer-switch').textContent = connecting ? 'Cancel connection' : showLocal ? 'Hide local work' : 'Show local work';
     el('layer-switch').setAttribute('aria-pressed',String(showLocal));
     el('local-key').hidden = !showLocal;
-    el('view-title').textContent = inbox ? 'Development inbox' : view === 'graph' ? 'Relationship map' : view === 'canvas' ? 'Chronology canvas' : 'Historical timeline';
+    el('view-title').textContent = {
+        inbox: 'Development inbox', graph: 'Relationship map', canvas: 'Chronology canvas',
+        timeline: 'Historical timeline', techniques: 'Techniques & inheritances'
+    }[view];
     el('canvas-status-label').textContent = filters.authority === 'all' ? 'All indexed evidence' : AUTHORITY[filters.authority] + ' evidence';
     if (connecting) el('canvas-status-label').textContent = 'Choose a second node · From ' + layer.label(connecting);
     el('graph-view').hidden = view !== 'graph';
@@ -187,14 +201,16 @@ function recordSection(title, claims, missing = 'Undeveloped in this slice.') {
     return `<section class="profile-section"><h3>${title}</h3>${claims.length ? claims.map(claimItem).join('') : `<p class="missing">${missing}</p>`}</section>`;
 }
 
-function linkedSection(title, claims, id) {
+function linkedSection(title, claims, id, showBoth = false) {
     return `<section class="profile-section"><h3>${title}</h3>${claims.length ? `<div class="linked-list">${claims.map(claim => {
         const outgoing = claim.subject === id;
         const other = outgoing ? claim.object.entity : claim.subject;
         const label = edgeLabel(claim);
         const time = [model.entities.get(claim.time?.era)?.label, claim.time?.note].filter(Boolean).join(' · ');
         const bounds = [['From', claim.time?.startEvent], ['Until', claim.time?.endEvent]].filter(([, event]) => event);
-        return `<div>${buttonEntity(other)}<small>${claim.qualifiers?.symmetric ? '↔' : outgoing ? '→' : '←'} ${escape(label)} · ${escape(AUTHORITY[claim.disposition])}${time ? ` · ${escape(time)}` : ''}</small>
+        const markers = [AUTHORITY[claim.disposition], claim.truth !== 'asserted' && claim.truth,
+            claim.visibility.level !== 'public' && claim.visibility.level, time].filter(Boolean).join(' · ');
+        return `<div>${buttonEntity(other)}${showBoth ? buttonEntity(claim.object.entity) : ''}<small>${claim.qualifiers?.symmetric ? '↔' : outgoing || showBoth ? '→' : '←'} ${escape(label)} · ${escape(markers)}</small>
             ${bounds.map(([when, event]) => `<div><small>${when}</small> ${buttonEntity(event)}</div>`).join('')}
             ${claim.qualifiers?.note ? `<small>${escape(claim.qualifiers.note)}</small>` : ''}${claimEvidence(claim)}
             ${layer.links.has(claim.id) ? `<button class="text-button" data-inspect="${escape(claim.id)}">Inspect relationship & ideas ›</button>` : ''}</div>`;
@@ -208,6 +224,7 @@ function drawInspector() {
         return;
     }
     const profile = groupOf(entity);
+    const technique = isTechnique(entity);
     const historicalProfile = profile === 'Event' || profile === 'Era';
     const claims = entityClaims(model, entity.id, filters.knowledge).filter(claim =>
         view === 'graph' || (view === 'timeline' && !historicalProfile) || filters.authority === 'all' ||
@@ -220,6 +237,8 @@ function drawInspector() {
     const facts = name => subjects.filter(claim => claim.predicate === name);
     const links = claims.filter(claim => claim.object.entity);
     const connected = claim => model.entities.get(claim.subject === entity.id ? claim.object.entity : claim.subject);
+    const techniqueLinks = links.filter(claim => isTechnique(connected(claim)) || Object.hasOwn(TECHNIQUE_RELATIONSHIPS, claim.predicate));
+    const ordinaryLinks = links.filter(claim => !techniqueLinks.includes(claim));
     const issues = model.issuesByEntity.get(entity.id) ?? [];
     const aliases = entity.aliases ?? [];
     const history = profile === 'Event' ? eventEvidence(model, entity.id,
@@ -236,6 +255,7 @@ function drawInspector() {
             <p>${escape(issue.question)}</p><small>${escape(issue.ownerScope ?? '')}</small>
             ${sourceLinks(issue.evidence.map(item => item.source))}</article>`).join('') : '<p class="missing">No questions recorded for this profile.</p>'}</section>`;
         content += recordSection('Provisional profile claims', subjects.filter(claim => ['provisional', 'author_direction_in_review'].includes(claim.disposition)), 'No provisional profile assertions in this view.');
+        if (facts('legacy_gap').length) content += recordSection('Foundational legacy development', facts('legacy_gap'));
     } else {
         const summary = facts('overview');
         content = `<section class="profile-section"><h3>Overview</h3>${summary.length ? summary.map(claimItem).join('') : '<p class="missing">No overview at this information visibility.</p>'}</section>`;
@@ -243,6 +263,33 @@ function drawInspector() {
             content += recordSection('Cultivation & attainment', facts('cultivation'));
             content += recordSection('Abilities & characteristics', facts('ability'));
             content += recordSection('Current status or fate', facts('fate'));
+        }
+        if (technique) {
+            for (const [key, title] of Object.entries(TECHNIQUE_FIELDS)) {
+                if (facts(key).length) content += recordSection(title, facts(key));
+            }
+        }
+        if (profile === 'Faction') {
+            content += '<section class="profile-section"><h3>Cultivation legacies</h3>' +
+                '<button class="text-button" data-action="browse-faction-techniques">Browse faction techniques ›</button>' +
+                (techniqueLinks.length ? '<button class="text-button" data-action="map-faction-techniques">Map cultivation legacies ›</button>' : '') + '</section>';
+            if (facts('legacy_gap').length) content += recordSection('Foundational legacy development', facts('legacy_gap'));
+            if (facts('cultivation_philosophy').length) content += recordSection('Cultivation philosophy', facts('cultivation_philosophy'));
+            for (const [key, title] of [['founded_on','Foundational legacy'], ['signature_art','Signature arts'], ['legacy_art','Supporting legacies']]) {
+                const rows = techniqueLinks.filter(claim => claim.predicate === key);
+                if (rows.length) content += linkedSection(title, rows, entity.id);
+            }
+            const otherArts = techniqueLinks.filter(claim => !['founded_on','signature_art','legacy_art'].includes(claim.predicate));
+            if (otherArts.length) content += linkedSection('Custody, transmission & historical use', otherArts, entity.id);
+            const practitioners = [...new Set(techniqueLinks.map(connected).filter(isTechnique).map(art => art.id))]
+                .flatMap(id => entityClaims(model, id, filters.knowledge))
+                .filter(claim => PRACTITIONER_RELATIONSHIPS.has(claim.predicate) &&
+                    (filters.authority === 'all' || claim.disposition === filters.authority || view === 'graph'));
+            if (practitioners.length) content += linkedSection('Documented practitioners & feats', practitioners, entity.id, true);
+        } else if (technique || techniqueLinks.length) {
+            content += linkedSection(technique ? 'Lineage, people & recorded uses' :
+                profile === 'Character' ? 'Personal cultivation & techniques' : 'Techniques in this account',
+            technique ? links : techniqueLinks, entity.id);
         }
         if (history) {
             const label = id => model.entities.get(id)?.label ?? id;
@@ -261,18 +308,18 @@ function drawInspector() {
                 ${timed || '<p class="missing">Era and date unassigned.</p>'}${related || '<p class="missing">No relative event links in this view.</p>'}</section>`;
             content += recordSection('Causes', facts('cause')) + recordSection('Consequences', facts('consequence'));
         }
-        const historical = links.filter(claim => groupOf(connected(claim)) === 'Event');
-        const affiliations = links.filter(claim => groupOf(connected(claim)) === 'Faction' && ['leads','represents','defends','acts_for','affiliated_with'].includes(claim.predicate));
-        const remaining = links.filter(claim => !historical.includes(claim) && !affiliations.includes(claim));
+        const historical = ordinaryLinks.filter(claim => groupOf(connected(claim)) === 'Event');
+        const affiliations = ordinaryLinks.filter(claim => groupOf(connected(claim)) === 'Faction' && ['leads','represents','defends','acts_for','affiliated_with'].includes(claim.predicate));
+        const remaining = ordinaryLinks.filter(claim => !historical.includes(claim) && !affiliations.includes(claim));
         if (profile === 'Character') content += linkedSection('Faction affiliations', affiliations, entity.id);
         if (profile === 'Event') {
             const factions = history.factions;
             content += linkedSection('Participants & factions', history.participants.filter(claim => !factions.includes(claim)), entity.id);
             if (factions.length) content += linkedSection('Faction participation', factions, entity.id);
-            const other = links.filter(claim => !history.participants.includes(claim));
+            const other = ordinaryLinks.filter(claim => !history.participants.includes(claim));
             if (other.length) content += linkedSection('Other historical relationships', other, entity.id);
         }
-        else content += linkedSection('Historical involvement', historical, entity.id)
+        else if (!technique) content += linkedSection('Historical involvement', historical, entity.id)
             + linkedSection('Relationships', profile === 'Character' ? remaining : [...affiliations, ...remaining], entity.id);
         if (facts('account').length) content += recordSection('Other accounts', facts('account'));
         if (facts('open_question').length) content += recordSection('Restricted open questions', facts('open_question'));
@@ -290,7 +337,7 @@ function drawInspector() {
             <button type="button" class="focus-button ${hasFocus ? 'in-focus' : ''}" data-action="toggle-selected-focus" aria-pressed="${hasFocus}">${hasFocus ? '✓ In focus' : '+ Add to focus'}</button>
             <button type="button" class="focus-button" data-action="show-connections">${profile === 'Event' ? 'Show relationship graph' : 'Show connections'}</button>
             ${layer.profiles.has(selected) ? development.attach(selected) + development.start(selected) : ''}
-            ${['Character', 'Faction', 'Era', 'Event'].includes(profile) ? `<button type="button" class="focus-button" data-action="show-profile-history">${historicalProfile ? 'Open in timeline' : 'Historical involvement'}</button>` : ''}
+            ${['Character', 'Faction', 'Era', 'Event', 'Technique'].includes(profile) ? `<button type="button" class="focus-button" data-action="show-profile-history">${historicalProfile ? 'Open in timeline' : 'Historical involvement'}</button>` : ''}
         </div>
         <div class="profile-tabs" role="group" aria-label="Inspector sections">
             ${[['profile','Profile'],['sources','Sources'],['gaps',`Gaps${issues.length ? ' ' + issues.length : ''}`]].map(([id,label]) =>
@@ -311,6 +358,20 @@ function drawTimeline() {
     }
 }
 
+function drawCatalogue(resultsOnly = false) {
+    const pane = el('catalogue');
+    const expanded = el('technique-facets')?.open;
+    const catalogue = techniqueCatalogue(model, layer, filters, techniqueQuery, showLocal);
+    el('projection-count').textContent = `${catalogue.rows.length} ${catalogue.rows.length === 1 ? 'profile' : 'profiles'}`;
+    if (resultsOnly) {
+        el('technique-results').innerHTML = renderTechniqueRows(catalogue.rows, selected, escape);
+        el('clear-technique-filters').hidden = !Object.values(techniqueQuery).some(Boolean);
+        return;
+    }
+    pane.innerHTML = renderCatalogue(catalogue, techniqueQuery, filters, filterLists(), selected, escape);
+    el('technique-facets').open = expanded ?? false;
+}
+
 function refresh(relayout = false, reveal = null) {
     layer = workshop(model,planning.work,filters,syncReport);
     if (connecting && !layer.profiles.has(connecting)) connecting = null;
@@ -323,11 +384,15 @@ function refresh(relayout = false, reveal = null) {
         if (view === 'canvas') {
             el('inspection').hidden = !planning.draw({ filters, selected, focus, gaps, sync: syncReport, showLocal });
         } else if (view === 'timeline') drawTimeline();
+        else if (view === 'techniques') drawCatalogue();
         drawInspector();
         return;
     }
-    fullProjection = project(model, filters, collection);
-    if (showLocal) fullProjection = overlay(fullProjection,layer,filters);
+    const techniques = localGraph === 'focus' ? focus.neighbors || graphFocus.ids.some(id => isTechnique(layer.profiles.get(id)))
+        : Boolean(localGraph && (isTechnique(layer.profiles.get(localGraph)) || layer.records.has(localGraph)));
+    fullProjection = project(model, filters, collection, { techniques });
+    if (showLocal) fullProjection = overlay(fullProjection, layer, filters,
+        techniques || collection === TECHNIQUE_COLLECTION || filters.type === 'Technique');
     if (localGraph) {
         const ids = localGraph === 'focus' ? graphFocus.ids : [...layer.members([localGraph])];
         fullProjection = neighborhood(fullProjection,ids,localGraph === 'focus' ? focus.neighbors : !layer.links.has(localGraph));
@@ -528,7 +593,7 @@ function switchView(next) {
     connecting = null;
     const knowledge = filters.knowledge;
     if (view === 'graph') graphFilters = filters;
-    else if (view !== 'inbox') historyFilters = filters;
+    else if (view === 'timeline' || view === 'canvas') historyFilters = filters;
     if (view === 'canvas') {
         canvasSelection = selected;
         if (el('inspection').hidden) selected = previousSelection;
@@ -539,7 +604,7 @@ function switchView(next) {
         selected = canvasSelection ?? model.history.eraOrder[0];
         inspectorTab = 'profile';
     }
-    filters = view === 'inbox' ? inboxFilters : view !== 'graph' ? historyFilters : graphFilters;
+    filters = view === 'inbox' ? inboxFilters : view === 'techniques' ? techniqueFilters : view !== 'graph' ? historyFilters : graphFilters;
     filters.knowledge = knowledge;
 }
 
@@ -570,13 +635,13 @@ function collectionFilters(name) {
     return name === 'Capital Turn' ? { ...DEFAULT_FILTERS } : { ...DEFAULT_FILTERS, region: 'all', authority: 'all' };
 }
 
-function showLocalGraph(id) {
+function showLocalGraph(id, graphCollection = 'World Index') {
     const authority = view !== 'graph' || !model.entities.has(id) && id !== 'focus' ? filters.authority : 'all';
     if (id === 'focus' && focus.ids.some(ref => layer.records.has(ref))) showLocal = true;
     switchView('graph');
     localGraph = id;
     pageIndex = 0;
-    collection = 'World Index';
+    collection = graphCollection;
     filters = { ...collectionFilters(collection), authority, knowledge: filters.knowledge };
     refresh(true, id === 'focus' ? null : id);
     if (matchMedia('(max-width: 760px)').matches) el('workspace').scrollIntoView({ block: 'start', behavior: 'instant' });
@@ -589,6 +654,15 @@ function preferredProfile(id) {
 }
 
 const actions = {
+    'clear-technique-filters'() { techniqueQuery = {}; drawCatalogue(); el('technique-search').focus(); },
+    'browse-faction-techniques'() {
+        techniqueQuery = { faction: selected };
+        switchView('techniques');
+        refresh();
+        el('catalogue').scrollTop = 0;
+        el('technique-search').focus({ preventScroll: true });
+    },
+    'map-faction-techniques'() { showLocalGraph(selected, TECHNIQUE_COLLECTION); },
     'inbox-files'() { planning.showFiles(); },
     'toggle-layer'() {
         if (connecting) connecting = null;
@@ -605,7 +679,7 @@ const actions = {
         el('open-inspector').hidden = !hidden;
     },
     'reset-filters'() {
-        if (view === 'inbox') Object.assign(filters,HISTORY_FILTERS);
+        if (view === 'inbox' || view === 'techniques') Object.assign(filters,HISTORY_FILTERS);
         else filters = view !== 'graph' ? { ...HISTORY_FILTERS } : collectionFilters(collection);
         localGraph = null;
         pageIndex = 0;
@@ -704,7 +778,14 @@ function bind() {
             el('sync-dialog').close();
             navigateHistory('sequence', button.dataset.syncSequence);
         }
-        if (button.dataset.view) { switchView(button.dataset.view); refresh(view === 'graph'); }
+        if (button.dataset.view) {
+            switchView(button.dataset.view);
+            if (view === 'techniques' && !isTechnique(layer.profiles.get(selected))) {
+                selected = 'power.sword-canon';
+                inspectorTab = 'profile';
+            }
+            refresh(view === 'graph');
+        }
         if (button.dataset.historyKind) navigateHistory(button.dataset.historyKind, button.dataset.historyId);
         if (button.dataset.historyFocus) {
             const lane = button.closest('.history-lane')?.getAttribute('aria-label');
@@ -715,7 +796,7 @@ function bind() {
         if (button.dataset.entityLink) {
             if (button.hasAttribute('data-search-result')) el('search').value = '';
             selectEntity(button.dataset.entityLink, true);
-            if (event.detail === 0 && view === 'timeline') el('inspection').querySelector('.profile-header h2')?.focus();
+            if (event.detail === 0 && ['timeline','techniques'].includes(view)) el('inspection').querySelector('.profile-header h2')?.focus();
         }
         if (button.dataset.inspectorTab) {
             inspectorTab = button.dataset.inspectorTab;
@@ -735,8 +816,14 @@ function bind() {
     });
     document.addEventListener('change', event => {
         const element = event.target;
+        if (element.dataset.techniqueFilter) {
+            techniqueQuery[element.dataset.techniqueFilter] = element.value;
+            drawCatalogue();
+            el(element.id)?.focus();
+        }
         if (element.dataset.filter) {
             filters[element.dataset.filter] = element.value;
+            if (element.dataset.filter === 'knowledge') techniqueQuery = { text: techniqueQuery.text };
             if (view === 'graph' && element.dataset.filter === 'region' && collection === 'Capital Turn' && element.value !== DEFAULT_FILTERS.region) {
                 collection = 'World Index';
                 localGraph = null;
@@ -755,6 +842,10 @@ function bind() {
     });
     document.addEventListener('input', ({target}) => {
         if (target.id === 'search') drawSearch();
+        if (target.id === 'technique-search') {
+            techniqueQuery.text = target.value;
+            drawCatalogue(true);
+        }
         if (target.id === 'focus-name' || target.id === 'focus-objectives') {
             focus[target.id === 'focus-name' ? 'name' : 'objectives'] = target.value;
             persistFocus();
@@ -806,7 +897,11 @@ try {
         select: (id, reveal = true) => selectEntity(id, reveal), toggleFocus, refresh, escape, download, announce, sourceLinks, openInspector
     });
     development = createDevelopment({
-        planning, escape, sourceLinks, announce, select:selectEntity,
+        planning, escape, sourceLinks, announce,
+        select(id, reveal) {
+            if (view === 'techniques' && isTechnique(layer.profiles.get(id))) showLocal = true;
+            selectEntity(id, reveal);
+        },
         prompt:() => actions['prompt-dialog'](null,true),
         connect(id) { connecting = id; refresh(); el('workspace').scrollIntoView(); },
         map(id, keepMap = false) {

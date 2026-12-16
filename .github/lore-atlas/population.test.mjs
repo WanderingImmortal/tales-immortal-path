@@ -29,7 +29,7 @@ test('every regional collection is searchable and graph pages cover the full pro
         assert.ok(findEntities(model, label, 'public').some(item => item.id === id));
         assert.ok(project(model, { ...filters, region }, 'World Index').nodes.some(item => item.id === id));
     }
-    const projection = orderForPages(project(model, { ...filters, knowledge: 'all' }, 'World Index'));
+    const projection = orderForPages(project(model, { ...filters, knowledge: 'all' }, 'World Index', { techniques: true }));
     const seen = new Set();
     for (let index = 0; index < Math.ceil(projection.nodes.length / GRAPH_PAGE_SIZE); index++) {
         const page = graphPage(projection, index);

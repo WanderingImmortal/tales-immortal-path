@@ -4,9 +4,42 @@ export const KIND_LABEL = {
     person: 'Character', being: 'Character', faction: 'Faction', polity: 'Faction',
     event: 'Event', agreement: 'Event', place: 'Place', site: 'Place', region: 'Region', era: 'Era',
     office: 'Office', dynasty: 'Faction', concept: 'Concept', ability: 'Concept', attainment: 'Concept',
-    inheritance: 'Concept', treasure: 'Concept', physique: 'Concept'
+    inheritance: 'Concept', treasure: 'Concept', physique: 'Concept',
+    technique: 'Technique', canon: 'Canon', scripture: 'Scripture'
 };
 
+export const TECHNIQUE_FIELDS = {
+    technique_classification: 'Classification',
+    cultivation_path: 'Cultivation path',
+    cultivation_principle: 'Dao & principles',
+    cultivation_philosophy: 'Cultivation philosophy',
+    technique_capability: 'Purpose & capabilities',
+    technique_requirement: 'Requirements & restrictions',
+    technique_limitation: 'Costs & limitations',
+    technique_origin: 'Historical origin',
+    technique_status: 'Availability & inheritance status',
+    legacy_gap: 'Foundational legacy development'
+};
+export const TECHNIQUE_RELATIONSHIPS = {
+    founded_on: 'Foundational legacy',
+    signature_art: 'Signature art',
+    legacy_art: 'Supporting legacy',
+    created_technique: 'Created',
+    safeguards_technique: 'Safeguards',
+    owns_technique: 'Owns',
+    inherited_technique: 'Inherited access',
+    shares_technique: 'Shares access',
+    stole_technique: 'Stole',
+    studies_technique: 'Studies',
+    practices_technique: 'Practises',
+    mastered_technique: 'Mastered',
+    used_technique: 'Demonstrated use',
+    derived_from: 'Derived from',
+    part_of_legacy: 'Part of lineage',
+    technique_at_event: 'Recorded at event'
+};
+export const PRACTITIONER_RELATIONSHIPS = new Set(['practices_technique', 'mastered_technique', 'used_technique']);
+export const TECHNIQUE_COLLECTION = 'Technique Index';
 export const AUTHORITY = {
     approved: 'Approved', designed: 'Documented design', author_direction_in_review: 'Author direction in review',
     provisional: 'Provisional', implementation: 'Implemented', superseded: 'Superseded', unresolved: 'Unresolved'
@@ -36,7 +69,9 @@ export const PREDICATE = {
     conflict_with: ['conflict', 'Conflict', 'Conflict'],
     association: ['event', 'Association', 'Participation'],
     historical_association: ['event', 'Historical connection', 'Participation'],
-    location_association: ['geography', 'Location association', 'Geography & access']
+    location_association: ['geography', 'Location association', 'Geography & access'],
+    ...Object.fromEntries(Object.entries(TECHNIQUE_RELATIONSHIPS).map(([key, name]) =>
+        [key, ['technique', name, 'Cultivation legacies']]))
 };
 export const RELATIONSHIP_GROUPS = Object.fromEntries(Object.values(PREDICATE).map(([kind,,label]) => [kind, label]));
 export const DEFAULT_FILTERS = Object.freeze({
@@ -44,7 +79,7 @@ export const DEFAULT_FILTERS = Object.freeze({
     relationship: 'all', authority: 'approved', knowledge: 'public'
 });
 const OPEN_FILTERS = Object.fromEntries(Object.keys(DEFAULT_FILTERS).map(key => [key, 'all']));
-export const COLLECTIONS = ['Capital Turn', 'War Legends', 'Ancients & Sites', 'Faction Index', 'World Index'];
+export const COLLECTIONS = ['Capital Turn', 'War Legends', 'Ancients & Sites', 'Faction Index', 'World Index', TECHNIQUE_COLLECTION];
 export const GRAPH_PAGE_SIZE = 32;
 const CAPITAL_ENTITIES = new Set([
     "era.dao-wars",
@@ -89,11 +124,15 @@ const CAPITAL_ENTITIES = new Set([
 ]);
 
 export function groupOf(entity) {
-    return KIND_LABEL[entity.kind] ?? entity.kind;
+    return entity.catalogued ? 'Technique' : KIND_LABEL[entity.kind] ?? entity.kind;
 }
 
+export const isTechnique = entity => Boolean(entity?.catalogued) ||
+    (entity?.local && ['technique', 'canon', 'scripture', 'inheritance'].includes(entity.kind));
+
 export function edgeLabel(claim) {
-    return claim.qualifiers?.role ?? PREDICATE[claim.predicate]?.[1] ?? claim.predicate.replaceAll('_', ' ');
+    return claim.qualifiers?.role ?? PREDICATE[claim.predicate]?.[1] ??
+        TECHNIQUE_FIELDS[claim.predicate] ?? claim.predicate.replaceAll('_', ' ');
 }
 
 export function visibleTo(claim, knowledge) {
@@ -106,7 +145,9 @@ function addIndex(index, key, record) {
 }
 
 export function makeModel(data) {
-    const entities = new Map(data.entities.map(entity => [entity.id, entity]));
+    const techniques = new Set(data.claims.filter(c => c.predicate === 'technique_classification').map(c => c.subject));
+    const entities = new Map(data.entities.map(entity => [entity.id, techniques.has(entity.id)
+        ? { ...entity, catalogued: true } : entity]));
     const sources = new Map(data.sources.map(source => [source.id, source]));
     const claimsByEntity = new Map();
     const issuesByEntity = new Map();
@@ -132,7 +173,7 @@ export function makeModel(data) {
     for (const issue of data.issues) {
         for (const id of issue.subjects) addIndex(issuesByEntity, id, issue);
     }
-    return { ...data, entities, sources, claimsByEntity, issuesByEntity, discoverable, legendIds, searchEntries };
+    return { ...data, entities, sources, claimsByEntity, issuesByEntity, discoverable, legendIds, searchEntries, techniques };
 }
 
 function inAuthorityAndTime(claim, filters) {
@@ -163,9 +204,13 @@ function sourceScope(model, collection) {
     return null;
 }
 
-export function project(model, filters, collection) {
+export function project(model, filters, collection, { techniques = false } = {}) {
     const scope = sourceScope(model, collection);
+    const techniqueIndex = collection === TECHNIQUE_COLLECTION;
+    const includeTechniques = techniqueIndex || techniques || filters.type === 'Technique' || filters.relationship === 'technique';
+    const touchesTechnique = claim => model.techniques.has(claim.subject) || model.techniques.has(claim.object.entity);
     const eligible = model.claims.filter(claim => inAuthorityAndTime(claim, filters) &&
+        (techniqueIndex ? touchesTechnique(claim) : includeTechniques || !touchesTechnique(claim)) &&
         (!scope || (scope.has(claim.subject) && (!claim.object.entity || scope.has(claim.object.entity)))));
     const regionalMembers = new Set();
     if (filters.region !== 'all') {
@@ -307,7 +352,7 @@ const PROMPT_OPENING = {
 };
 
 export function discussionBrief(model, focus, ids, mode, filters, { includeNotes, intro = [] } = {}) {
-    const projection = project(model, filters);
+    const projection = project(model, filters, undefined, { techniques: true });
     const allowed = new Set(findEntities(model, '', filters.knowledge).map(node => node.id));
     const selected = [...new Set(ids)].filter(id => allowed.has(id));
     const related = new Set(selected);
@@ -339,10 +384,13 @@ export function discussionBrief(model, focus, ids, mode, filters, { includeNotes
         const target = claim.object.entity;
         if (target && filters.relationship !== 'all' && PREDICATE[claim.predicate]?.[0] !== filters.relationship) continue;
         const time = claim.time?.era ? ` · ${printLabel(claim.time.era)}` : '';
-        const notes = [claim.time?.note, claim.qualifiers?.note].filter(Boolean);
+        const event = claim.time?.startEvent;
+        const anchoredUse = claim.predicate === 'used_technique' && allowed.has(event);
+        const notes = [claim.time?.note, claim.qualifiers?.note, anchoredUse && printLabel(event)].filter(Boolean);
         const qualifier = notes.length ? ` — ${notes.join(' · ')}` : '';
         lines.push(`- [${AUTHORITY[claim.disposition]} · ${claim.truth} · ${claim.visibility.level}${time}] ${printLabel(claim.subject)} — ${edgeLabel(claim)}: ${target ? printLabel(target) : claim.object.value}${qualifier}`);
         if (target && groupOf(model.entities.get(target)) === 'Event') relatedEvents.add(target);
+        if (anchoredUse) relatedEvents.add(event);
         if (groupOf(model.entities.get(claim.subject)) === 'Event') relatedEvents.add(claim.subject);
         for (const {source} of claim.evidence) refs.add(source);
     }

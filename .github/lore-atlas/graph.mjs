@@ -3,11 +3,12 @@ import { edgeLabel, focusMembers, groupOf, PREDICATE, RELATIONSHIP_GROUPS } from
 const NS = 'http://www.w3.org/2000/svg';
 const CARD_WIDTH = 174;
 const CARD_HEIGHT = 54;
-const COLORS = { local: '#f3c56b', political: '#66b1a0', conflict: '#d98878', event: '#cba96d', family: '#aaa5cf', mentorship: '#c693b6', geography: '#81a9d1' };
+const COLORS = { local: '#f3c56b', political: '#66b1a0', conflict: '#d98878', event: '#cba96d', family: '#aaa5cf', mentorship: '#c693b6', geography: '#81a9d1', technique: '#b8a4da' };
 const GROUP_STYLE = {
     Faction: ['#70bead','#182c2a','M2 4L9 1 16 4V10C16 13 12 16 9 17 6 16 2 13 2 10Z M6 8H12 M9 5V12'],
     Character: ['#a9bde2','#202b3a','M9 9A3 3 0 1 0 9 3 3 3 0 1 0 9 9 M3 15C3 10 15 10 15 15'],
     Event: ['#d7b87e','#342b21','M9 1L17 9 9 17 1 9Z M6 9H12 M9 6V12'],
+    Technique: ['#b8a4da','#2a2439','M3 3H7L9 5 11 3H15V14H11L9 16 7 14H3Z M9 5V16'],
     other: ['#a7afbf','#242b34','M3 4H15V14H3Z M6 7H12 M6 10H12']
 };
 const labelMeasure = document.createElement('canvas').getContext('2d');
@@ -32,7 +33,7 @@ function bounds(nodes, positions) {
 }
 
 export function layout(nodes, edges) {
-    const groups = ['Faction', 'Character', 'Event', 'Other'];
+    const groups = ['Faction', 'Character', 'Event', 'Technique', 'Other'];
     const lanes = groups.map(group => nodes.filter(node => {
         const kind = groupOf(node);
         return kind === group || (group === 'Other' && !groups.includes(kind));

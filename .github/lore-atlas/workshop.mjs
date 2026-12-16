@@ -1,4 +1,4 @@
-import { AUTHORITY, KIND_LABEL, edgeLabel, groupOf, resolveEntityId, visibleTo } from './model.mjs';
+import { AUTHORITY, KIND_LABEL, edgeLabel, groupOf, isTechnique, resolveEntityId, visibleTo } from './model.mjs';
 
 export const statuses = ['Parked', 'Ready for discussion', 'In development', 'Resolved', 'Discarded'];
 export const buckets = { local: 'entities', bond: 'relationships', idea: 'ideas' };
@@ -141,7 +141,8 @@ export function workshop(model, work, filters, sync) {
     }
     function matches(row, query, focusIds) {
         const ids = members([row.id]);
-        if (query.status && row.status !== query.status || query.entity && !ids.has(query.entity) ||
+        if (query.kind === 'technique' && !isTechnique(profiles.get(row.id)) ||
+            query.status && row.status !== query.status || query.entity && !ids.has(query.entity) ||
             query.focus && !focusIds.some(id => ids.has(id))) return false;
         const contexts = [...ids].flatMap(id => [lookup(id), ...related.get(id) ?? []]);
         if (query.region && !ids.has(query.region) && !contexts.some(c => c.region === query.region ||
@@ -160,10 +161,11 @@ export function workshop(model, work, filters, sync) {
     return { profiles, geography, links, sequences, records, warnings, lookup, label, resolve, basis, members, matches, attached, unrestricted };
 }
 
-export function overlay(projection, layer, filters) {
+export function overlay(projection, layer, filters, includeTechniques = false) {
     if (filters.relationship !== 'all') return projection;
     const nodes = [...projection.nodes, ...[...layer.profiles.values()].filter(e => e.local &&
-        (filters.type === 'all' || groupOf(e) === filters.type) &&
+        (includeTechniques || !isTechnique(e)) &&
+        (filters.type === 'all' || groupOf(e) === filters.type || filters.type === 'Technique' && isTechnique(e)) &&
         (filters.region === 'all' || !e.region || layer.resolve(e.region) === filters.region) &&
         (filters.era === 'all' || !e.era || layer.resolve(e.era) === filters.era))];
     const ids = new Set(nodes.map(n => n.id));

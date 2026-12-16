@@ -26,8 +26,9 @@ export function createDevelopment({ planning, escape, sourceLinks, select, remov
         ? `<button class="entity-link" data-inspect="${escape(layer.resolve(id))}">${escape(summary(name))} ›</button>`
         : `<small>${escape(name)}</small>`;
     const attach = id => `<button class="focus-button" data-attach="${escape(id)}">+ Attach idea</button>`;
-    const start = id => view === 'graph' ?
-        `<button class="focus-button" data-connect="${escape(id)}">Connect from here</button>` : '';
+    const start = id => view === 'graph'
+        ? `<button class="focus-button" data-connect="${escape(id)}">Connect from here</button>`
+        : `<button class="focus-button" data-connect-editor="${escape(id)}">+ Connect profile</button>`;
     function related(id) {
         const rows = layer.attached(id).filter(row => row.text || row.target);
         if (!rows.length) return '';
@@ -76,6 +77,7 @@ export function createDevelopment({ planning, escape, sourceLinks, select, remov
             `<button data-tab="${key}" aria-pressed="${tab === key}">${label} <small>${counts.filter(r => prefix(r) === key).length}</small></button>`).join('')}</nav>
             <div class="inbox-filters">
             ${tab === 'idea' ? pick('status','Status',statusChoices,query.status,'All statuses') : ''}
+            ${tab === 'local' ? pick('kind','Entity type',[['technique','Techniques & inheritances']],query.kind,'All types') : ''}
             ${pick('entity','Entity',profiles(),query.entity,'All entities')}
             ${pick('region','Region',profiles('region'),query.region,'All regions')}
             ${pick('era','Era',profiles('era'),query.era,'All eras')}
@@ -190,9 +192,10 @@ export function createDevelopment({ planning, escape, sourceLinks, select, remov
         const b = event.target.closest('button');
         if (!b) return;
         const d = b.dataset;
-        if (d.new) edit(d.new);
+        if (d.new) edit(d.new, { kind: d.newKind || undefined });
         if (d.attach) edit('idea',{ attachments:[d.attach] });
         if (d.connect) connect(d.connect);
+        if (d.connectEditor) edit('bond', { subject: d.connectEditor });
         if ('addFocus' in d) {
             const visible = focus.ids.filter(id => layer.lookup(id) && !layer.records.get(id)?.text);
             attachments = [...new Set([...attachments,...visible])];
