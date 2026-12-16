@@ -1,3 +1,5 @@
+import { chronologyConflicts, describeTime, hasChronology, isHistorical, timeRelations } from './chronology.mjs';
+
 export const KIND_LABEL = {
     person: 'Character', being: 'Character', faction: 'Faction', polity: 'Faction',
     event: 'Event', agreement: 'Event', place: 'Place', site: 'Place', region: 'Region', era: 'Era',
@@ -246,46 +248,6 @@ export function entityClaims(model, id, knowledge) {
     return (model.claimsByEntity.get(id) ?? []).filter(claim => visibleTo(claim, knowledge));
 }
 
-export function timeline(model, filters, collection) {
-    const scope = sourceScope(model, collection);
-    const byId = new Map();
-    for (const claim of model.claims) {
-        if (claim.predicate !== 'overview' || groupOf(model.entities.get(claim.subject)) !== 'Event' ||
-            !inAuthorityAndTime(claim, filters) || !matchesRegion(claim, filters.region) || (scope && !scope.has(claim.subject))) continue;
-        const indexed = byId.get(claim.subject);
-        if (!indexed || (indexed.disposition === 'superseded' && claim.disposition !== 'superseded')) byId.set(claim.subject, claim);
-    }
-    const entries = [...byId.values()];
-    const prerequisites = new Map(entries.map(claim => [claim.subject, new Set()]));
-    const anchors = new Map(entries.map(claim => [claim.subject, new Set()]));
-
-    for (const claim of entries) {
-        for (const relation of claim.time?.relative ?? []) {
-            if (relation.certainty !== 'asserted' || !byId.has(relation.target)) continue;
-            if (relation.relation === 'before') {
-                prerequisites.get(relation.target).add(claim.subject);
-            } else if (['after', 'during'].includes(relation.relation)) {
-                prerequisites.get(claim.subject).add(relation.target);
-            }
-            anchors.get(claim.subject).add(relation.target);
-            anchors.get(relation.target).add(claim.subject);
-        }
-    }
-
-    // Group events at the same causal depth rather than giving each a fabricated position.
-    const phases = [];
-    const placed = new Set();
-    while (placed.size < prerequisites.size) {
-        const next = [...prerequisites].filter(([id, dependencies]) =>
-            !placed.has(id) && [...dependencies].every(dependency => placed.has(dependency)));
-        if (!next.length) throw new Error('The historical constraints contain a cycle.');
-        for (const [id] of next) placed.add(id);
-        const anchored = next.filter(([id]) => anchors.get(id).size).map(([id]) => byId.get(id));
-        if (anchored.length) phases.push(anchored);
-    }
-    return { phases, undated: entries.filter(claim => !anchors.get(claim.subject).size) };
-}
-
 export function focusMembers(focus, edges) {
     const members = new Set(focus.ids);
     if (focus.neighbors) {
@@ -361,7 +323,7 @@ export function discussionBrief(model, focus, ids, mode, filters, { includeNotes
     const refs = new Set();
     const knownIssues = new Set();
     const printLabel = id => model.entities.get(id)?.label ?? id;
-    const relatedEvents = new Set();
+    const relatedEvents = new Set(selected.filter(id => isHistorical(model.entities.get(id))));
     for (const id of selected) {
         const entity = model.entities.get(id);
         const aliases = (entity.aliases ?? []).map(alias => alias.text);
@@ -386,14 +348,37 @@ export function discussionBrief(model, focus, ids, mode, filters, { includeNotes
     }
     if (relatedEvents.size) {
         lines.push('', 'Historical context');
-        for (const claim of model.claims) {
-            if (claim.predicate !== 'overview' || !relatedEvents.has(claim.subject) ||
-                !visibleTo(claim, filters.knowledge) ||
-                (filters.authority !== 'all' && claim.disposition !== filters.authority)) continue;
-            const ordering = (claim.time?.relative ?? []).map(item => `${item.relation} ${printLabel(item.target)} (${item.certainty})`);
-            const locations = (claim.places ?? []).map(place => printLabel(place.entity));
-            lines.push(`- ${printLabel(claim.subject)} — ${claim.object.value}${ordering.length ? ` Order: ${ordering.join(', ')}.` : ''}${locations.length ? ` Locations: ${locations.join(', ')}.` : ''}`);
-            for (const {source} of claim.evidence) refs.add(source);
+        const historical = model.claims.filter(claim => visibleTo(claim, filters.knowledge) &&
+            (filters.authority === 'all' || claim.disposition === filters.authority));
+        const eventIds = new Set([...allowed].filter(id => isHistorical(model.entities.get(id))));
+        const relations = timeRelations(historical, eventIds);
+        for (const id of relatedEvents) {
+            const assertions = historical.filter(claim => claim.subject === id && hasChronology(claim));
+            const links = relations.filter(edge => edge.subject === id || edge.target === id);
+            const participants = historical.filter(claim => claim.predicate === 'participates_in' && claim.object.entity === id);
+            const timeLabel = claim => describeTime(claim.time, printLabel).join(' · ');
+            for (const claim of assertions) {
+                const location = (claim.places ?? []).map(place => printLabel(place.entity)).join(', ');
+                lines.push(`- ${printLabel(id)} [${AUTHORITY[claim.disposition]}] ${timeLabel(claim) || 'Chronological placement open'}` +
+                    (location ? ` · Locations: ${location}` : ''));
+            }
+            for (const edge of links) {
+                lines.push(`- ${printLabel(edge.subject)} ${edge.relation.replaceAll('_', ' ')} ${printLabel(edge.target)}` +
+                    ` (${edge.certainty}, ${AUTHORITY[edge.claim.disposition]})${edge.note ? ` · ${edge.note}` : ''}`);
+            }
+            for (const claim of participants) {
+                lines.push(`- ${printLabel(claim.subject)} · ${edgeLabel(claim)} · ${printLabel(id)} [${AUTHORITY[claim.disposition]}]`);
+            }
+            if (!participants.length) lines.push(`- ${printLabel(id)} has no structured participants in this view.`);
+            if (!links.some(edge => edge.recorded)) lines.push(`- ${printLabel(id)} has no recorded relative link in this view.`);
+            for (const claim of [...assertions, ...links.map(edge => edge.claim), ...participants]) {
+                for (const {source} of claim.evidence) refs.add(source);
+            }
+            for (const issue of model.issuesByEntity.get(id) ?? []) knownIssues.add(issue);
+        }
+        for (const conflict of chronologyConflicts(relations).filter(item => item.ids.some(id => relatedEvents.has(id)))) {
+            lines.push(`- Review ${conflict.kind === 'cycle' ? 'a relative order cycle' : 'competing overlap and precedence'} involving ${conflict.ids.map(printLabel).join(', ')}.`);
+            for (const edge of conflict.edges) for (const {source} of edge.claim.evidence) refs.add(source);
         }
     }
     for (const id of related) {

@@ -3,6 +3,7 @@ import { readFile, mkdir, rename, writeFile } from 'node:fs/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { openRepository } from './git-source.mjs';
 import { compareSource, hash, registryEntry } from './source-review.mjs';
+import { chronologyConflicts, isHistorical, timeRelations } from './chronology.mjs';
 
 const directory = new URL('./', import.meta.url);
 const root = fileURLToPath(new URL('../../', directory));
@@ -25,13 +26,16 @@ function affected(data, sourceIds, entityIds, claimIds) {
     ]);
     const direct = new Set([...claimIds, ...claims.map(claim => claim.id)]);
     const dependents = data.claims.filter(claim => !direct.has(claim.id) &&
-        ([...claimEndpoints(claim), claim.time?.startEvent, claim.time?.endEvent,
+        ([...claimEndpoints(claim), claim.time?.startEvent, claim.time?.endEvent, claim.time?.era,
+            ...(claim.time?.eraPlacement?.eras ?? []),
             ...(claim.time?.relative ?? []).map(item => item.target), claim.qualifiers?.allegiance].some(id => entities.has(id)) ||
             claim.supersedes?.some(id => direct.has(id)) ||
             claim.issues?.some(id => issues.some(issue => issue.id === id))));
     return {
         entities: [...entities].sort(), claims: [...direct].sort(), issues: issues.map(issue => issue.id),
-        dependentClaims: dependents.map(claim => claim.id).sort()
+        dependentClaims: dependents.map(claim => claim.id).sort(),
+        sequences: (data.history?.sequences ?? []).filter(sequence => fromSource(sequence) ||
+            sequence.events.some(id => entities.has(id))).map(sequence => sequence.id)
     };
 }
 
@@ -123,6 +127,7 @@ export function buildReport({ data, policy, repo, drafts = {}, base, now = new D
                 data.claims.some(claim => claim.evidence.some(ref => ref.source === source.id)) &&
                 !data.claims.some(claim => activeClaimIds.has(claim.id) && claim.evidence.some(ref => ref.source === source.id)) &&
                 !data.issues.some(issue => issue.state === 'open' && issue.evidence.some(ref => ref.source === source.id)) &&
+                !data.history?.sequences.some(sequence => sequence.evidence.some(ref => ref.source === source.id)) &&
                 !data.entities.some(entity => entity.aliases?.some(alias => alias.evidence.some(ref => ref.source === source.id)) ||
                     entity.externalIds?.some(ref => ref.source === source.id));
             add({ ...result, level: onlyHistoricalClaims ? 'info' : result.level,
@@ -204,6 +209,15 @@ export function buildReport({ data, policy, repo, drafts = {}, base, now = new D
             detail: 'The coverage comparison base is unavailable. Existing pinned passages are checked independently.' });
     }
 
+    const events = new Set(data.entities.filter(isHistorical).map(entity => entity.id));
+    for (const conflict of chronologyConflicts(timeRelations(data.claims, events))) {
+        const claimIds = [...new Set(conflict.edges.map(edge => edge.claim.id))].sort();
+        const version = conflict.edges.map(edge => JSON.stringify([edge.claim.id, edge.subject, edge.relation, edge.target, edge.certainty])).sort().join('\n');
+        add({ code: 'history-order-conflict', level: 'review', key: conflict.kind, version,
+            detail: conflict.kind === 'cycle' ? 'Relative timing claims form a cycle.' : 'Timing claims give both overlap and precedence.',
+            entityIds: conflict.ids, claimIds, sourceIds: [...new Set(conflict.edges.flatMap(edge => edge.claim.evidence.map(ref => ref.source)))] });
+    }
+
     const counts = Object.fromEntries(['review','structural','unavailable','coverage','info'].map(level =>
         [level, findings.filter(finding => finding.level === level && !finding.deferral).length]));
     counts.deferred = findings.filter(finding => finding.deferral).length;
@@ -237,6 +251,7 @@ export function formatReport(report) {
         if (finding.claims.length) output.push(`  Cited claims ${finding.claims.join(', ')}`);
         if (finding.issues.length) output.push(`  Cited gaps ${finding.issues.join(', ')}`);
         if (finding.dependentClaims.length) output.push(`  Related claims to inspect ${finding.dependentClaims.join(', ')}`);
+        if (finding.sequences.length) output.push(`  Historical sequences ${finding.sequences.join(', ')}`);
         if (finding.deferral) output.push(`  Scope ${finding.deferral.scope} · Reason ${finding.deferral.reason}`);
     }
     return output.join('\n');

@@ -85,6 +85,30 @@ test('a substantive passage edit cites its affected event and adjacent claims, a
     assert.equal(f.report().counts.review, 1);
 });
 
+test('historical evidence and a contested sequence are indexed in dependency review', t => {
+    const f = fixture(t);
+    f.data.entities.push({ id: 'event.surrender', kind: 'agreement', label: 'Surrender' });
+    f.data.history = { eraOrder: [], sequences: [{ id: 'history.war', label: 'War',
+        events: ['event.siege', 'event.surrender'], evidence: [{ source: 'src.war', role: 'supports' }] }] };
+    const order = {
+        id: 'claim.surrender-order', subject: 'event.surrender', predicate: 'chronology', object: { value: 'Order of the surrender.' },
+        disposition: 'designed', truth: 'asserted', visibility: { level: 'public' },
+        evidence: [{ source: 'src.war', role: 'supports' }], time: { relative: [{ relation: 'after', target: 'event.siege', certainty: 'asserted' }] }
+    };
+    f.data.claims.push(order);
+    f.write(doc, text.replace('Two armies withdrew.', 'Only the first army withdrew.'));
+    const stale = f.report().findings.find(item => item.code === 'evidence-changed');
+    assert.ok(stale.claims.includes(order.id));
+    assert.deepEqual(stale.sequences, ['history.war']);
+
+    f.data.claims.push({ ...order, id: 'claim.surrender-alternative', disposition: 'provisional',
+        time: { relative: [{ relation: 'before', target: 'event.siege', certainty: 'proposed' }] } });
+    const conflict = f.report().findings.find(item => item.code === 'history-order-conflict');
+    assert.equal(conflict.level, 'review');
+    assert.ok(conflict.claims.includes('claim.surrender-alternative'));
+    assert.deepEqual(conflict.sequences, ['history.war']);
+});
+
 test('unrelated prose and shifted lines preserve evidence without stale warnings', t => {
     const f = fixture(t);
     f.write(doc, text + '\nExtra appendix prose.\n');

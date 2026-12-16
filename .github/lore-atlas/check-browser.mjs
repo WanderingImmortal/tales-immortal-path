@@ -6,6 +6,15 @@ import { chromium, expect } from '@playwright/test';
 import { createAtlasServer } from './serve.mjs';
 
 const screenshots = process.argv.includes('--screenshots');
+const historyScreenshots = process.argv.includes('--timeline-screenshots');
+async function captureHistory(page, name) {
+    if (!historyScreenshots) return;
+    const viewport = page.viewportSize();
+    await page.setViewportSize({ ...viewport, height: 1200 });
+    await page.locator('#toast').waitFor({ state: 'hidden' });
+    await page.screenshot({ path: screenshotPath(`timeline-${name}`), animations: 'disabled' });
+    await page.setViewportSize(viewport);
+}
 const screenshotPath = file => fileURLToPath(new URL(`screenshots/${file}.png`, import.meta.url));
 const server = createAtlasServer().listen(0, '127.0.0.1');
 await once(server, 'listening');
@@ -13,7 +22,7 @@ const origin = `http://127.0.0.1:${server.address().port}`;
 const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE });
 const errors = [];
 
-async function launchPage(options) {
+async function launchPage(options, index) {
     const context = await browser.newContext(options);
     await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin });
     const page = await context.newPage();
@@ -22,6 +31,7 @@ async function launchPage(options) {
     page.on('response', response => {
         if (!response.ok() && response.url().startsWith(origin)) errors.push(`${response.status()} ${response.url()}`);
     });
+    if (index) await page.route('**/api/atlas', route => route.fulfill({ json: index }));
     await page.goto(origin);
     await expect(page.getByRole('heading', { name: 'Relationship map' })).toBeVisible();
     await expect(page.locator('.graph-node').first()).toBeVisible();
@@ -194,14 +204,91 @@ try {
 
     await page.getByRole('button', { name: 'Timeline', exact: false }).click();
     await expect(page.getByRole('heading', { name: 'Historical timeline' })).toBeVisible();
+    const timeline = page.getByRole('region', { name: 'Historical timeline' });
+    const era = id => timeline.locator(`[data-history-kind="era"][data-history-id="era.${id}"]`);
+    const sequence = id => timeline.locator(`[data-history-kind="sequence"][data-history-id="history.${id}"]`);
+    const eventCard = id => timeline.locator(`[data-history-event="event.${id}"]`);
+    await expect(timeline.getByRole('region', { name: 'World eras' }).locator('.history-era')).toHaveCount(6);
+    await expect(timeline.getByText(/Era of Ghosts, Demons, Gods and Saints/)).toBeVisible();
+    await expect(timeline.locator('.time-card')).toHaveCount(0);
+    await captureHistory(page, 'global');
+    await page.getByRole('button', { name: 'Export SVG' }).click();
+    assert.match(await getDownload(page, 'Export historical view'), /World eras/);
+    await era('dao-wars').click();
+    await expect(timeline.getByRole('heading', { name: 'Dao Wars', exact: true })).toBeVisible();
+    await sequence('capital-turn').click();
+    await expect(timeline.getByRole('heading', { name: 'Capital Turn' })).toBeVisible();
     const eventOrder = await page.locator('.time-card h3').allTextContents();
     assert.ok(eventOrder.findIndex(x => x.includes('Garden walk')) < eventOrder.findIndex(x => x.includes('Seven Days')));
     assert.ok(eventOrder.findIndex(x => x.includes('Seven Days')) < eventOrder.findIndex(x => x.includes('Stand at Ember Crown')));
-    await expect(page.getByText('~7 days', { exact: true })).toBeVisible();
+    await expect(eventCard('seven-days').getByText(/~7 days/)).toBeVisible();
+    await captureHistory(page, 'capital-turn');
     await page.locator('.time-card h3').getByRole('button', { name: 'Stand at Ember Crown', exact: true }).click();
     await expect(inspector.getByRole('heading', { name: 'Participants & factions' })).toBeVisible();
+    await expect(inspector.getByRole('heading', { name: 'Chronology & related events' })).toBeVisible();
+    await expect(inspector.getByText(/earlier Immediate Business fork/)).toBeVisible();
+    await expect(inspector.getByRole('heading', { name: 'Causes', exact: true })).toBeVisible();
+    await eventCard('ember-crown').getByRole('button', { name: 'Add event to focus' }).click();
+    await expect(page.locator('#focus-count')).toHaveText('3');
+    await inspector.getByRole('button', { name: 'Open in timeline' }).click();
+    await expect(timeline.locator('.time-card')).toHaveCount(1);
+    await page.getByRole('button', { name: /^Focus / }).click();
+    await expect(session.locator('.focus-chip').filter({ hasText: 'Stand at Ember Crown' })).toBeVisible();
+    await expect(session.getByText('Compare the Phoenix and Tian records in a future session.')).toBeVisible();
+    await session.getByRole('button', { name: 'Done', exact: true }).click();
+    await captureHistory(page, 'event-focus');
+    await page.getByRole('button', { name: /Discussion prompts/ }).click();
+    assert.match(await prompt.inputValue(), /Stand at Ember Crown after Seven Days/);
+    assert.match(await prompt.inputValue(), /Phoenix.*Stand at Ember Crown/);
+    await page.getByRole('button', { name: 'Close prompts' }).click();
+    await page.getByRole('button', { name: 'Export SVG' }).click();
+    const historicalSvg = await getDownload(page, 'Export focus');
+    assert.match(historicalSvg, /Relative order/);
+    assert.match(historicalSvg, /Stand at Ember Crown after Seven Days/);
+    assert.doesNotMatch(historicalSvg, /earlier Immediate Business fork|future session/);
+
     await inspector.getByRole('button', { name: 'Ember Crown Plain', exact: true }).click();
     await expect(inspector.getByRole('heading', { name: 'Ember Crown Plain' })).toBeVisible();
+    await eventCard('ember-crown').getByRole('heading').getByRole('button').click();
+    await page.locator('#filter-authority').selectOption('approved');
+    await inspector.getByRole('button', { name: 'Show relationship graph' }).click();
+    await expect(page.getByRole('heading', { name: 'Relationship map' })).toBeVisible();
+    await expect(page.locator('#filter-authority')).toHaveValue('approved');
+    await expect(node('event.ember-crown')).toBeVisible();
+    await inspector.getByRole('button', { name: 'Flame Emperor', exact: true }).first().click();
+    await inspector.getByRole('button', { name: 'Historical involvement' }).click();
+    await expect(timeline.getByRole('heading', { name: 'History linked to Flame Emperor' })).toBeVisible();
+    await expect(eventCard('ember-crown')).toBeVisible();
+    await page.reload();
+    await expect(page.locator('#focus-count')).toHaveText('3');
+    await page.getByRole('button', { name: 'Timeline', exact: true }).click();
+    await era('dao-wars').click();
+    await timeline.getByRole('button', { name: 'Regional lanes' }).click();
+    for (const name of ['Heavenly Heartlands', 'Frostbite Wastes', 'Jade Tide Archipelago', 'Emberwild Jungle', 'Dustbone Desert', 'Region unassigned']) {
+        await expect(timeline.getByRole('region', { name, exact: true })).toBeVisible();
+    }
+    await expect(eventCard('forgers-war')).toHaveCount(2);
+    await captureHistory(page, 'regional');
+    await page.locator('#filter-region').selectOption('place.jade');
+    await expect(timeline.getByRole('region', { name: 'Heavenly Heartlands', exact: true })).toHaveCount(0);
+    await expect(eventCard('jade-sea-war')).toBeVisible();
+    await page.locator('#filter-region').selectOption('all');
+    await timeline.getByRole('button', { name: 'Global history', exact: true }).click();
+    await sequence('dustbone-cascades').click();
+    await expect(eventCard('second-cascade')).toContainText('Era unassigned');
+    await expect(eventCard('third-cascade')).toContainText('Warring States');
+    await captureHistory(page, 'unassigned');
+    await timeline.getByRole('button', { name: 'Add events to focus' }).click();
+    await expect(page.locator('#focus-count')).toHaveText('6');
+    await page.locator('#filter-authority').selectOption('approved');
+    await expect(eventCard('second-cascade')).toHaveCount(0);
+    await page.locator('#filter-authority').selectOption('all');
+    await timeline.getByRole('button', { name: 'Global history', exact: true }).click();
+    await timeline.getByRole('button', { name: /^Era unassigned/ }).click();
+    await expect(eventCard('redwell-graft')).toHaveCount(0);
+    await page.locator('#filter-knowledge').selectOption('all');
+    await expect(eventCard('redwell-graft')).toHaveCount(1);
+    await page.locator('#filter-knowledge').selectOption('public');
 
     await page.getByRole('button', { name: /^Focus / }).click();
     await session.getByRole('button', { name: 'Clear selection' }).click();
@@ -278,7 +365,22 @@ try {
     await expect(mobile.page.locator('#focus-count')).toHaveText('1');
     await mobile.page.getByRole('button', { name: 'Timeline', exact: false }).tap();
     await expect(mobile.page.getByRole('heading', { name: 'Historical timeline' })).toBeVisible();
+    await mobile.page.locator('[data-history-kind="era"][data-history-id="era.dao-wars"]').tap();
+    await mobile.page.getByRole('button', { name: 'Regional lanes' }).tap();
+    await expect(mobile.page.getByRole('region', { name: 'Frostbite Wastes' })).toBeVisible();
+    assert.ok(await mobile.page.evaluate(() => document.documentElement.scrollWidth === innerWidth));
     await mobile.context.close();
+
+    const contested = JSON.parse(await readFile(new URL('atlas.json', import.meta.url), 'utf8'));
+    contested.claims.find(claim => claim.id === 'claim.garden').time.relative.push({ relation: 'after', target: 'event.seven-days', certainty: 'asserted' });
+    const conflict = await launchPage({ viewport: { width: 1400, height: 900 } }, contested);
+    await conflict.page.getByRole('button', { name: 'Timeline', exact: true }).click();
+    await expect(conflict.page.getByRole('heading', { name: 'Chronology needs review' })).toBeVisible();
+    await expect(conflict.page.getByText(/Ordering cycle ·/)).toBeVisible();
+    await conflict.page.locator('[data-history-id="history.dustbone-cascades"]').click();
+    await expect(conflict.page.getByRole('heading', { name: 'Dustbone dynastic cascades' })).toBeVisible();
+    await expect(conflict.page.getByRole('heading', { name: 'Chronology needs review' })).toHaveCount(0);
+    await conflict.context.close();
 
     if (screenshots) {
         const desktop = await launchPage({ viewport: { width: 1512, height: 960 } });

@@ -29,7 +29,7 @@ export function validateAtlas(data, schema, policy) {
     assert.ok(validate(data), ajv.errorsText(validate.errors, { separator: '\n' }));
 
     const ids = new Set();
-    for (const records of [data.sources, data.entities, data.claims, data.issues]) {
+    for (const records of [data.sources, data.entities, data.claims, data.issues, data.history?.sequences ?? []]) {
         for (const record of records) {
             assert.ok(!ids.has(record.id), `Duplicate stable ID ${record.id}`);
             ids.add(record.id);
@@ -40,11 +40,13 @@ export function validateAtlas(data, schema, policy) {
     const claims = new Map(data.claims.map(claim => [claim.id, claim]));
     const hasEntity = id => assert.ok(model.entities.has(id), `Unknown entity ${id}`);
     const isEvent = id => ['event', 'agreement'].includes(model.entities.get(id)?.kind);
+    const requireEra = id => assert.equal(model.entities.get(id)?.kind, 'era', `Invalid era ${id}`);
     const requireEvidence = evidence => {
         for (const ref of evidence) assert.ok(model.sources.has(ref.source), `Unknown source ${ref.source}`);
     };
     function requireTime(time) {
-        if (time?.era) assert.equal(model.entities.get(time.era)?.kind, 'era', `Invalid era ${time.era}`);
+        if (time?.era) requireEra(time.era);
+        for (const id of time?.eraPlacement?.eras ?? []) requireEra(id);
         for (const id of [time?.startEvent, time?.endEvent, ...(time?.relative ?? []).map(item => item.target)].filter(Boolean)) {
             assert.ok(isEvent(id), `Invalid event reference ${id}`);
         }
@@ -79,7 +81,6 @@ export function validateAtlas(data, schema, policy) {
     }
     acyclic([...model.entities.keys()], id => [model.entities.get(id).redirectTo].filter(Boolean), 'Entity redirect');
 
-    const sequence = new Map();
     for (const claim of data.claims) {
         hasEntity(claim.subject);
         const target = claim.object.entity;
@@ -108,17 +109,15 @@ export function validateAtlas(data, schema, policy) {
         }
         if (claim.qualifiers?.allegiance) hasEntity(claim.qualifiers.allegiance);
 
-        if (claim.predicate === 'overview' && isEvent(claim.subject) && claim.disposition !== 'superseded') {
-            for (const anchor of claim.time?.relative ?? []) {
-                if (anchor.certainty !== 'asserted' || !['before', 'after', 'during'].includes(anchor.relation)) continue;
-                const [later, earlier] = anchor.relation === 'before' ? [anchor.target, claim.subject] : [claim.subject, anchor.target];
-                if (!sequence.has(later)) sequence.set(later, []);
-                sequence.get(later).push(earlier);
-            }
-        }
+        if (claim.predicate === 'chronology') assert.ok(isEvent(claim.subject) && !target && claim.time,
+            `Chronology claim needs an event, a statement and time metadata: ${claim.id}`);
     }
     acyclic([...claims.keys()], id => claims.get(id).supersedes ?? [], 'Claim supersession');
-    acyclic([...sequence.keys()], id => sequence.get(id) ?? [], 'Asserted historical sequence');
+    for (const id of data.history?.eraOrder ?? []) requireEra(id);
+    for (const sequence of data.history?.sequences ?? []) {
+        requireEvidence(sequence.evidence);
+        for (const id of sequence.events) assert.ok(isEvent(id), `Invalid event ${id} in ${sequence.id}`);
+    }
     for (const issue of data.issues) {
         requireEvidence(issue.evidence);
         issue.subjects.forEach(hasEntity);
