@@ -19,6 +19,7 @@
             <button type="button" data-view="graph" aria-pressed="true"><span aria-hidden="true">⌘</span> Relationships</button>
             <button type="button" data-view="timeline" aria-pressed="false"><span aria-hidden="true">≡</span> Timeline</button>
             <button type="button" data-view="canvas" aria-pressed="false"><span aria-hidden="true">◇</span> Canvas</button>
+            <button type="button" data-view="inbox" aria-pressed="false">Inbox</button>
             <button type="button" data-action="open-sync">Sync <span id="sync-indicator" class="sync-dot" data-state="pending" aria-hidden="true"></span></button>
         </nav>
         <div class="header-actions">
@@ -66,6 +67,14 @@
                 </div>
             </div>
 
+            <div class="work-tools">
+                <button class="primary compact" data-new="idea">+ Idea</button>
+                <button class="quiet compact" data-new="local">+ Entity</button>
+                <button class="quiet compact" data-new="bond">+ Connection</button>
+                <button class="text-button" id="layer-switch" aria-pressed="false" data-action="toggle-layer">Show local work</button>
+                <button class="text-button" id="inbox-files" data-action="inbox-files" hidden>Workspace JSON</button>
+            </div>
+            <section id="inbox" hidden aria-label="Development inbox"></section>
             <section id="graph-view" class="canvas" aria-label="Relationship map">
                 <svg id="graph" tabindex="0" aria-label="Interactive relationship graph. Use arrow keys to pan and plus or minus to zoom. Use Shift and Enter to add a focused node."></svg>
                 <p id="empty-graph" class="empty-state" hidden>Nothing matches these filters. <button class="text-button" type="button" data-action="reset-filters">Reset filters</button></p>
@@ -119,8 +128,13 @@
         </aside>
     </div>
 
+    <dialog id="editor" aria-labelledby="editor-title">
+        <div class="dialog-heading"><div><span class="micro">Local workspace · Non-canonical</span><h2 id="editor-title"></h2></div>
+            <button class="icon-button" data-action="close-dialog" aria-label="Close editor">×</button></div>
+        <form id="edit-record"></form>
+    </dialog>
     <dialog id="work-dialog">
-        <div class="dialog-heading"><h2>Working chronology</h2><button class="icon-button" data-action="close-dialog" aria-label="Close workspace">×</button></div>
+        <div class="dialog-heading"><h2>Working layer</h2><button class="icon-button" data-action="close-dialog" aria-label="Close workspace">×</button></div>
         <div id="work-content"></div>
     </dialog>
 
@@ -133,7 +147,7 @@
         <div class="dialog-heading"><div><span class="micro">Copyable context</span><h2>Discussion prompts</h2></div><button class="icon-button" type="button" data-action="close-dialog" aria-label="Close prompts">×</button></div>
         <form id="prompt-form">
             <div class="form-row">
-                <label>Scope<select id="prompt-scope" aria-label="Scope"><option value="entity">Selected entity</option><option value="focus">Current focus</option><option value="canvas" hidden>Current canvas</option></select></label>
+                <label>Scope<select id="prompt-scope" aria-label="Scope"><option value="entity">Selected item</option><option value="focus">Current focus</option><option value="canvas" hidden>Current canvas</option></select></label>
                 <label>Mode<select id="prompt-mode" aria-label="Mode"><option value="discuss">Start a worldbuilding discussion</option><option value="audit">Audit existing lore</option><option value="handover">Session handover</option></select></label>
             </div>
             <label class="check-label"><input type="checkbox" id="include-notes" checked> Include local focus objectives and notes</label>

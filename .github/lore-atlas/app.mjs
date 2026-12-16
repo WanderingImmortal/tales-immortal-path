@@ -3,6 +3,9 @@ import {
     entityClaims, findEntities, graphPage, groupOf, loadFocus, makeModel, neighborhood, orderForPages, project, resolveEntityId, saveFocus, visibleTo
 } from './model.mjs';
 import { createPlanning } from './planning.mjs';
+import { workshop, overlay } from './workshop.mjs';
+import { workingView, workingBrief } from './working.mjs';
+import { createDevelopment } from './development.mjs';
 import { createGraph } from './graph.mjs';
 import { describeTime } from './chronology.mjs';
 import { describeRelation, eventEvidence, GLOBAL_HISTORY, historyView, NO_REGION } from './history.mjs';
@@ -40,7 +43,9 @@ let historyProjection;
 let inspectorTab = 'profile';
 let gaps = false;
 let collection = 'Capital Turn';
-let graph, planning;
+let graph, planning, development, layer;
+let showLocal = false, connecting = null;
+const inboxFilters = { ...HISTORY_FILTERS };
 let canvasSelection, previousSelection;
 let toastTimer;
 let syncReport;
@@ -100,6 +105,7 @@ function filterLists() {
             .filter(([id]) => model.claims.some(claim => claim.disposition === id))]],
         knowledge: ['Information visibility', [['public','Public & unspecified'],['all','All recorded knowledge']]]
     };
+    if (view === 'inbox') return { authority:choices.authority, knowledge:choices.knowledge };
     if (view === 'graph') return choices;
     choices.region[1].push([NO_REGION, 'Region unassigned']);
     const { region, authority, knowledge } = choices;
@@ -116,7 +122,7 @@ function drawFilters() {
     el('gap-key').hidden = !gaps;
     el('toggle-gaps').setAttribute('aria-checked', String(gaps));
     el('collection-name').textContent = localGraph === 'focus' ? 'Current focus'
-        : localGraph ? `Connections · ${model.entities.get(localGraph).label}` : collection;
+        : localGraph ? `Connections · ${layer.links.get(localGraph)?.label ?? layer.label(localGraph)}` : collection;
     el('collection-picker').value = collection;
     el('graph-collections').hidden = view !== 'graph';
 }
@@ -126,9 +132,10 @@ function drawSearch() {
     const query = el('search').value.trim();
     area.hidden = !query;
     if (!query) return;
-    const matches = findEntities(model, query, filters.knowledge).slice(0, 12);
+    const local = [...layer.profiles.values()].filter(e => e.local && e.label.toLowerCase().includes(query.toLowerCase()));
+    const matches = [...local,...findEntities(model, query, filters.knowledge)].slice(0, 12);
     area.innerHTML = matches.length ? matches.map(entity => `<button type="button" data-entity-link="${escape(entity.id)}" data-search-result>
-        <strong>${escape(entity.label)}</strong><small>${escape(groupOf(entity))}</small></button>`).join('') :
+        <strong>${escape(entity.label)}</strong><small>${entity.local ? 'Local · ' : ''}${escape(groupOf(entity))}</small></button>`).join('') :
         '<p class="muted">No matching entities.</p>';
 }
 
@@ -137,8 +144,17 @@ function drawChrome() {
     count.textContent = focus.ids.length;
     count.hidden = !focus.ids.length;
     el('map-scope').textContent = filters.region === 'all' ? 'All regions' : model.entities.get(filters.region)?.label ?? 'Region unassigned';
-    el('view-title').textContent = view === 'graph' ? 'Relationship map' : view === 'canvas' ? 'Chronology canvas' : 'Historical timeline';
+    const inbox = view === 'inbox';
+    el('inbox').hidden = !inbox;
+    el('export-button').hidden = inbox;
+    el('inbox-files').hidden = !inbox;
+    el('layer-switch').hidden = inbox || view === 'timeline';
+    el('layer-switch').textContent = connecting ? 'Cancel connection' : showLocal ? 'Hide local work' : 'Show local work';
+    el('layer-switch').setAttribute('aria-pressed',String(showLocal));
+    el('local-key').hidden = !showLocal;
+    el('view-title').textContent = inbox ? 'Development inbox' : view === 'graph' ? 'Relationship map' : view === 'canvas' ? 'Chronology canvas' : 'Historical timeline';
     el('canvas-status-label').textContent = filters.authority === 'all' ? 'All indexed evidence' : AUTHORITY[filters.authority] + ' evidence';
+    if (connecting) el('canvas-status-label').textContent = 'Choose a second node · From ' + layer.label(connecting);
     el('graph-view').hidden = view !== 'graph';
     el('planning').hidden = view !== 'canvas';
     el('plan-panel').hidden = view !== 'canvas';
@@ -149,7 +165,7 @@ function drawChrome() {
     for (const button of document.querySelectorAll('[data-view]')) button.setAttribute('aria-pressed', String(button.dataset.view === view));
     if (view === 'graph') {
         const pageCount = Math.ceil(fullProjection.nodes.length / GRAPH_PAGE_SIZE);
-        el('projection-count').textContent = `${fullProjection.nodes.length} entities · ${fullProjection.edges.length} relationships${pageCount > 1 ? ` · ${projection.nodes.length} on this page` : ''}`;
+        el('projection-count').textContent = `${fullProjection.nodes.length} entities · ${fullProjection.edges.length} ${fullProjection.edges.length === 1 ? 'relationship' : 'relationships'}${pageCount > 1 ? ` · ${projection.nodes.length} on this page` : ''}`;
         el('graph-pages').hidden = pageCount <= 1;
         el('page-number').textContent = `${pageIndex + 1} / ${pageCount}`;
         el('previous-page').disabled = pageIndex === 0;
@@ -180,12 +196,17 @@ function linkedSection(title, claims, id) {
         const bounds = [['From', claim.time?.startEvent], ['Until', claim.time?.endEvent]].filter(([, event]) => event);
         return `<div>${buttonEntity(other)}<small>${claim.qualifiers?.symmetric ? '↔' : outgoing ? '→' : '←'} ${escape(label)} · ${escape(AUTHORITY[claim.disposition])}${time ? ` · ${escape(time)}` : ''}</small>
             ${bounds.map(([when, event]) => `<div><small>${when}</small> ${buttonEntity(event)}</div>`).join('')}
-            ${claim.qualifiers?.note ? `<small>${escape(claim.qualifiers.note)}</small>` : ''}${claimEvidence(claim)}</div>`;
+            ${claim.qualifiers?.note ? `<small>${escape(claim.qualifiers.note)}</small>` : ''}${claimEvidence(claim)}
+            ${layer.links.has(claim.id) ? `<button class="text-button" data-inspect="${escape(claim.id)}">Inspect relationship & ideas ›</button>` : ''}</div>`;
     }).join('')}</div>` : '<p class="missing">No indexed connections.</p>'}</section>`;
 }
 
 function drawInspector() {
     const entity = model.entities.get(selected);
+    if (!entity) {
+        el('inspection').innerHTML = development.inspector(selected);
+        return;
+    }
     const profile = groupOf(entity);
     const historicalProfile = profile === 'Event' || profile === 'Era';
     const claims = entityClaims(model, entity.id, filters.knowledge).filter(claim =>
@@ -268,13 +289,14 @@ function drawInspector() {
             ${aliases.length ? `<p class="aliases">${aliases.map(alias => escape(alias.text)).join(' · ')}</p>` : ''}
             <button type="button" class="focus-button ${hasFocus ? 'in-focus' : ''}" data-action="toggle-selected-focus" aria-pressed="${hasFocus}">${hasFocus ? '✓ In focus' : '+ Add to focus'}</button>
             <button type="button" class="focus-button" data-action="show-connections">${profile === 'Event' ? 'Show relationship graph' : 'Show connections'}</button>
+            ${layer.profiles.has(selected) ? development.attach(selected) + development.start(selected) : ''}
             ${['Character', 'Faction', 'Era', 'Event'].includes(profile) ? `<button type="button" class="focus-button" data-action="show-profile-history">${historicalProfile ? 'Open in timeline' : 'Historical involvement'}</button>` : ''}
         </div>
         <div class="profile-tabs" role="group" aria-label="Inspector sections">
             ${[['profile','Profile'],['sources','Sources'],['gaps',`Gaps${issues.length ? ' ' + issues.length : ''}`]].map(([id,label]) =>
                 `<button type="button" data-inspector-tab="${id}" aria-pressed="${inspectorTab === id}">${label}</button>`).join('')}
         </div>
-        <div class="profile-body">${content}</div>`;
+        <div class="profile-body">${development.related(selected)}${content}</div>`;
 }
 
 function drawTimeline() {
@@ -290,19 +312,26 @@ function drawTimeline() {
 }
 
 function refresh(relayout = false, reveal = null) {
+    layer = workshop(model,planning.work,filters,syncReport);
+    if (connecting && !layer.profiles.has(connecting)) connecting = null;
+    development.draw({ layer, selected, focus, view });
+    const graphFocus = { ...focus, ids:[...layer.members(focus.ids)].filter(id => layer.profiles.has(id)) };
     if (view !== 'graph') {
         drawChrome();
         drawFilters();
         drawSearch();
         if (view === 'canvas') {
-            el('inspection').hidden = !planning.draw({ filters, selected, focus, gaps, sync: syncReport });
-        } else drawTimeline();
+            el('inspection').hidden = !planning.draw({ filters, selected, focus, gaps, sync: syncReport, showLocal });
+        } else if (view === 'timeline') drawTimeline();
         drawInspector();
         return;
     }
     fullProjection = project(model, filters, collection);
-    if (localGraph) fullProjection = neighborhood(fullProjection,
-        localGraph === 'focus' ? focus.ids : [localGraph], localGraph !== 'focus' || focus.neighbors);
+    if (showLocal) fullProjection = overlay(fullProjection,layer,filters);
+    if (localGraph) {
+        const ids = localGraph === 'focus' ? graphFocus.ids : [...layer.members([localGraph])];
+        fullProjection = neighborhood(fullProjection,ids,localGraph === 'focus' ? focus.neighbors : !layer.links.has(localGraph));
+    }
     fullProjection = orderForPages(fullProjection);
     const previousPage = pageIndex;
     const target = reveal && fullProjection.nodes.findIndex(node => node.id === reveal);
@@ -316,7 +345,7 @@ function refresh(relayout = false, reveal = null) {
     drawFilters();
     drawSearch();
     drawInspector();
-    graph.update(projection, { selected, focus, gaps: gapPalette(), labels: true }, relayout || nodesChanged || pageIndex !== previousPage);
+    graph.update(projection, { selected, focus:graphFocus, gaps: gapPalette(), labels: true }, relayout || nodesChanged || pageIndex !== previousPage);
 }
 
 function openInspector() {
@@ -326,7 +355,7 @@ function openInspector() {
 
 function selectEntity(id, bringIntoView = false) {
     id = resolveEntityId(model, id);
-    if (!model.entities.has(id)) return;
+    if (!model.entities.has(id) && !layer.lookup(id)) return;
     selected = id;
     inspectorTab = 'profile';
     if (!entityClaims(model, id, filters.knowledge).length && filters.knowledge === 'public' &&
@@ -337,6 +366,7 @@ function selectEntity(id, bringIntoView = false) {
     openInspector();
     refresh(false, id);
     if (view === 'graph') graph.centerOn(id);
+    if (bringIntoView) el('inspector').scrollTop = 0;
     if (bringIntoView && matchMedia('(max-width: 760px)').matches) {
         el('inspector').scrollIntoView({ block: 'start', behavior: 'instant' });
     }
@@ -352,7 +382,7 @@ function persistFocus() {
 
 function toggleFocus(id) {
     const inFocus = focus.ids.includes(id);
-    if (!inFocus && !model.entities.has(id)) return;
+    if (!inFocus && !model.entities.has(id) && !layer.lookup(id)) return;
     focus.ids = inFocus ? focus.ids.filter(item => item !== id) : [...focus.ids, id];
     persistFocus();
     refresh();
@@ -361,12 +391,16 @@ function toggleFocus(id) {
 }
 
 function drawSession() {
-    const restrictedIds = new Set(findEntities(model, '', filters.knowledge).map(entity => entity.id));
+    function focusLabel(id) {
+        if (layer.lookup(id)) return layer.label(id);
+        if (model.entities.has(id)) return model.discoverable[filters.knowledge].has(id) ? model.entities.get(id).label : 'Restricted entity';
+        if (model.claims.some(c => c.id === id) || model.history.sequences.some(s => s.id === id) ||
+            ['ideas','relationships','entities'].some(key => planning.work[key].some(row => row.id === id))) return 'Restricted item';
+        return 'Unavailable profile · ' + id;
+    }
     el('session-body').innerHTML = `
         <label>Focus name<input id="focus-name" value="${escape(focus.name)}" placeholder="e.g. Phoenix succession" maxlength="100"></label>
-        <div class="session-members">${focus.ids.map(id => `<span class="focus-chip">${escape(
-            !model.entities.has(id) ? `Unavailable profile · ${id}`
-                : restrictedIds.has(id) ? model.entities.get(id).label : 'Restricted entity')}
+        <div class="session-members">${focus.ids.map(id => `<span class="focus-chip">${escape(focusLabel(id))}
             <button type="button" data-remove-focus="${escape(id)}" aria-label="Remove from focus">×</button></span>`).join('')
             || '<p class="missing">Shift-select graph nodes or use Add to focus in the inspector.</p>'}</div>
         <label class="check-label"><input id="focus-neighbors" type="checkbox" ${focus.neighbors ? 'checked' : ''}> Include direct neighbours</label>
@@ -378,7 +412,8 @@ function drawSession() {
                 <button type="submit" class="quiet">Add note</button></form>
             <div class="note-list">${focus.notes.map((note,index) => `<article><div class="section-title">
                 <span class="tag">${escape(note.type)}</span><button type="button" class="icon-button" data-delete-note="${index}" aria-label="Delete note">×</button></div>
-                <p>${escape(note.text)}</p></article>`).join('') || '<p class="missing">Notes are saved on this device.</p>'}</div>
+                <p>${escape(note.text)}</p>
+                <button type="button" class="text-button" data-note-idea="${index}">Copy to Inbox</button></article>`).join('') || '<p class="missing">Notes are saved on this device.</p>'}</div>
         </section>
         <div class="dialog-actions"><button type="button" class="text-button" data-action="clear-focus" ${focus.ids.length ? '' : 'disabled'}>Clear selection</button>
             <button type="button" class="quiet" data-action="show-focus-graph" ${focus.ids.length ? '' : 'disabled'}>Map focus</button>
@@ -387,12 +422,17 @@ function drawSession() {
 
 function drawPrompt() {
     const scope = el('prompt-scope').value;
-    if (view === 'canvas' && (scope === 'canvas' || scope === 'focus' || groupOf(model.entities.get(selected)) === 'Event')) {
-        el('prompt-output').value = planning.brief(el('prompt-mode').value, el('include-notes').checked,
-            scope === 'canvas' ? null : scope === 'focus' ? focus.ids : [selected]);
+    if (view === 'canvas' && scope === 'canvas') {
+        el('prompt-output').value = planning.brief(el('prompt-mode').value, el('include-notes').checked);
         return;
     }
-    el('prompt-output').value = discussionBrief(model, focus, scope === 'focus' ? focus.ids : [selected],
+    const ids = scope === 'focus' ? focus.ids : [selected];
+    if (view === 'canvas' || ids.some(id => !model.entities.has(id) || layer.attached(id).length)) {
+        const context = workingView(model,{ ...filters, region:'all', relationship:'all' },planning.work,syncReport);
+        el('prompt-output').value = workingBrief(model,context,focus,ids,el('prompt-mode').value,el('include-notes').checked);
+        return;
+    }
+    el('prompt-output').value = discussionBrief(model, focus, ids,
         el('prompt-mode').value, filters, { includeNotes: el('include-notes').checked });
 }
 
@@ -471,7 +511,7 @@ async function updateSync() {
         const response = await fetch('/api/sync');
         if (!response.ok) throw new Error('Sync check unavailable.');
         syncReport = await response.json();
-        if (view === 'canvas') refresh();
+        refresh();
         drawSync();
     } catch {
         el('sync-indicator').dataset.state = 'pending';
@@ -485,9 +525,10 @@ async function updateSync() {
 
 function switchView(next) {
     if (view === next) return;
+    connecting = null;
     const knowledge = filters.knowledge;
     if (view === 'graph') graphFilters = filters;
-    else historyFilters = filters;
+    else if (view !== 'inbox') historyFilters = filters;
     if (view === 'canvas') {
         canvasSelection = selected;
         if (el('inspection').hidden) selected = previousSelection;
@@ -498,7 +539,7 @@ function switchView(next) {
         selected = canvasSelection ?? model.history.eraOrder[0];
         inspectorTab = 'profile';
     }
-    filters = view !== 'graph' ? historyFilters : graphFilters;
+    filters = view === 'inbox' ? inboxFilters : view !== 'graph' ? historyFilters : graphFilters;
     filters.knowledge = knowledge;
 }
 
@@ -530,7 +571,8 @@ function collectionFilters(name) {
 }
 
 function showLocalGraph(id) {
-    const authority = view !== 'graph' ? filters.authority : 'all';
+    const authority = view !== 'graph' || !model.entities.has(id) && id !== 'focus' ? filters.authority : 'all';
+    if (id === 'focus' && focus.ids.some(ref => layer.records.has(ref))) showLocal = true;
     switchView('graph');
     localGraph = id;
     pageIndex = 0;
@@ -547,6 +589,13 @@ function preferredProfile(id) {
 }
 
 const actions = {
+    'inbox-files'() { planning.showFiles(); },
+    'toggle-layer'() {
+        if (connecting) connecting = null;
+        else showLocal = !showLocal;
+        if (!showLocal && localGraph && layer.records.has(localGraph)) localGraph = null;
+        refresh(true);
+    },
     'toggle-explorer'() {
         const hidden = el('atlas').classList.toggle('hide-explorer');
         el('open-explorer').hidden = !hidden;
@@ -556,7 +605,8 @@ const actions = {
         el('open-inspector').hidden = !hidden;
     },
     'reset-filters'() {
-        filters = view !== 'graph' ? { ...HISTORY_FILTERS } : collectionFilters(collection);
+        if (view === 'inbox') Object.assign(filters,HISTORY_FILTERS);
+        else filters = view !== 'graph' ? { ...HISTORY_FILTERS } : collectionFilters(collection);
         localGraph = null;
         pageIndex = 0;
         refresh(true);
@@ -599,10 +649,10 @@ const actions = {
     },
     'check-sync'() { void updateSync(); },
     'clear-focus'() { focus.ids = []; persistFocus(); drawSession(); refresh(); },
-    'prompt-dialog'() {
+    'prompt-dialog'(button, single = false) {
         el('prompt-scope').querySelector('[value="canvas"]').hidden = view !== 'canvas';
         el('prompt-scope').querySelector('[value="entity"]').hidden = view === 'canvas' && el('inspection').hidden;
-        el('prompt-scope').value = view === 'canvas' ? 'canvas' : focus.ids.length ? 'focus' : 'entity';
+        el('prompt-scope').value = single ? 'entity' : view === 'canvas' ? 'canvas' : focus.ids.length ? 'focus' : 'entity';
         drawPrompt();
         el('prompt-dialog').showModal();
     },
@@ -673,6 +723,10 @@ function bind() {
             el('inspection').querySelector(`[data-inspector-tab="${inspectorTab}"]`)?.focus();
         }
         if (button.dataset.removeFocus) toggleFocus(button.dataset.removeFocus);
+        if (button.dataset.noteIdea !== undefined) {
+            el('session-dialog').close();
+            development.edit('idea',{ text:focus.notes[button.dataset.noteIdea].text });
+        }
         if (button.dataset.deleteNote !== undefined) {
             focus.notes.splice(Number(button.dataset.deleteNote), 1);
             persistFocus();
@@ -742,11 +796,51 @@ try {
     el('collection-picker').innerHTML = COLLECTIONS.map(name => `<option>${name}</option>`).join('');
     el('relationship-legend').innerHTML = Object.entries(RELATIONSHIP_GROUPS)
         .map(([key,label]) => `<span class="legend-${key}"><i></i>${label}</span>`).join('');
+    el('relationship-legend').insertAdjacentHTML('beforeend','<span id="local-key" hidden>┄ Local proposal</span>');
     planning = createPlanning(model, {
+        currentFilters: () => filters,
+        afterReplace() {
+            localGraph = canvasSelection = connecting = null;
+            selected = previousSelection = preferredProfile('person.flame-emperor');
+        },
         select: (id, reveal = true) => selectEntity(id, reveal), toggleFocus, refresh, escape, download, announce, sourceLinks, openInspector
     });
+    development = createDevelopment({
+        planning, escape, sourceLinks, announce, select:selectEntity,
+        prompt:() => actions['prompt-dialog'](null,true),
+        connect(id) { connecting = id; refresh(); el('workspace').scrollIntoView(); },
+        map(id, keepMap = false) {
+            showLocal = true;
+            if (keepMap) {
+                refresh(false,id);
+                if (projection.nodes.some(e => e.id === id)) return selectEntity(id,true);
+            }
+            showLocalGraph(id);
+            selectEntity(id);
+        },
+        locate(id) {
+            switchView('canvas');
+            showLocal = true;
+            filters.region = 'all';
+            refresh();
+            planning.locate(id);
+        },
+        remove(id) {
+            if (localGraph === id) localGraph = null;
+            if (focus.ids.includes(id)) toggleFocus(id);
+            selectEntity(preferredProfile('person.flame-emperor'));
+        }
+    });
     graph = createGraph(el('graph'), {
-        select: id => selectEntity(id, true), toggleFocus,
+        select(id) {
+            if (!connecting) return selectEntity(id,true);
+            if (connecting === id) return announce('Choose another node.');
+            const subject = connecting;
+            connecting = null;
+            refresh();
+            development.edit('bond',{ subject, target:id });
+        },
+        edge:id => selectEntity(id,true), toggleFocus,
         zoom: value => { el('zoom-value').textContent = `${Math.round(value * 100)}%`; }
     });
     if (matchMedia('(max-width: 900px)').matches) actions['toggle-explorer']();

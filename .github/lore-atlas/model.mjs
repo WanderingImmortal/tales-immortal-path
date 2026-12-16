@@ -306,7 +306,7 @@ const PROMPT_OPENING = {
     handover: 'Continue this Wandering Immortal Lore Atlas session. The selected scope, sourced claims and local working notes follow. Keep established lore, candidate ideas, and session decisions distinct.'
 };
 
-export function discussionBrief(model, focus, ids, mode, filters, { includeNotes } = {}) {
+export function discussionBrief(model, focus, ids, mode, filters, { includeNotes, intro = [] } = {}) {
     const projection = project(model, filters);
     const allowed = new Set(findEntities(model, '', filters.knowledge).map(node => node.id));
     const selected = [...new Set(ids)].filter(id => allowed.has(id));
@@ -319,7 +319,7 @@ export function discussionBrief(model, focus, ids, mode, filters, { includeNotes
             }
         }
     }
-    const lines = [PROMPT_OPENING[mode], '', 'Selected profiles'];
+    const lines = [PROMPT_OPENING[mode], ...intro, '', 'Selected profiles'];
     const refs = new Set();
     const knownIssues = new Set();
     const printLabel = id => model.entities.get(id)?.label ?? id;

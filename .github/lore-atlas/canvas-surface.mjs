@@ -110,22 +110,22 @@ function card(view, id, pos, selected, focus, gaps) {
     const conflict = view.conflicts.some(c => c.ids.includes(id));
     const disputed = event.issues.some(i => i.kind === 'source_conflict');
     const review = view.reviews.some(c => c.ids.includes(id));
-    const proposed = view.proposals.some(p => p.event === id || p.target === id);
+    const proposed = event.local || view.proposals.some(p => p.event === id || p.target === id);
     const recorded = view.recorded.get(id);
     const color = conflict ? coral : proposed || review ? gold : recorded.length ? teal : blue;
-    const state = conflict ? 'CONFLICT' : review ? 'REVIEW' : proposed ? 'WORKING' : disputed ? 'SOURCE DISPUTE' :
+    const state = event.local ? (conflict ? 'LOCAL · CONFLICT' : 'LOCAL EVENT') : conflict ? 'CONFLICT' : review ? 'REVIEW' : proposed ? 'WORKING' : disputed ? 'SOURCE DISPUTE' :
         recorded.length ? 'RECORDED ERA' : event.eras.length ? 'CANDIDATE ERA' : event.context.length ? 'QUALIFIED' : 'UNPLACED';
     const placement = view.placements.get(id);
     const context = recorded.length ? recorded.map(view.label).join(' / ') : event.eras.length ? 'Tentative · ' + view.label(event.eras[0]) :
         event.context.length ? event.context[0].relation + ' · ' + view.label(event.context[0].eras[0]) : 'Era open';
     const caption = placement ? 'Proposed · ' + view.label(placement) : context;
     const g = group(id, pos.x, pos.y, event.label + ' · ' + state + ' · ' + caption);
-    g.append(svg('title', {}, event.label + ' · ' + event.statuses.map(s => AUTHORITY[s]).join(', ') + ' · ' + caption),
+    g.append(svg('title', {}, event.label + ' · ' + (event.local ? 'Local proposal' : event.statuses.map(s => AUTHORITY[s]).join(', ')) + ' · ' + caption),
         svg('rect', { x: -116, y: -59, width, height, rx: 9, fill: conflict ? '#392727' : proposed ? '#312e26' : '#1c2b30',
             stroke: color, 'stroke-opacity': selected === id || conflict ? 1 : .62, 'stroke-width': selected === id ? 3 : 1.3 }),
         text(-101,-36,state,12,color,caps), text(88,-35,focus.ids.includes(id) ? '◎' : gaps && event.issues.length ? '?' : '',17,gold));
     const lines = [''];
-    for (const word of event.label.split(' ')) {
+    for (const word of event.label.match(/[^ ]{1,23}/gu) ?? []) {
         if ((lines.at(-1) + word).length > 24) lines.push('');
         lines[lines.length - 1] += word + ' ';
     }

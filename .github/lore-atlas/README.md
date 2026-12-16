@@ -27,14 +27,14 @@ If this is a clean `main` checkout and you intend to update it, run
 browser. If you have local work or another branch, keep that checkout and use a
 separate clean checkout of the latest `main` for the Atlas. The server does not
 update Git. Use the same browser profile, hostname and port to retain focus and
-notes. Export notes from the Focus panel if you plan to move to a different
-browser or port. [Maintenance and draft refresh](maintenance.md)
+notes. Export notes from Focus and [back up the workspace](workspace.md#back-up-and-review) before moving to a different browser or port. [Maintenance and draft refresh](maintenance.md)
 
 ## Explore and run a session
 
 - **Relationships** opens on the Capital Turn. Drag a node to move it, drag the background to pan, and scroll or use the zoom controls. Fit shows the current graph page, and Reset layout restores automatic placement. Switch between Capital Turn, War Legends, Ancients & Sites, Faction Index and World Index. The explorer can filter by region, era, entity type, relationship, authority and in-world visibility. Large selections show up to 32 nodes per page. Search spans the index and opens the profile and its page when available.
 - **Timeline** opens the global era overview. Explore an era, a sourced sequence such as the Capital Turn, regional lanes, or events with open historical placement. The event inspector links the timing evidence to people, factions, places and the relationship graph. [Timeline guide and screenshots](history.md)
 - **Canvas** opens the relative chronology workspace. Arrange cards for readability, propose timings, and inspect unresolved conflicts alongside their evidence. [Canvas guide and screenshots](canvas.md)
+- **Inbox** gathers your local ideas, entities and connections. Choose **+ Idea** anywhere or attach a thought to a profile, relationship or sequence. Use **Show local work** to display graph proposals and local canvas events. [Worldbuilding guide, backups and screenshots](workspace.md)
 - **Inspector** opens from a graph node, search result, timeline card, or connection. It shows character development, relationships, evidence and open questions. The lore authority filter changes graph and timeline inclusion. The inspector labels individual sources and claims, including proposals. The Evidence control beside each claim opens its citations. Information visibility also applies to the inspector. Use **Show connections** to map a profile’s directly linked neighbours across the index.
 - **Worldbuilding gaps** marks documented questions and provisional material. An intentional mystery has its own marker and profile label. The Atlas does not score completeness.
 - **Focus** accepts Shift-select, Control/Command-select, or the inspector’s **Add to focus** button. Change the focus list, name it, list objectives, and optionally include directly connected neighbours. The rest of the graph fades and remains navigable. Use **Map focus** to bring a selection and its optional neighbours into the same map, with pages for large sessions. On a phone, tap a node and use the inspector button.
@@ -60,6 +60,7 @@ node .github/lore-atlas/check-browser.mjs
 node .github/lore-atlas/check-browser.mjs --screenshots
 node .github/lore-atlas/check-browser.mjs --timeline-screenshots
 node .github/lore-atlas/check-browser.mjs --canvas-screenshots
+node .github/lore-atlas/check-browser.mjs --workspace-screenshots
 ```
 
 For an installed system Chromium, set `PLAYWRIGHT_CHROMIUM_EXECUTABLE` to its absolute path. The browser check starts its own loopback server and verifies graph geometry, filters, inspector navigation, relative ordering, focus persistence, notes, clipboard and download behavior, and phone layout. It exercises the World Index, all five regional views, scoped graph export and newly indexed evidence. It also checks that the Atlas server does not serve game files. The data check verifies pinned source paths and line ranges when the cited revision is available locally and reports refs that are absent. [Desktop screenshot](screenshots/desktop.png) · [Phone screenshot](screenshots/mobile.png)
@@ -71,7 +72,7 @@ The index reuses the Phase 1 schema and stable IDs. Each citation pins a source 
 ## Roadmap
 
 - **Phase 4B — Interactive chronology canvas.** Local arrangements and proposals for the indexed history.
-- **Phase 4C — Worldbuilding workspace.** Provisional entities and relationships, attached ideas and a development inbox.
+- **Phase 4C — [Worldbuilding workspace](workspace.md).** Local profiles, connections, attached ideas, development inbox and discussion handoff.
 - **Phase 5 — Authored technique and inheritance catalogue.** Index major Canons and Scriptures, signature arts, significant inheritances, requirements, limitations, feats, owners, lineages and practitioners. Keep possession and mastery separate.
 - **Phase 6 — Maintenance and accessibility.** Use the author’s experience with the populated Atlas to improve accessibility, safe local repository updates, agent-assisted semantic reconciliation and detection of newly authored but unindexed lore.
 - **Phase 7 — AI integration feasibility.** Parked.

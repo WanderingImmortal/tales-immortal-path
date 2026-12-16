@@ -3,7 +3,7 @@ import { edgeLabel, focusMembers, groupOf, PREDICATE, RELATIONSHIP_GROUPS } from
 const NS = 'http://www.w3.org/2000/svg';
 const CARD_WIDTH = 174;
 const CARD_HEIGHT = 54;
-const COLORS = { political: '#66b1a0', conflict: '#d98878', event: '#cba96d', family: '#aaa5cf', mentorship: '#c693b6', geography: '#81a9d1' };
+const COLORS = { local: '#f3c56b', political: '#66b1a0', conflict: '#d98878', event: '#cba96d', family: '#aaa5cf', mentorship: '#c693b6', geography: '#81a9d1' };
 const GROUP_STYLE = {
     Faction: ['#70bead','#182c2a','M2 4L9 1 16 4V10C16 13 12 16 9 17 6 16 2 13 2 10Z M6 8H12 M9 5V12'],
     Character: ['#a9bde2','#202b3a','M9 9A3 3 0 1 0 9 3 3 3 0 1 0 9 9 M3 15C3 10 15 10 15 15'],
@@ -38,6 +38,9 @@ export function layout(nodes, edges) {
         return kind === group || (group === 'Other' && !groups.includes(kind));
     })).flatMap(lane => Array.from({ length: Math.ceil(lane.length / 9) }, (_, index) =>
         lane.slice(index * 9, (index + 1) * 9)));
+    if (nodes.length === 2 && lanes.length === 1 && edges.some(e => e.local)) {
+        lanes.splice(0,1,[nodes[0]],[nodes[1]]);
+    }
     const positions = new Map();
     const spacing = lanes.length > 3 ? 260 : 345;
 
@@ -87,6 +90,10 @@ function nodeShape(entity, position, state = {}) {
     body.setAttribute('fill', selected || focused ? tint : '#171f27');
     body.setAttribute('stroke', selected || focused || gap ? accent : '#394550');
     body.setAttribute('stroke-width', selected ? '2' : '1');
+    if (entity.local) {
+        body.setAttribute('stroke', COLORS.local);
+        body.setAttribute('stroke-dasharray','6 3');
+    }
     item.append(body);
     item.append(svg('rect', { x: 11, y: 12, width: 30, height: 30, rx: group === 'Character' ? 15 : 6, fill: tint }));
     item.append(svg('path', {
@@ -108,7 +115,7 @@ function nodeShape(entity, position, state = {}) {
         }, label));
     }
     item.append(svg('text', { x: 49, y: shown.length === 1 ? 39 : 44,
-        fill: accent, 'font-size': '9.5', 'letter-spacing': '.55' }, group.toUpperCase()));
+        fill: entity.local ? COLORS.local : accent, 'font-size': '9.5', 'letter-spacing': '.55' }, (entity.local ? 'LOCAL · ' : '') + group.toUpperCase()));
     if (!interactive) item.prepend(svg('title', {}, entity.label));
     if (gap) item.append(svg('circle', { cx: CARD_WIDTH - 11, cy: 11, r: 3.4, fill: gap }));
     if (focused) item.append(svg('path', {
@@ -159,8 +166,8 @@ function drawEdges(layer, labelsLayer, edges, positions, { members, selected, la
     const sorted = [...edges].sort((a, b) => Number(b.subject === selected || b.object.entity === selected)
         - Number(a.subject === selected || a.object.entity === selected));
     sorted.forEach((edge, index) => {
-        const [kind] = PREDICATE[edge.predicate];
-        const active = edge.subject === selected || edge.object.entity === selected;
+        const kind = edge.local ? 'local' : PREDICATE[edge.predicate][0];
+        const active = edge.id === selected || edge.subject === selected || edge.object.entity === selected;
         const dim = members.size && (!members.has(edge.subject) || !members.has(edge.object.entity));
         const geometry = edgeGeometry(positions.get(edge.subject), positions.get(edge.object.entity), index);
         const color = COLORS[kind];
@@ -168,13 +175,15 @@ function drawEdges(layer, labelsLayer, edges, positions, { members, selected, la
             d: geometry.path, fill: 'none', stroke: color, 'stroke-width': active ? 1.7 : 1.25,
             opacity: dim ? .23 : active ? .95 : .65,
             ...(edge.qualifiers?.symmetric ? {} : { 'marker-end': `url(#${prefix}-${kind})` }),
-            ...(edge.disposition !== 'approved' ? { 'stroke-dasharray': '4 4' } : {})
+            ...(edge.local ? { 'stroke-dasharray': '9 4', 'stroke-width': 2.3 } : edge.disposition !== 'approved' ? { 'stroke-dasharray': '4 4' } : {})
         });
-        path.append(svg('title', {}, `${edgeLabel(edge)} · ${RELATIONSHIP_GROUPS[kind]}`));
-        layer.prepend(path);
+        path.append(svg('title', {}, `${edgeLabel(edge)} · ${RELATIONSHIP_GROUPS[kind] ?? 'Local proposal'}`));
+        if (!exportMode) path.setAttribute('data-edge',edge.id);
+        if (edge.local) layer.append(path);
+        else layer.prepend(path);
 
         if (!labels && !active && !exportMode) return;
-        const caption = edgeLabel(edge);
+        const caption = edge.local ? '◇ ' + fitLabel(edgeLabel(edge)) : edgeLabel(edge);
         const width = caption.length * 5.45 + 16;
         const x = geometry.labelX - width / 2;
         let y = geometry.labelY - 8;
@@ -182,12 +191,13 @@ function drawEdges(layer, labelsLayer, edges, positions, { members, selected, la
         const collision = offset => used.some(rect => x < rect.x + rect.width + 5 &&
             x + width + 5 > rect.x && y + offset < rect.y + 20 && y + offset + 20 > rect.y);
         const shift = [0, -16, 16, -32, 32, -48, 48].find(offset => !collision(offset));
-        if (shift === undefined && !active && !exportMode) return;
+        if (shift === undefined && !active && !edge.local && !exportMode) return;
         y += shift ?? 54;
         used.push({ x, y, width });
-        const label = svg('g', { opacity: dim ? .27 : 1, 'pointer-events': 'none' });
+        const label = svg('g', { opacity: dim ? .27 : 1, ...(exportMode ? {} :
+            { 'data-edge':edge.id, tabindex:0, role:'button', 'aria-label':'Inspect ' + edgeLabel(edge) }) });
         label.append(svg('rect', {
-            x, y, width, height: 16, rx: 4, fill: '#172028', stroke: active ? color : '#27343d', 'stroke-width': '.7'
+            x, y, width, height: 16, rx: 4, fill: '#172028', stroke: active || edge.local ? color : '#27343d', 'stroke-width': '.7'
         }), svg('text', {
             x: x + width / 2, y: y + 11.4, 'text-anchor': 'middle', 'font-size': '10', fill: active ? '#fff6df' : color
         }, caption));
@@ -332,7 +342,7 @@ export function createGraph(surface, handlers) {
             let offset = 24;
             for (const [key, color] of Object.entries(COLORS)) {
                 output.append(svg('line', { x1: offset, y1: height - 25, x2: offset + 19, y2: height - 25, stroke: color, 'stroke-width': 2 }),
-                    svg('text', { x: offset + 25, y: height - 21, fill: '#d2dce4', 'font-size': 11 }, RELATIONSHIP_GROUPS[key]));
+                    svg('text', { x: offset + 25, y: height - 21, fill: '#d2dce4', 'font-size': 11 }, RELATIONSHIP_GROUPS[key] ?? 'Local proposal'));
                 offset += 131;
             }
             return new XMLSerializer().serializeToString(output);
@@ -354,7 +364,7 @@ export function bindSurface(surface, { camera, positionOf, zoom, schedulePaint, 
         const node = event.target.closest('[data-entity]');
         const id = node?.dataset.entity;
         gesture = {
-            pointer: event.pointerId, x: event.clientX, y: event.clientY, id, moved: false,
+            edge: event.target.closest('[data-edge]')?.dataset.edge, pointer: event.pointerId, x: event.clientX, y: event.clientY, id, moved: false,
             view: { ...camera() }, position: id ? positionOf(id) : null
         };
         surface.setPointerCapture(event.pointerId);
@@ -378,9 +388,10 @@ export function bindSurface(surface, { camera, positionOf, zoom, schedulePaint, 
     });
     surface.addEventListener('pointerup', event => {
         if (gesture?.pointer !== event.pointerId) return;
-        const {id,moved} = gesture;
+        const {id,moved,edge} = gesture;
         gesture = null;
         if (id && moved) handlers.drop?.(id);
+        if (edge && !moved) handlers.edge?.(edge);
         if (id && !moved) {
             if (event.shiftKey || event.metaKey || event.ctrlKey) handlers.toggleFocus(id);
             else handlers.select(id);
@@ -390,7 +401,10 @@ export function bindSurface(surface, { camera, positionOf, zoom, schedulePaint, 
 
     surface.addEventListener('keydown', event => {
         const id = event.target.closest('[data-entity]')?.dataset.entity;
-        if (id && ['Enter', ' '].includes(event.key)) {
+        if (event.target.dataset.edge && ['Enter',' '].includes(event.key)) {
+            event.preventDefault();
+            handlers.edge(event.target.dataset.edge);
+        } else if (id && ['Enter', ' '].includes(event.key)) {
             event.preventDefault();
             if (event.shiftKey) handlers.toggleFocus(id);
             else handlers.select(id);

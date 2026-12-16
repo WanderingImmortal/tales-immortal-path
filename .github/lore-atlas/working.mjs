@@ -1,25 +1,29 @@
 import { before, chronologyConflicts, established, hasChronology, isHistorical, precedencePath, reachability, timeRelations } from './chronology.mjs';
 import { describeRelation, historyView } from './history.mjs';
 import { discussionBrief, resolveEntityId, visibleTo } from './model.mjs';
+import { discussionSelection, fields, fingerprint, validId, validateRecords, workshop } from './workshop.mjs';
 
 const key = 'wandering-immortal-atlas-workspace';
-export const emptyWork = () => ({ format: 'lore-atlas-workspace', version: 1, layouts: [], proposals: [] });
+export const emptyWork = () => ({ format: 'lore-atlas-workspace', version: 2, layouts: [], proposals: [], entities: [], relationships: [], ideas: [] });
 export const maxBytes = 2_000_000;
-const idPattern = /^[a-z][a-z0-9-]*[.][a-z0-9][a-z0-9.-]*$/;
-const validId = id => typeof id === 'string' && id.length <= 160 && idPattern.test(id);
 const validPosition = n => Number.isFinite(n) && Math.abs(n) <= 100000;
-const fields = (object, names) => object && typeof object === 'object' &&
-    Object.keys(object).sort().join(' ') === names;
-
 export function readWork(text, model) {
     const invalid = () => { throw new Error('Invalid or unsupported Atlas workspace.'); };
-    if (text.length > maxBytes) invalid();
-    const work = JSON.parse(text);
-    if (!fields(work, 'format layouts proposals version') || work.format !== emptyWork().format || work.version !== 1 ||
+    if (text.length > maxBytes || new TextEncoder().encode(text).length > maxBytes) invalid();
+    let work = JSON.parse(text);
+    if (fields(work,'format layouts proposals version') && work.version === 1) {
+        work = { ...emptyWork(), ...work, version: 2 };
+    }
+    if (!fields(work,'entities format ideas layouts proposals relationships version') || work.format !== emptyWork().format || work.version !== 2 ||
         !Array.isArray(work.layouts) || !Array.isArray(work.proposals) ||
         work.layouts.length > 3000 || work.proposals.length > 500) invalid();
+    validateRecords(work, model, invalid);
+    const locals = new Map(work.entities.map(e => [e.id,e]));
     // Preserve missing IDs for recovery after an index change. Reject known type mismatches.
-    const event = id => validId(id) && (model.entities.has(id) ? isHistorical(model.entities.get(id)) : /^(event|agreement)\./.test(id));
+    const event = id => {
+        const entity = locals.get(id) ?? model.entities.get(id);
+        return validId(id) && (entity ? isHistorical(entity) : /^(event|agreement|local)\./.test(id));
+    };
     const era = id => validId(id) && (model.entities.has(id) ? model.entities.get(id).kind === 'era' : id.startsWith('era.'));
     const sequence = id => validId(id) && (id.startsWith('history.') || model.history.sequences.some(s => s.id === id));
     const seen = new Set();
@@ -63,10 +67,8 @@ function basisFor(model, event, target) {
     const eras = new Set(claims.flatMap(c => [c.time?.era, ...c.time?.eraPlacement?.eras ?? []]).filter(Boolean));
     claims.push(...model.claims.filter(c => eras.has(c.subject) && hasChronology(c)));
     const sources = [...new Set([...claims, ...sequences].flatMap(c => c.evidence.map(r => r.source)))];
-    const value = JSON.stringify([event, target, model.history.eraOrder, claims, sequences, sources.map(id => model.sources.get(id))]);
-    let hash = 2166136261;
-    for (let i = 0; i < value.length; i++) hash = Math.imul(hash ^ value.charCodeAt(i), 16777619);
-    return { basis: (hash >>> 0).toString(16).padStart(8, '0'), sources };
+    const basis = fingerprint([event, target, model.history.eraOrder, claims, sequences, sources.map(id => model.sources.get(id))]);
+    return { basis, sources };
 }
 
 export function propose(model, work, event, relation, target) {
@@ -136,10 +138,26 @@ function checkOrder(history, edges, placements, claims, order) {
     return issues;
 }
 
-export function workingView(model, filters, work, sync) {
+export function workingView(model, filters, work, sync, showLocal = true) {
+    const layer = workshop(model,work,filters,sync);
+    const localEvents = showLocal ? [...layer.profiles.values()].filter(e => e.local && isHistorical(e)) : [];
+    const timeline = region => {
+        const view = historyView(model, { ...filters, region });
+        const label = view.label;
+        view.label = id => layer.records.get(id)?.label ?? label(id);
+        for (const row of localEvents) {
+            const location = layer.resolve(row.region), era = layer.resolve(row.era);
+            if (region !== 'all' && (location || 'unassigned') !== region) continue;
+            const event = { id:row.id, label:row.label, local:true, statuses:[], issues:[], relations:[], context:[],
+                eras:era ? [era] : [], timing:[], locations:location ? [location] : [] };
+            view.events.set(row.id,event);
+            view.entries.push(event);
+        }
+        return view;
+    };
     // Region only crops the drawing. Cross-region paths still constrain the visible events.
-    const history = historyView(model, { ...filters, region: 'all' });
-    const visible = filters.region === 'all' ? history : historyView(model, filters);
+    const history = timeline('all');
+    const visible = filters.region === 'all' ? history : timeline(filters.region);
     const ids = new Set(history.events.keys());
     const claims = model.claims.filter(c => ids.has(c.subject) && hasChronology(c) && c.disposition !== 'superseded' &&
         visibleTo(c, filters.knowledge) && (filters.authority === 'all' || c.disposition === filters.authority));
@@ -149,8 +167,10 @@ export function workingView(model, filters, work, sync) {
     const resolve = id => resolveEntityId(model, id);
     const eras = model.history.eraOrder;
     const unrestricted = filters.knowledge === 'all' && filters.authority === 'all' && filters.region === 'all';
-    const missing = id => !model.entities.has(id);
+    const missing = id => !model.entities.has(id) && !ids.has(id);
+    const hidden = id => !showLocal && id.startsWith('local.') && work.entities.some(e => e.id === id);
     for (const row of work.layouts) {
+        if (hidden(row.event)) continue;
         const event = resolve(row.event), scope = resolve(row.scope);
         const group = model.history.sequences.find(s => s.id === scope);
         const stale = missing(event) || (scope !== 'open' && !eras.includes(scope) && !group?.events.includes(event));
@@ -158,6 +178,7 @@ export function workingView(model, filters, work, sync) {
         if (!stale && visible.events.has(event)) layouts.push({ event, scope, x: row.x, y: row.y, row });
     }
     for (const row of work.proposals) {
+        if (hidden(row.event) || hidden(row.target)) continue;
         const event = resolve(row.event), target = resolve(row.target);
         const inEra = row.relation === 'in';
         if (missing(event) || missing(target) || event === target || (inEra && !eras.includes(target))) {
@@ -185,16 +206,30 @@ export function workingView(model, filters, work, sync) {
     const conflicts = checkOrder(history, edges, placements, claims, eras);
     const recorded = new Map([...ids].map(id => [id, [...new Set(claims.filter(c => c.subject === id && established(c))
         .map(c => c.time?.era).filter(Boolean))]]));
-    return { ...visible, history, filters, layouts, proposals, reviews, placements, edges, conflicts, recorded, unrestricted };
+    return { ...visible, layer, history, filters, layouts, proposals, reviews, placements, edges, conflicts, recorded, unrestricted };
 }
 
 export function portableWork(view, work) {
     if (view.unrestricted) return work;
-    return { ...emptyWork(), layouts: view.layouts.map(item => item.row),
+    const subset = { ...emptyWork() };
+    const included = new Set();
+    for (const key of ['entities','relationships','ideas']) {
+        subset[key] = work[key].filter(row => {
+            if (!view.layer.records.has(row.id) || !view.layer.matches(row,
+                { region:view.filters.region === 'all' ? '' : view.filters.region }, [])) return false;
+            const refs = row.attachments ?? (row.target ? [row.subject,row.target] : []);
+            if (refs.some(id => view.layer.records.has(id) && !included.has(id))) return false;
+            included.add(row.id);
+            return true;
+        });
+    }
+    return { ...subset, layouts: view.layouts.map(item => item.row),
         proposals: view.proposals.filter(p => view.events.has(p.event) && (p.relation === 'in' || view.events.has(p.target))).map(p => p.row) };
 }
 
 export function workingBrief(model, view, focus, ids, mode, includeNotes) {
+    const selection = discussionSelection(view.layer,ids);
+    ids = [...ids.filter(id => model.entities.has(id)), ...selection.ids];
     const selected = new Set(ids.filter(id => view.events.has(id) ||
         (!isHistorical(model.entities.get(id)) && model.discoverable[view.filters.knowledge].has(id))));
     const touches = item => item.ids.some(id => selected.has(id));
@@ -203,7 +238,7 @@ export function workingBrief(model, view, focus, ids, mode, includeNotes) {
     const context = new Set([...selected, ...findings.flatMap(f => f.ids), ...proposals.flatMap(p => [p.event,p.target])]);
     const groups = view.history.sequences.filter(s => s.events.some(id => context.has(id)));
     const refs = new Set(groups.flatMap(s => s.evidence.map(e => e.source)));
-    const lines = [discussionBrief(model, focus, [...context], mode, view.filters, { includeNotes }),
+    const lines = [discussionBrief(model, focus, [...context], mode, view.filters, { includeNotes, intro:selection.intro }),
         '', 'Recorded chronology · approved and documented assertions'];
     for (const id of context) for (const era of view.recorded.get(id) ?? []) lines.push('- ' + view.label(id) + ' in ' + view.label(era));
     for (const edge of view.edges) if (edge.recorded && (context.has(edge.subject) || context.has(edge.target))) {

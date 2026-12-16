@@ -7,8 +7,8 @@ const el = id => document.getElementById(id);
 const choice = (value, label, current) => new Option(label, value, false, current === value);
 const allIssues = view => [...view.conflicts, ...view.reviews];
 
-export function createPlanning(model, { select, toggleFocus, refresh, escape, download, announce, sourceLinks, openInspector }) {
-    let work, data, selected, focus, ids, title;
+export function createPlanning(model, { select, toggleFocus, refresh, escape, download, announce, sourceLinks, openInspector, currentFilters, afterReplace }) {
+    let work, data, fileView, selected, focus, ids, title;
     let scope = 'global', parent = 'global', editing = false, blocked = false;
     const dialog = el('work-dialog');
     const panel = el('plan-panel');
@@ -28,8 +28,10 @@ export function createPlanning(model, { select, toggleFocus, refresh, escape, do
             return announce('Could not save changes. Check file limits and browser storage.');
         }
         work = next;
+        if (replace) afterReplace();
         dialog.close();
         refresh();
+        return true;
     }
     const surface = createSurface(el('plan-surface'), {
         select(id) {
@@ -82,13 +84,14 @@ export function createPlanning(model, { select, toggleFocus, refresh, escape, do
         dialog.showModal();
     }
     function showFiles() {
-        el('work-content').innerHTML = `<p>Positions and proposals stay in this browser on this Atlas origin. Focus notes have their own export.</p>
-            <p>${data.unrestricted ? 'Full backup includes unavailable IDs.' :
-                'Export includes matching events only. For a full backup and missing IDs, select all regions, all authority and all knowledge.'}</p>
+        fileView = workingView(model,currentFilters(),work);
+        el('work-content').innerHTML = `<p>Layouts, proposals, entities, relationships and ideas stay in this browser on this Atlas origin. Focus notes have their own export.</p>
+            <p>${fileView.unrestricted ? 'Full backup includes unavailable IDs.' :
+                'Filtered export only. Some local records and references may be omitted. For a full backup and missing IDs, select all regions, all authority and all knowledge.'}</p>
             <div class="dialog-actions">${blocked ? 'Stored workspace unavailable. Export disabled.' : button('export','Export working JSON','primary')}</div>
-            <label>Replace the entire local arrangement with a workspace file<input id="plan-file" type="file" accept="application/json,.json"></label>
+            <label>Replace the entire local workspace with a workspace file<input id="plan-file" type="file" accept="application/json,.json"></label>
             <p role="alert" id="file-error"></p>
-            <div class="dialog-actions">${button('reset-all','Reset all layouts and proposals','quiet')}</div>`;
+            <div class="dialog-actions">${button('reset-all','Reset entire workspace','quiet')}</div>`;
         if (!dialog.open) dialog.showModal();
     }
 
@@ -141,7 +144,7 @@ export function createPlanning(model, { select, toggleFocus, refresh, escape, do
                 scope === 'open' ? 'These events have incomplete era or relative placement. Select a card to inspect its evidence.' :
                 'Select an event for its evidence. Arrows carry the order even when you move a card.'}</p>
             <p>Canvas edits stay local. Only explicit proposals change the working chronology.</p>`;
-        const sequences = sequence ? `<details><summary>Sequence evidence</summary><p>Membership can span eras. Claims determine order.</p>
+        const sequences = sequence ? `<button class="text-button" data-inspect="${escape(sequence.id)}">Sequence ideas &amp; notes ›</button><details><summary>Sequence evidence</summary><p>Membership can span eras. Claims determine order.</p>
             ${sourceLinks(sequence.evidence.map(r => r.source))}</details>` :
             groups.length ? '<h3>Expand sequence</h3>' + groups.map(s => jump(s.id, s.label + ' · ' + s.events.length)).join('') : '';
         const disputes = (event?.issues ?? []).filter(i => i.kind === 'source_conflict').map(i =>
@@ -185,7 +188,7 @@ export function createPlanning(model, { select, toggleFocus, refresh, escape, do
     }
     function draw(options) {
         ({ selected, focus } = options);
-        data = workingView(model, options.filters, work, options.sync);
+        data = workingView(model, options.filters, work, options.sync, options.showLocal);
         const sequence = data.sequences.find(s => s.id === scope);
         const era = data.eras.find(e => e.id === scope);
         if (!sequence && !era && scope !== 'open') scope = 'global';
@@ -212,7 +215,7 @@ export function createPlanning(model, { select, toggleFocus, refresh, escape, do
             const file = target.files[0];
             if (file.size > maxBytes) throw new Error();
             const imported = readWork(await file.text(), model);
-            if (confirm('Replace all local canvas layouts and proposals, including filtered items?')) commit(imported,true);
+            if (confirm('Replace all layouts, proposals, entities, relationships and ideas, including filtered items?')) commit(imported,true);
         } catch {
             el('file-error').textContent = 'Invalid, oversized or unsupported workspace. No changes made.';
         }
@@ -229,8 +232,8 @@ export function createPlanning(model, { select, toggleFocus, refresh, escape, do
         if (action === 'collapse') navigate(parent);
         if (action === 'files') showFiles();
         if (action === 'changes') showChanges();
-        if (action === 'export' && !blocked) download('lore-atlas-workspace.json','application/json',JSON.stringify(portableWork(data,work)));
-        if (action === 'reset-all' && confirm('Clear every local layout and proposal, including filtered items?')) commit(emptyWork(),true);
+        if (action === 'export' && !blocked) download('lore-atlas-workspace.json','application/json',JSON.stringify(portableWork(fileView,work)));
+        if (action === 'reset-all' && confirm('Clear every layout, proposal, entity, relationship and idea, including filtered items?')) commit(emptyWork(),true);
         if (action === 'reset-card') commit({ ...work, layouts: work.layouts.filter(l => resolve(l.event) !== selected || resolve(l.scope) !== scope) });
         if (action.startsWith('discard-')) commit({ ...work, layouts: work.layouts.filter((_,i) => i !== Number(action.slice(8))) });
         if (action.startsWith('remove-')) commit({ ...work, proposals: work.proposals.filter((_,i) => i !== Number(action.slice(7))) });
@@ -260,10 +263,11 @@ export function createPlanning(model, { select, toggleFocus, refresh, escape, do
         }
     });
     return {
-        draw,
+        draw, commit, showFiles, get work() { return work; },
+        locate(id) { navigate('open'); inspect(id); surface.locate(id); },
         export(labels) { download('lore-atlas-canvas.svg','image/svg+xml',surface.export(title,labels)); },
-        brief(mode, notes, selection) {
-            return workingBrief(model,data,focus,selection ?? (scope === 'global' ? [...data.events.keys()] : ids),mode,notes);
+        brief(mode, notes) {
+            return workingBrief(model,data,focus,scope === 'global' ? [...data.events.keys()] : ids,mode,notes);
         }
     };
 }
