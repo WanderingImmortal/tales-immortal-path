@@ -23,7 +23,7 @@ function build(...records) {
 }
 const brief = (view,ids) => workingBrief(model,view,emptyFocus(),ids,'discuss',true);
 
-test('version 1 upgrades in memory, preserves chronology and round trips a complete version 2 workspace', () => {
+test('version 1 upgrades in memory, preserves chronology and round trips a complete workspace', () => {
     const old = propose(model,emptyWork(),garden,'in',era);
     const v1 = { format:old.format,version:1,layouts:[{scope:era,event:garden,x:42,y:10}],proposals:old.proposals };
     const migrated = readWork(JSON.stringify(v1),model);

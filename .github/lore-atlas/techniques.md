@@ -4,7 +4,7 @@ Open **Techniques** to search by name, alias or indexed descriptions. **Catalogu
 
 A faction’s **Cultivation legacies** section links to its catalogue and technique graph. The inspector lists foundational arts, supporting and restricted arts, and attributed practitioners where the evidence supports them. Character profiles link to documented cultivation and demonstrations. A technique’s **Historical involvement** opens its linked events. **Show connections**, the **Technique Index** and **Map focus** expose technique nodes on demand.
 
-Use **+ Technique** to create a working technique, Canon, Scripture or inheritance. Connect it to an indexed profile, attach an idea and add it to focus. Choose **Discussion brief** to include local work and pinned material reachable through its connections. In **Inbox → Entities**, select **Techniques & inheritances** to return to working profiles. The workspace retains the version 2 JSON envelope and the version 1 import path. [Workspace guide](workspace.md)
+Use **+ Technique** to create a working technique, Canon, Scripture or inheritance. Connect it to an indexed profile, attach an idea and add it to focus. Choose **Discussion brief** to include local work and pinned material reachable through its connections. In **Inbox → Entities**, select **Techniques & inheritances** to return to working profiles. Use **Open in Workshop** on a working profile or **Start working proposal** on an indexed profile. Use **Inbox → Designs** to resume sketches. [Technique Workshop guide](technique-workshop.md) · [Workspace backups](workspace.md#back-up-and-review)
 
 ## Coverage
 

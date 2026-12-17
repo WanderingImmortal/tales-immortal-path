@@ -2,9 +2,10 @@ import { before, chronologyConflicts, established, hasChronology, isHistorical, 
 import { describeRelation, historyView } from './history.mjs';
 import { discussionBrief, resolveEntityId, visibleTo } from './model.mjs';
 import { discussionSelection, fields, fingerprint, validId, validateRecords, workshop } from './workshop.mjs';
+import { techniqueDesigns, validateDesigns } from './technique-design.mjs';
 
 const key = 'wandering-immortal-atlas-workspace';
-export const emptyWork = () => ({ format: 'lore-atlas-workspace', version: 2, layouts: [], proposals: [], entities: [], relationships: [], ideas: [] });
+export const emptyWork = () => ({ format: 'lore-atlas-workspace', version: 3, designs: [], layouts: [], proposals: [], entities: [], relationships: [], ideas: [] });
 export const maxBytes = 2_000_000;
 const validPosition = n => Number.isFinite(n) && Math.abs(n) <= 100000;
 export function readWork(text, model) {
@@ -12,12 +13,15 @@ export function readWork(text, model) {
     if (text.length > maxBytes || new TextEncoder().encode(text).length > maxBytes) invalid();
     let work = JSON.parse(text);
     if (fields(work,'format layouts proposals version') && work.version === 1) {
-        work = { ...emptyWork(), ...work, version: 2 };
+        work = { ...emptyWork(), ...work, version: 3 };
+    } else if (fields(work,'entities format ideas layouts proposals relationships version') && work.version === 2) {
+        work = { ...work, designs: [], version: 3 };
     }
-    if (!fields(work,'entities format ideas layouts proposals relationships version') || work.format !== emptyWork().format || work.version !== 2 ||
+    if (!fields(work,'designs entities format ideas layouts proposals relationships version') || work.format !== emptyWork().format || work.version !== 3 ||
         !Array.isArray(work.layouts) || !Array.isArray(work.proposals) ||
         work.layouts.length > 3000 || work.proposals.length > 500) invalid();
     validateRecords(work, model, invalid);
+    validateDesigns(work, invalid);
     const locals = new Map(work.entities.map(e => [e.id,e]));
     // Preserve missing IDs for recovery after an index change. Reject known type mismatches.
     const event = id => {
@@ -223,7 +227,8 @@ export function portableWork(view, work) {
             return true;
         });
     }
-    return { ...subset, layouts: view.layouts.map(item => item.row),
+    return { ...subset, designs: [...techniqueDesigns(work, view.layer, id => included.has(id)).values()],
+        layouts: view.layouts.map(item => item.row),
         proposals: view.proposals.filter(p => view.events.has(p.event) && (p.relation === 'in' || view.events.has(p.target))).map(p => p.row) };
 }
 

@@ -68,7 +68,9 @@ export function workshop(model, work, filters, sync) {
     // They do not supply assertions to the authority-filtered view.
     const geography = new Map([...model.entities].filter(([id,e]) =>
         ['era','region'].includes(e.kind) && !e.redirectTo && model.discoverable[filters.knowledge].has(id)));
-    for (const c of model.claims.filter(visible)) {
+    const visibleClaims = model.claims.filter(visible);
+    const claimRecords = new Map(visibleClaims.map(claim => [claim.id, claim]));
+    for (const c of visibleClaims) {
         for (const id of [c.subject,c.object.entity].filter(Boolean)) {
             const profile = model.entities.get(id);
             if (profile && !profile.redirectTo) profiles.set(id,profile);
@@ -109,7 +111,12 @@ export function workshop(model, work, filters, sync) {
     const basis = row => fingerprint(references(row).map(id => snapshot(id).hash));
     const changed = new Set(sync?.findings.filter(f => ['review','structural'].includes(f.level))
         .flatMap(f => [...f.sourceIds ?? [], ...f.entities ?? [], ...f.claims ?? [], ...f.sequences ?? []]) ?? []);
+    const unavailable = new Set(sync?.findings.filter(f => f.level === 'unavailable')
+        .flatMap(f => f.sourceIds ?? []) ?? []);
+    const designSources = new Map(work.designs.map(design => [design.entity, design.source]));
     for (const row of locals.values()) {
+        const source = designSources.get(row.id);
+        if (!unrestricted && source && !profiles.has(resolve(source.id))) continue;
         const refs = references(row);
         const accessible = id => row.kind ? geography.has(resolve(id)) : lookup(id);
         if (!unrestricted && !refs.every(accessible)) continue;
@@ -158,7 +165,31 @@ export function workshop(model, work, filters, sync) {
         }
     }
     const attached = id => byAttachment.get(resolve(id)) ?? [];
-    return { profiles, geography, links, sequences, records, warnings, lookup, label, resolve, basis, members, matches, attached, unrestricted };
+
+    const reference = id => profiles.get(resolve(id)) ?? claimRecords.get(id) ?? (links.get(id)?.local ? links.get(id) : undefined);
+    function referenceClaims(id) {
+        const claim = claimRecords.get(id);
+        if (claim) return [claim];
+        const profile = profiles.get(resolve(id));
+        return profile?.local ? [] : related.get(resolve(id)) ?? [];
+    }
+    function referenceWarnings(ref) {
+        const item = reference(ref.id);
+        if (!item) return unrestricted ? ['Missing reference · ' + ref.id] : [];
+        const messages = [];
+        const key = resolve(ref.id);
+        if (key !== ref.id) messages.push('Redirected · ' + ref.id + ' → ' + label(key));
+        const sources = unrestricted ? snapshot(ref.id).sources : referenceClaims(ref.id).flatMap(claim => claim.evidence.map(pin => pin.source));
+        const name = item.object ? edgeLabel(item) : label(key);
+        if ((unrestricted && snapshot(ref.id).hash !== ref.basis) ||
+            (unrestricted && changed.has(key)) || sources.some(source => changed.has(source)) || warnings.has(key)) {
+            messages.push('Linked material changed · ' + name);
+        }
+        if (sources.some(source => unavailable.has(source))) messages.push('Source verification unavailable · ' + name);
+        return messages;
+    }
+    return { profiles, geography, links, sequences, records, warnings, lookup, label, resolve, basis, members, matches, attached, unrestricted, reference, referenceClaims, referenceWarnings,
+        referenceBasis: id => snapshot(id).hash, claimRecords };
 }
 
 export function overlay(projection, layer, filters, includeTechniques = false) {
