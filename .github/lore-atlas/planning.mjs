@@ -85,7 +85,7 @@ export function createPlanning(model, { select, toggleFocus, refresh, escape, do
     }
     function showFiles() {
         fileView = workingView(model,currentFilters(),work);
-        el('work-content').innerHTML = `<p>Layouts, proposals, entities, relationships and ideas stay in this browser on this Atlas origin. Focus notes have their own export.</p>
+        el('work-content').innerHTML = `<p>Layouts, timing proposals, entities, relationships, ideas and technique designs stay in this browser on this Atlas origin. Focus notes have their own export.</p>
             <p>${fileView.unrestricted ? 'Full backup includes unavailable IDs.' :
                 'Filtered export only. Some local records and references may be omitted. For a full backup and missing IDs, select all regions, all authority and all knowledge.'}</p>
             <div class="dialog-actions">${blocked ? 'Stored workspace unavailable. Export disabled.' : button('export','Export working JSON','primary')}</div>
@@ -215,7 +215,7 @@ export function createPlanning(model, { select, toggleFocus, refresh, escape, do
             const file = target.files[0];
             if (file.size > maxBytes) throw new Error();
             const imported = readWork(await file.text(), model);
-            if (confirm('Replace all layouts, proposals, entities, relationships and ideas, including filtered items?')) commit(imported,true);
+            if (confirm('Replace the entire workspace, including technique designs and filtered items?')) commit(imported,true);
         } catch {
             el('file-error').textContent = 'Invalid, oversized or unsupported workspace. No changes made.';
         }
@@ -233,7 +233,7 @@ export function createPlanning(model, { select, toggleFocus, refresh, escape, do
         if (action === 'files') showFiles();
         if (action === 'changes') showChanges();
         if (action === 'export' && !blocked) download('lore-atlas-workspace.json','application/json',JSON.stringify(portableWork(fileView,work)));
-        if (action === 'reset-all' && confirm('Clear every layout, proposal, entity, relationship and idea, including filtered items?')) commit(emptyWork(),true);
+        if (action === 'reset-all' && confirm('Clear the entire workspace, including technique designs and filtered items?')) commit(emptyWork(),true);
         if (action === 'reset-card') commit({ ...work, layouts: work.layouts.filter(l => resolve(l.event) !== selected || resolve(l.scope) !== scope) });
         if (action.startsWith('discard-')) commit({ ...work, layouts: work.layouts.filter((_,i) => i !== Number(action.slice(8))) });
         if (action.startsWith('remove-')) commit({ ...work, proposals: work.proposals.filter((_,i) => i !== Number(action.slice(7))) });

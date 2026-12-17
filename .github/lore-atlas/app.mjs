@@ -7,6 +7,7 @@ import { renderCatalogue, renderTechniqueRows, techniqueCatalogue } from './cata
 import { createPlanning } from './planning.mjs';
 import { workshop, overlay } from './workshop.mjs';
 import { workingView, workingBrief } from './working.mjs';
+import { createTechniqueWorkshop } from './technique-workshop.mjs';
 import { createDevelopment } from './development.mjs';
 import { createGraph } from './graph.mjs';
 import { describeTime } from './chronology.mjs';
@@ -45,10 +46,12 @@ let historyProjection;
 let inspectorTab = 'profile';
 let gaps = false;
 let collection = 'Capital Turn';
-let graph, planning, development, layer;
+let graph, planning, development, techniqueWorkshop, layer;
+let showTechniquePanel = true;
 let showLocal = false, connecting = null;
 const inboxFilters = { ...HISTORY_FILTERS };
 const techniqueFilters = { ...HISTORY_FILTERS };
+const workshopFilters = { ...HISTORY_FILTERS };
 let techniqueQuery = {};
 let canvasSelection, previousSelection;
 let toastTimer;
@@ -111,8 +114,7 @@ function filterLists() {
             .filter(([id]) => model.claims.some(claim => claim.disposition === id))]],
         knowledge: ['Information visibility', [['public','Public & unspecified'],['all','All recorded knowledge']]]
     };
-    if (view === 'inbox') return { authority:choices.authority, knowledge:choices.knowledge };
-    if (view === 'techniques') return { authority:choices.authority, knowledge:choices.knowledge };
+    if (['inbox','techniques','workshop'].includes(view)) return { authority:choices.authority, knowledge:choices.knowledge };
     if (view === 'graph') return choices;
     choices.region[1].push([NO_REGION, 'Region unassigned']);
     const { region, authority, knowledge } = choices;
@@ -150,29 +152,36 @@ function drawChrome() {
     const count = el('focus-count');
     count.textContent = focus.ids.length;
     count.hidden = !focus.ids.length;
+    el('gap-overlay').hidden = view === 'workshop';
+    el('map-scope').hidden = view === 'workshop';
     el('map-scope').textContent = filters.region === 'all' ? 'All regions' : model.entities.get(filters.region)?.label ?? 'Region unassigned';
     const inbox = view === 'inbox';
     el('inbox').hidden = !inbox;
     el('catalogue').hidden = view !== 'techniques';
+    el('technique-workshop').hidden = view !== 'workshop';
+    el('open-workshop').hidden = view !== 'techniques';
+    el('new-entity').hidden = view === 'workshop';
+    el('new-connection').hidden = view === 'workshop';
     el('explorer-filters').hidden = view === 'techniques';
     el('new-entity').textContent = view === 'techniques' ? '+ Technique' : '+ Entity';
     el('new-entity').dataset.newKind = view === 'techniques' ? 'technique' : '';
     el('export-button').hidden = inbox || view === 'techniques';
-    el('inbox-files').hidden = !inbox;
-    el('layer-switch').hidden = inbox || view === 'timeline';
+    el('inbox-files').hidden = !inbox && view !== 'workshop';
+    el('layer-switch').hidden = inbox || view === 'timeline' || view === 'workshop';
     el('layer-switch').textContent = connecting ? 'Cancel connection' : showLocal ? 'Hide local work' : 'Show local work';
     el('layer-switch').setAttribute('aria-pressed',String(showLocal));
     el('local-key').hidden = !showLocal;
     el('view-title').textContent = {
         inbox: 'Development inbox', graph: 'Relationship map', canvas: 'Chronology canvas',
-        timeline: 'Historical timeline', techniques: 'Techniques & inheritances'
+        timeline: 'Historical timeline', techniques: 'Techniques & inheritances', workshop: 'Technique Workshop'
     }[view];
     el('canvas-status-label').textContent = filters.authority === 'all' ? 'All indexed evidence' : AUTHORITY[filters.authority] + ' evidence';
     if (connecting) el('canvas-status-label').textContent = 'Choose a second node · From ' + layer.label(connecting);
     el('graph-view').hidden = view !== 'graph';
     el('planning').hidden = view !== 'canvas';
     el('plan-panel').hidden = view !== 'canvas';
-    if (view !== 'canvas') el('inspection').hidden = false;
+    el('technique-panel').hidden = view !== 'workshop' || !showTechniquePanel;
+    if (view !== 'canvas') el('inspection').hidden = view === 'workshop' && showTechniquePanel;
     el('timeline-view').hidden = view !== 'timeline';
     el('workspace-footer').hidden = view !== 'graph';
     el('empty-graph').hidden = !projection || projection.nodes.length > 0;
@@ -337,6 +346,7 @@ function drawInspector() {
             <button type="button" class="focus-button ${hasFocus ? 'in-focus' : ''}" data-action="toggle-selected-focus" aria-pressed="${hasFocus}">${hasFocus ? '✓ In focus' : '+ Add to focus'}</button>
             <button type="button" class="focus-button" data-action="show-connections">${profile === 'Event' ? 'Show relationship graph' : 'Show connections'}</button>
             ${layer.profiles.has(selected) ? development.attach(selected) + development.start(selected) : ''}
+            ${technique ? techniqueWorkshop.buttonsFor(selected) : ''}
             ${['Character', 'Faction', 'Era', 'Event', 'Technique'].includes(profile) ? `<button type="button" class="focus-button" data-action="show-profile-history">${historicalProfile ? 'Open in timeline' : 'Historical involvement'}</button>` : ''}
         </div>
         <div class="profile-tabs" role="group" aria-label="Inspector sections">
@@ -375,10 +385,11 @@ function drawCatalogue(resultsOnly = false) {
 function refresh(relayout = false, reveal = null) {
     layer = workshop(model,planning.work,filters,syncReport);
     if (connecting && !layer.profiles.has(connecting)) connecting = null;
-    development.draw({ layer, selected, focus, view });
     const graphFocus = { ...focus, ids:[...layer.members(focus.ids)].filter(id => layer.profiles.has(id)) };
     if (view !== 'graph') {
         drawChrome();
+        techniqueWorkshop.draw({ layer, focus, filters, view });
+        development.draw({ layer, selected, focus, view });
         drawFilters();
         drawSearch();
         if (view === 'canvas') {
@@ -407,6 +418,8 @@ function refresh(relayout = false, reveal = null) {
         next.nodes.some((node, index) => node.id !== projection.nodes[index].id);
     projection = next;
     drawChrome();
+    techniqueWorkshop.draw({ layer, focus, filters, view });
+    development.draw({ layer, selected, focus, view });
     drawFilters();
     drawSearch();
     drawInspector();
@@ -421,6 +434,7 @@ function openInspector() {
 function selectEntity(id, bringIntoView = false) {
     id = resolveEntityId(model, id);
     if (!model.entities.has(id) && !layer.lookup(id)) return;
+    if (view === 'workshop') showTechniquePanel = false;
     selected = id;
     inspectorTab = 'profile';
     if (!entityClaims(model, id, filters.knowledge).length && filters.knowledge === 'public' &&
@@ -491,14 +505,26 @@ function drawPrompt() {
         el('prompt-output').value = planning.brief(el('prompt-mode').value, el('include-notes').checked);
         return;
     }
+    const notes = el('include-notes').checked;
+    const mode = el('prompt-mode').value;
     const ids = scope === 'focus' ? focus.ids : [selected];
-    if (view === 'canvas' || ids.some(id => !model.entities.has(id) || layer.attached(id).length)) {
-        const context = workingView(model,{ ...filters, region:'all', relationship:'all' },planning.work,syncReport);
-        el('prompt-output').value = workingBrief(model,context,focus,ids,el('prompt-mode').value,el('include-notes').checked);
+    if (scope === 'technique') {
+        el('prompt-output').value = techniqueWorkshop.brief(null, notes, mode) || 'Open a visible technique design to generate a brief.';
         return;
     }
-    el('prompt-output').value = discussionBrief(model, focus, ids,
-        el('prompt-mode').value, filters, { includeNotes: el('include-notes').checked });
+    const technique = techniqueWorkshop.brief(ids, scope === 'entity' && notes, mode);
+    if (scope === 'entity' && technique) {
+        el('prompt-output').value = technique;
+        return;
+    }
+    let base;
+    if (view === 'canvas' || ids.some(id => !model.entities.has(id) || layer.attached(id).length)) {
+        const context = workingView(model,{ ...filters, region:'all', relationship:'all' },planning.work,syncReport);
+        base = workingBrief(model,context,focus,ids,mode,notes);
+    } else {
+        base = discussionBrief(model, focus, ids, mode, filters, { includeNotes: notes });
+    }
+    el('prompt-output').value = technique ? base + '\n\n' + technique : base;
 }
 
 function download(name, type, contents) {
@@ -599,12 +625,13 @@ function switchView(next) {
         if (el('inspection').hidden) selected = previousSelection;
     }
     view = next;
+    if (view === 'workshop') showTechniquePanel = true;
     if (view === 'canvas') {
         previousSelection = selected;
         selected = canvasSelection ?? model.history.eraOrder[0];
         inspectorTab = 'profile';
     }
-    filters = view === 'inbox' ? inboxFilters : view === 'techniques' ? techniqueFilters : view !== 'graph' ? historyFilters : graphFilters;
+    filters = view === 'inbox' ? inboxFilters : view === 'techniques' ? techniqueFilters : view === 'workshop' ? workshopFilters : view !== 'graph' ? historyFilters : graphFilters;
     filters.knowledge = knowledge;
 }
 
@@ -679,7 +706,7 @@ const actions = {
         el('open-inspector').hidden = !hidden;
     },
     'reset-filters'() {
-        if (view === 'inbox' || view === 'techniques') Object.assign(filters,HISTORY_FILTERS);
+        if (['inbox','techniques','workshop'].includes(view)) Object.assign(filters,HISTORY_FILTERS);
         else filters = view !== 'graph' ? { ...HISTORY_FILTERS } : collectionFilters(collection);
         localGraph = null;
         pageIndex = 0;
@@ -723,10 +750,13 @@ const actions = {
     },
     'check-sync'() { void updateSync(); },
     'clear-focus'() { focus.ids = []; persistFocus(); drawSession(); refresh(); },
-    'prompt-dialog'(button, single = false) {
+    'prompt-dialog'(button, single = false, useDesign = false) {
         el('prompt-scope').querySelector('[value="canvas"]').hidden = view !== 'canvas';
         el('prompt-scope').querySelector('[value="entity"]').hidden = view === 'canvas' && el('inspection').hidden;
-        el('prompt-scope').value = single ? 'entity' : view === 'canvas' ? 'canvas' : focus.ids.length ? 'focus' : 'entity';
+        const onDesign = view === 'workshop' && Boolean(techniqueWorkshop.active);
+        el('prompt-scope').querySelector('[value="technique"]').hidden = !onDesign;
+        el('prompt-scope').value = useDesign ? 'technique' : single ? 'entity' : view === 'canvas' ? 'canvas' :
+            focus.ids.length ? 'focus' : onDesign ? 'technique' : 'entity';
         drawPrompt();
         el('prompt-dialog').showModal();
     },
@@ -745,6 +775,7 @@ const actions = {
         announce('Session notes downloaded');
     },
     'export-dialog'() {
+        if (view === 'workshop') return techniqueWorkshop.export();
         if (view === 'canvas') {
             const labels = Object.entries(filterLists()).map(([key, [, choices]]) => choices.find(([id]) => id === filters[key])?.[1]);
             planning.export(labels);
@@ -779,12 +810,15 @@ function bind() {
             navigateHistory('sequence', button.dataset.syncSequence);
         }
         if (button.dataset.view) {
+            const authority = filters.authority;
             switchView(button.dataset.view);
+            if (button.id === 'open-workshop') filters.authority = authority;
             if (view === 'techniques' && !isTechnique(layer.profiles.get(selected))) {
                 selected = 'power.sword-canon';
                 inspectorTab = 'profile';
             }
             refresh(view === 'graph');
+            if (view === 'workshop') techniqueWorkshop.fit();
         }
         if (button.dataset.historyKind) navigateHistory(button.dataset.historyKind, button.dataset.historyId);
         if (button.dataset.historyFocus) {
@@ -892,12 +926,43 @@ try {
         currentFilters: () => filters,
         afterReplace() {
             localGraph = canvasSelection = connecting = null;
+            techniqueWorkshop.reset();
             selected = previousSelection = preferredProfile('person.flame-emperor');
         },
         select: (id, reveal = true) => selectEntity(id, reveal), toggleFocus, refresh, escape, download, announce, sourceLinks, openInspector
     });
+    techniqueWorkshop = createTechniqueWorkshop(model, {
+        planning, escape, announce, download, sourceLinks, toggleFocus,
+        open() {
+            const authority = filters.authority;
+            switchView('workshop');
+            filters.authority = authority;
+            showTechniquePanel = true;
+            openInspector();
+            refresh();
+            techniqueWorkshop.fit();
+            el('view-title').focus({ preventScroll: true });
+            if (matchMedia('(max-width: 760px)').matches) el('workspace').scrollIntoView({ block: 'start' });
+        },
+        showPanel(reveal) {
+            showTechniquePanel = true;
+            openInspector();
+            el('technique-panel').hidden = false;
+            el('inspection').hidden = true;
+            if (reveal && matchMedia('(max-width: 760px)').matches) el('inspector').scrollIntoView({ block: 'start' });
+        },
+        showProfile(id) {
+            if (isTechnique(layer.profiles.get(id)) && model.entities.has(id)) {
+                const authority = filters.authority;
+                switchView('techniques');
+                filters.authority = authority;
+            }
+            selectEntity(id, true);
+        },
+        openBrief: () => actions['prompt-dialog'](null, false, true)
+    });
     development = createDevelopment({
-        planning, escape, sourceLinks, announce,
+        planning, escape, sourceLinks, announce, techniqueWorkshop,
         select(id, reveal) {
             if (view === 'techniques' && isTechnique(layer.profiles.get(id))) showLocal = true;
             selectEntity(id, reveal);

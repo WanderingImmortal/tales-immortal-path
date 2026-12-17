@@ -124,6 +124,12 @@ test('launches, reuses, updates, stops and restarts Atlas from a path with space
     await launchAtlas(options);
     assert.equal(opened, address + '/');
     const first = await findAtlas(address, checkout);
+    for (const file of ['technique-design.mjs', 'technique-surface.mjs', 'technique-workshop.mjs']) {
+        const response = await fetch(`${opened}${file}`);
+        assert.equal(response.status, 200, file);
+        assert.match(response.headers.get('content-type'), /^text\/javascript\b/, file);
+        assert.equal(await response.text(), readFileSync(join(atlas, file), 'utf8'), file);
+    }
     await ensureAtlas(address, checkout, log);
     assert.deepEqual(await findAtlas(address, checkout), first);
     await assert.rejects(() => stopAtlas(address, join(checkout, 'other checkout')), /already running from/);
