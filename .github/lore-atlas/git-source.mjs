@@ -7,7 +7,7 @@ export function openRepository(root) {
     function git(...args) {
         return execFileSync('git', args, {
             cwd: root, env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'],
-            timeout: 8000, maxBuffer: 8 * 1024 * 1024
+            timeout: 8000, maxBuffer: 8 * 1024 * 1024, windowsHide: true
         });
     }
 

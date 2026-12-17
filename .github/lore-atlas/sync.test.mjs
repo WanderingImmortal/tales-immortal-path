@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import childProcess, { execFileSync } from 'node:child_process';
+import { copyFileSync, mkdtempSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { syncBuiltinESMExports } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
+import { pathToFileURL } from 'node:url';
 import { openRepository } from './git-source.mjs';
 import { loadFocus, makeModel, saveFocus } from './model.mjs';
 import { buildReport } from './sync.mjs';
@@ -66,6 +68,44 @@ function fixture(t) {
         report: options => buildReport({ data, policy, repo: openRepository(root), ...options })
     };
 }
+
+test('Sync hides background Git and explicit GitHub CLI consoles on Windows', async t => {
+    const f = fixture(t);
+    f.data.sources[1].pr = 42;
+    f.write(indexPath, JSON.stringify(f.data));
+    f.write('.github/lore-atlas/maintenance.json', JSON.stringify(f.policy));
+    const directory = join(f.root, '.github', 'lore-atlas');
+    for (const module of ['sync.mjs', 'git-source.mjs', 'source-review.mjs', 'chronology.mjs']) {
+        copyFileSync(new URL(module, import.meta.url), join(directory, module));
+    }
+    const { checkSync } = await import(pathToFileURL(join(directory, 'sync.mjs')));
+    const commands = [];
+    const run = execFileSync;
+    t.mock.method(childProcess, 'execFileSync', (file, args, options) => {
+        commands.push({ file, windowsHide: options.windowsHide, stdio: options.stdio });
+        if (file === 'gh') return JSON.stringify({ state: 'OPEN', headRefOid: f.data.sources[1].revision });
+        return run(file, args, options);
+    });
+    syncBuiltinESMExports();
+    try {
+        const automatic = await checkSync();
+        assert.equal(automatic.sources[0].status, 'current');
+        assert.ok(commands.some(command => command.file === 'git'));
+        assert.ok(commands.every(command => command.file !== 'gh'));
+
+        const refreshed = await checkSync({ refresh: true });
+        assert.equal(refreshed.sources[1].draftState, 'OPEN');
+        assert.equal(refreshed.sources[1].status, 'current');
+        assert.equal(commands.filter(command => command.file === 'gh').length, 1);
+        for (const command of commands) {
+            assert.equal(command.windowsHide, true, command.file);
+            assert.deepEqual(command.stdio, ['ignore', 'pipe', 'pipe'], command.file);
+        }
+    } finally {
+        t.mock.restoreAll();
+        syncBuiltinESMExports();
+    }
+});
 
 test('a substantive passage edit cites its affected event and adjacent claims, and a scoped deferral expires', t => {
     const f = fixture(t);

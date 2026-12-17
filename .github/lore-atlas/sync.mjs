@@ -272,7 +272,9 @@ async function refreshDrafts(data) {
         const checkedAt = new Date().toISOString();
         try {
             const response = JSON.parse(execFileSync('gh', ['pr', 'view', String(number), '-R', remote,
-                '--json', 'state,headRefOid,mergeCommit'], { encoding: 'utf8', timeout: 15000, stdio: ['ignore','pipe','pipe'] }));
+                '--json', 'state,headRefOid,mergeCommit'], {
+                encoding: 'utf8', timeout: 15000, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true
+            }));
             drafts[number] = { checkedAt, state: response.state, head: response.headRefOid, mergeCommit: response.mergeCommit?.oid };
         } catch {
             drafts[number] = { checkedAt, state: 'UNAVAILABLE' };
