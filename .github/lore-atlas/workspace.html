@@ -19,6 +19,7 @@
             <button type="button" data-view="graph" aria-pressed="true"><span aria-hidden="true">⌘</span> Relationships</button>
             <button type="button" data-view="timeline" aria-pressed="false"><span aria-hidden="true">≡</span> Timeline</button>
             <button type="button" data-view="canvas" aria-pressed="false"><span aria-hidden="true">◇</span> Canvas</button>
+            <button type="button" data-view="cultivation" aria-pressed="false">Cultivation</button>
             <button type="button" data-view="techniques" aria-pressed="false">Techniques</button>
             <button type="button" data-view="workshop" aria-pressed="false">Workshop</button>
             <button type="button" data-view="inbox" aria-pressed="false">Inbox</button>
@@ -148,6 +149,13 @@
                 </div>
                 <div class="workspace-footer"><span id="plan-help"></span><button class="text-button" data-plan="files">Workspace JSON</button></div>
             </section>
+            <section id="cultivation-view" hidden aria-label="Cultivation progression">
+                <div id="cultivation-tools"></div>
+                <div id="cultivation-scroll" tabindex="0" role="region" aria-label="Cultivation ladders. Use the arrow keys to scroll.">
+                    <div id="cultivation-ladders"></div>
+                </div>
+                <section id="cultivation-reviews" hidden></section>
+            </section>
             <footer class="workspace-footer" id="workspace-footer">
                 <span class="desktop-hint">Drag to move nodes · Scroll to zoom</span>
                 <span class="mobile-hint">Drag to pan · Tap a node to inspect</span>
@@ -163,10 +171,25 @@
             <div class="aside-title"><h2>Inspector</h2><button type="button" class="icon-button" data-action="toggle-inspector" aria-label="Collapse inspector" title="Collapse inspector">›</button></div>
             <div id="plan-panel" hidden></div>
             <div id="technique-panel" hidden></div>
+            <div id="cultivation-panel" hidden></div>
             <div id="inspection"></div>
         </aside>
     </div>
 
+    <dialog id="cultivation-editor" aria-labelledby="cultivation-editor-title">
+        <div class="dialog-heading">
+            <h2 id="cultivation-editor-title">New local cultivation proposal</h2>
+            <button type="button" class="icon-button" data-action="close-dialog" aria-label="Close proposal">×</button>
+        </div>
+        <form id="cultivation-form">
+            <label>Proposal type<select name="type"></select></label>
+            <label>Starting profile<select name="parent" required></select></label>
+            <label hidden>Destination<select name="target"></select></label>
+            <label>Working name<input name="name" maxlength="100"></label>
+            <label>Idea or question<textarea name="text" rows="3" maxlength="4000"></textarea></label>
+            <div class="dialog-actions"><button class="primary" type="submit">Save proposal</button></div>
+        </form>
+    </dialog>
     <dialog id="editor" aria-labelledby="editor-title">
         <div class="dialog-heading"><div><span class="micro">Local workspace · Non-canonical</span><h2 id="editor-title"></h2></div>
             <button class="icon-button" data-action="close-dialog" aria-label="Close editor">×</button></div>

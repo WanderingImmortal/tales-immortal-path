@@ -1,0 +1,168 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import { cultivationBrief, cultivationProposal, cultivationView } from './cultivation.mjs';
+import { DEFAULT_FILTERS, emptyFocus, loadFocus, makeModel, saveFocus } from './model.mjs';
+import { registryEntry } from './source-review.mjs';
+import { buildReport } from './sync.mjs';
+import { validateAtlas } from './validate.mjs';
+import { emptyWork, loadWork, portableWork, readWork, saveWork, workingView } from './working.mjs';
+import { workshop } from './workshop.mjs';
+
+const read = path => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'));
+const data = read('atlas.json');
+const schema = read('../../docs/audits/lore-atlas-phase-1/atlas.schema.json');
+const policy = read('maintenance.json');
+const filters = { ...DEFAULT_FILTERS, region: 'all', authority: 'all', knowledge: 'public' };
+const model = makeModel(data);
+const layer = (work = emptyWork(), index = model, settings = filters) => workshop(index, work, settings);
+const projection = () => cultivationView(model, filters, layer());
+const pick = (value, ids, notes = false) => cultivationBrief(model, value, { ...emptyFocus(), name: 'Core workshop',
+    objectives: 'Compare commitment points', notes: [{ type: 'Question', text: 'What should survive a failed trial?' }] }, ids, 'discuss', notes);
+
+test('maps the actual 27 runtime names and indices with independent path order and sourced staged forms', () => {
+    const registry = readFileSync(new URL('../../data.js', import.meta.url), 'utf8');
+    const current = data.cultivation.ladders.filter(path => path.kind === 'contemporary');
+    assert.equal(current.length, 3);
+    const view = projection();
+    for (const path of current) {
+        const names = JSON.parse(/realms: (\[[^\]]+\])/.exec(registryEntry(registry, 'PATHS', path.path.split('.')[1]))[1]);
+        const indexed = path.members.filter(row => row.runtimeIndex !== undefined);
+        assert.deepEqual(indexed.map(row => row.label), names);
+        assert.deepEqual(indexed.map(row => row.runtimeIndex), names.map((_, i) => i));
+    }
+    assert.equal(view.profiles.get('stage.qi-foundation-peak').role, 'substage');
+    assert.equal(view.profiles.get('stage.qi-initial-core').role, 'transitional_state');
+    assert.equal(view.profiles.get('stage.soul-pseudo').role, 'threshold');
+    assert.equal(view.profiles.get('stage.god-devouring').role, 'attainment');
+    assert.equal(view.paths.get('power.dharma').coverage, 'unknown');
+    assert.deepEqual(view.paths.get('power.dharma').members, []);
+    assert.ok(view.paths.get('path.upper-qi').members.every(row => row.order === undefined));
+    assert.deepEqual(view.paths.get('path.upper-qi').members.map(row => row.role), Array(3).fill('proposed_realm'));
+    for (const route of view.paths.get('path.soul').routes.filter(row => row.account === 'god-sustainment')) {
+        assert.ok(view.profiles.has(route.to));
+    }
+});
+
+test('distinguishes two commitments for the Foundation-to-Core crossing and the Soul loss from design', () => {
+    const view = projection();
+    const routes = view.paths.get('path.qi').routes.filter(route => route.to === 'realm.qi-core');
+    assert.equal(routes.length, 2);
+    assert.match(view.facets(routes[0].id).commitment[0].object.value, /before/);
+    assert.match(view.facets(routes[1].id).commitment[0].object.value, /only after/);
+    assert.equal(view.issues.get('issue.cult-c-soul-02').category, 'runtime_defect');
+    assert.equal(view.issues.get('issue.cult-g-soul-02').category, 'author_decision');
+    assert.match(view.issues.get('issue.cult-c-soul-02').evidence[0].object.value, /9 to 0/);
+    const issue = view.issues.get('issue.cult-g-qi-02');
+    assert.deepEqual(view.dependencies(issue).required.map(row => row.id), ['issue.cult-g-qi-01', 'issue.cult-g-qi-07']);
+    assert.ok(view.dependencies(issue).dependents.some(row => row.id === 'issue.cult-g-qi-03'));
+    const brief = pick(view, ['transition.qi-ordinary-core'], true);
+    assert.match(brief, /Commits Core Formation and lifespan before/);
+    assert.match(brief, /only after a passing trial/);
+    assert.match(brief, /What should survive a failed trial/);
+    assert.match(brief, /https:\/\/github\.com/);
+    assert.doesNotMatch(brief, /Divine Soul|Dao Manifestation|Demi-Saint/);
+    assert.match(pick(view, ['realm.qi-foundation', 'realm.qi-core']), /Condense Core/);
+    assert.match(pick(view, ['issue.cult-g-shared-02']), /Qi|Saintly Flesh/);
+});
+
+test('honors secret route evidence and authority on ladder, issues and discussion brief', () => {
+    const modified = structuredClone(data);
+    const secretIds = modified.cultivation.ladders[0].transitions[1].claimIds;
+    for (const claim of modified.claims.filter(row => secretIds.includes(row.id))) claim.visibility.level = 'secret';
+    const index = makeModel(modified);
+    const publicView = cultivationView(index, filters, layer(emptyWork(), index));
+    assert.ok(!publicView.routes.has('transition.qi-chamber-core'));
+    assert.ok(!publicView.issues.has('issue.cult-c-qi-02'));
+    const brief = pick(publicView, ['realm.qi-foundation', 'realm.qi-core']);
+    assert.doesNotMatch(brief, /Condense Core|only after a passing trial/);
+    const settings = { ...filters, knowledge: 'all' };
+    const complete = cultivationView(index, settings, layer(emptyWork(), index, settings));
+    assert.ok(complete.routes.has('transition.qi-chamber-core'));
+    assert.ok(complete.issues.has('issue.cult-c-qi-02'));
+    const runtime = cultivationView(index, { ...settings, authority:'implementation' }, layer());
+    assert.ok(runtime.routes.has('transition.qi-chamber-core'));
+    assert.ok(!runtime.profiles.has('realm.upper-qi-ancestor-realm'));
+    assert.doesNotMatch(pick(runtime, ['realm.qi-foundation']), /proposed entry/);
+});
+
+test('checks stray references and compatible topology while allowing explicit recovery and separate accounts', () => {
+    validateAtlas(data, schema, policy);
+    const modified = structuredClone(data);
+    const route = modified.cultivation.ladders[0].transitions[0];
+    const [from, to] = [route.from, route.to];
+    [route.from, route.to] = [to, from];
+    assert.throws(() => validateAtlas(modified, schema, policy), /must advance/);
+    route.kind = 'alternative';
+    const support = modified.cultivation.ladders[0].transitions[2];
+    assert.equal(support.from, 'realm.qi-condensation');
+    route.from = support.to;
+    route.to = support.from;
+    assert.throws(() => validateAtlas(modified, schema, policy), /advancement cycle/);
+    route.kind = 'recovery';
+    validateAtlas(modified, schema, policy);
+    route.claimIds = ['claim.no-such-claim'];
+    assert.throws(() => validateAtlas(modified, schema, policy), /Unknown cultivation claim/);
+    const parent = modified.cultivation.ladders[0].members.find(member => member.parent);
+    parent.parent = 'realm.body-external';
+    route.claimIds = data.cultivation.ladders[0].transitions[0].claimIds;
+    assert.throws(() => validateAtlas(modified, schema, policy), /Invalid cultivation parent/);
+    const redirect = structuredClone(data);
+    redirect.entities.find(row => row.id === 'realm.qi-foundation').redirectTo = 'realm.qi-condensation';
+    assert.throws(() => validateAtlas(redirect, schema, policy), /Duplicate cultivation identity/);
+});
+
+test('stores brief ideas, proposed realms and routes in workspace v3 and retains missing IDs', () => {
+    const old = readWork(JSON.stringify(emptyWork()), model);
+    const idea = cultivationProposal(old, layer(old), { type: 'realm', parent: 'realm.qi-foundation', name: '',
+        text: 'Try a one-sentence realm sketch.' }, layer);
+    const branch = cultivationProposal(idea.work, layer(idea.work), { type: 'route', parent: idea.id, target: 'realm.qi-core',
+        name: 'A second crossing', text: '' }, layer);
+    const substage = cultivationProposal(branch.work, layer(branch.work), { type: 'substage', parent: idea.id,
+        name: 'Draft quality', text: '' }, layer);
+    const proposal = substage.work;
+    const blobs = new Map();
+    const storage = { getItem: key => blobs.get(key) ?? null, setItem: (key, text) => blobs.set(key, text) };
+    const all = { ...filters, knowledge: 'all' };
+    saveWork(storage, proposal, model);
+    assert.deepEqual(loadWork(storage, model), proposal);
+    const backup = portableWork(workingView(model, all, proposal), proposal);
+    assert.deepEqual(readWork(JSON.stringify(backup), model), proposal);
+    const view = cultivationView(model, filters, layer(backup));
+    assert.ok(view.profiles.get(idea.id).local);
+    assert.ok(view.profiles.get(substage.id).local);
+    assert.ok(view.routes.get(branch.id).local);
+    assert.match(pick(view, [idea.id]), /one-sentence realm sketch/);
+    const workFocus = { ...emptyFocus(), ids: [branch.id, 'transition.qi-chamber-core'] };
+    saveFocus(storage, workFocus);
+    assert.deepEqual(loadFocus(model, storage), workFocus);
+    proposal.relationships[0].subject = 'realm.retired-fixture-id';
+    assert.equal(readWork(JSON.stringify(proposal), model).relationships[0].subject, 'realm.retired-fixture-id');
+});
+
+test('Sync connects changed route evidence with both mapped endpoints and the contradiction', () => {
+    const source = data.sources.find(row => row.id === 'src.cult-condense-outcome');
+    const path = data.cultivation.ladders[0];
+    const route = path.transitions.find(row => row.id === 'transition.qi-chamber-core');
+    const issue = data.issues.find(row => row.id === 'issue.cult-c-qi-02');
+    const scoped = { ...data, sources:[source], claims:data.claims.filter(row => route.claimIds.includes(row.id)),
+        issues:[issue], history:{ eraOrder:[], sequences:[] } };
+    const old = Array.from({ length: source.lines.end }, (_, i) => 'source line ' + i).join('\n');
+    const repo = {
+        head: source.revision, commit: value => value, contains: () => true,
+        blob(revision, file) {
+            if (file !== source.path) return null;
+            return revision ? old : old.replace('source line ' + (source.lines.start - 1), 'changed evidence');
+        },
+        changes: () => []
+    };
+    const report = buildReport({ data: scoped, policy, repo, drafts: {} });
+    const finding = report.findings.find(row => row.code === 'evidence-changed');
+    assert.ok(finding.cultivation.profiles.includes(route.id));
+    assert.ok(finding.cultivation.profiles.includes(route.from));
+    assert.ok(finding.cultivation.profiles.includes(route.to));
+    assert.ok(finding.cultivation.issues.includes(issue.id));
+    const view = cultivationView(model, filters, layer(), report);
+    assert.ok(view.watched.has(route.id));
+    assert.equal(view.routes.get(route.id).to, route.to);
+});

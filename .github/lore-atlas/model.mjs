@@ -173,7 +173,22 @@ export function makeModel(data) {
     for (const issue of data.issues) {
         for (const id of issue.subjects) addIndex(issuesByEntity, id, issue);
     }
-    return { ...data, entities, sources, claimsByEntity, issuesByEntity, discoverable, legendIds, searchEntries, techniques };
+    const claimsById = new Map(data.claims.map(claim => [claim.id, claim]));
+    const issuesById = new Map(data.issues.map(issue => [issue.id, issue]));
+    const cultivationIssues = new Map((data.cultivation?.issueLinks ?? []).map(link => [link.issue, link]));
+    return { ...data, entities, sources, claimsByEntity, claimsById, issuesByEntity, issuesById, cultivationIssues,
+        discoverable, legendIds, searchEntries, techniques };
+}
+
+// The issue question and citation can identify competing accounts. Only show
+// them when the current view permits all of the designated supporting claims.
+export function indexIssueVisible(model, issue, filters) {
+    const link = model.cultivationIssues?.get(issue.id);
+    return !link || link.claimIds.every(id => {
+        const claim = model.claimsById.get(id);
+        return claim && visibleTo(claim, filters.knowledge) &&
+            (filters.authority === 'all' || filters.authority === claim.disposition);
+    });
 }
 
 function inAuthorityAndTime(claim, filters) {
@@ -345,7 +360,7 @@ export function saveFocus(storage, focus) {
     storage.setItem(STORE_KEY, JSON.stringify(focus));
 }
 
-const PROMPT_OPENING = {
+export const PROMPT_OPENING = {
     discuss: 'Help me run a focused Wandering Immortal worldbuilding discussion. Discuss the questions and present options for author review. Treat proposals as proposals and keep deliberate mysteries open.',
     audit: 'Audit the following Wandering Immortal lore. Compare the evidence, identify gaps and competing accounts, and leave the owning lore and decisions unchanged.',
     handover: 'Continue this Wandering Immortal Lore Atlas session. The selected scope, sourced claims and local working notes follow. Keep established lore, candidate ideas, and session decisions distinct.'
@@ -433,7 +448,7 @@ export function discussionBrief(model, focus, ids, mode, filters, { includeNotes
         for (const issue of model.issuesByEntity.get(id) ?? []) knownIssues.add(issue);
     }
     lines.push('', 'Open questions');
-    for (const issue of knownIssues) {
+    for (const issue of [...knownIssues].filter(issue => indexIssueVisible(model, issue, filters))) {
         lines.push(`- [${GAP_LABEL[issue.kind]}] ${issue.question}`);
         for (const {source} of issue.evidence) refs.add(source);
     }

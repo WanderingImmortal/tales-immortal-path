@@ -42,6 +42,345 @@
       },
       "minItems": 0
     },
+    "cultivation": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "ladders": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "path": {
+                "$ref": "#/$defs/id"
+              },
+              "kind": {
+                "enum": [
+                  "contemporary",
+                  "historical",
+                  "theoretical",
+                  "alternative"
+                ]
+              },
+              "coverage": {
+                "enum": [
+                  "full",
+                  "excerpt",
+                  "unknown"
+                ]
+              },
+              "claimIds": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/id"
+                },
+                "uniqueItems": true,
+                "minItems": 1
+              },
+              "members": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "entity": {
+                      "$ref": "#/$defs/id"
+                    },
+                    "label": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "role": {
+                      "enum": [
+                        "realm",
+                        "substage",
+                        "threshold",
+                        "transitional_state",
+                        "attainment",
+                        "proposed_realm"
+                      ]
+                    },
+                    "order": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "runtimeIndex": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 8
+                    },
+                    "parent": {
+                      "$ref": "#/$defs/id"
+                    },
+                    "claimIds": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/$defs/id"
+                      },
+                      "uniqueItems": true,
+                      "minItems": 1
+                    }
+                  },
+                  "required": [
+                    "entity",
+                    "role",
+                    "claimIds"
+                  ]
+                }
+              },
+              "transitions": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "id": {
+                      "$ref": "#/$defs/id"
+                    },
+                    "kind": {
+                      "enum": [
+                        "breakthrough",
+                        "alternative",
+                        "failure",
+                        "recovery"
+                      ]
+                    },
+                    "from": {
+                      "$ref": "#/$defs/id"
+                    },
+                    "to": {
+                      "$ref": "#/$defs/id"
+                    },
+                    "account": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "claimIds": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/$defs/id"
+                      },
+                      "uniqueItems": true,
+                      "minItems": 1
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "kind",
+                    "from",
+                    "to",
+                    "claimIds"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "path",
+              "kind",
+              "coverage",
+              "claimIds",
+              "members",
+              "transitions"
+            ]
+          }
+        },
+        "facetClaims": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/id"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "nature": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/id"
+                },
+                "uniqueItems": true,
+                "minItems": 1
+              },
+              "internal_progress": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/id"
+                },
+                "uniqueItems": true,
+                "minItems": 1
+              },
+              "breakthrough": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/id"
+                },
+                "uniqueItems": true,
+                "minItems": 1
+              },
+              "capabilities": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/id"
+                },
+                "uniqueItems": true,
+                "minItems": 1
+              },
+              "limitations": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/id"
+                },
+                "uniqueItems": true,
+                "minItems": 1
+              },
+              "lifespan": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/id"
+                },
+                "uniqueItems": true,
+                "minItems": 1
+              },
+              "context": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/id"
+                },
+                "uniqueItems": true,
+                "minItems": 1
+              },
+              "requirements": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/id"
+                },
+                "uniqueItems": true,
+                "minItems": 1
+              },
+              "costs": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/id"
+                },
+                "uniqueItems": true,
+                "minItems": 1
+              },
+              "transformation": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/id"
+                },
+                "uniqueItems": true,
+                "minItems": 1
+              },
+              "trial": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/id"
+                },
+                "uniqueItems": true,
+                "minItems": 1
+              },
+              "commitment": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/id"
+                },
+                "uniqueItems": true,
+                "minItems": 1
+              },
+              "failure": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/id"
+                },
+                "uniqueItems": true,
+                "minItems": 1
+              },
+              "recovery": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/id"
+                },
+                "uniqueItems": true,
+                "minItems": 1
+              }
+            },
+            "required": []
+          }
+        },
+        "issueLinks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "issue": {
+                "$ref": "#/$defs/id"
+              },
+              "category": {
+                "enum": [
+                  "runtime_defect",
+                  "implementation_inconsistency",
+                  "source_contradiction",
+                  "lore_awaiting_implementation",
+                  "runtime_needs_lore",
+                  "author_decision",
+                  "missing_development",
+                  "deliberate_mystery",
+                  "parked"
+                ]
+              },
+              "finding": {
+                "$ref": "#/$defs/id"
+              },
+              "claimIds": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/id"
+                },
+                "uniqueItems": true,
+                "minItems": 1
+              },
+              "dependsOn": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/id"
+                },
+                "uniqueItems": true,
+                "minItems": 0
+              },
+              "relatedIssues": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/id"
+                },
+                "uniqueItems": true,
+                "minItems": 0
+              },
+              "prerequisite": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "issue",
+              "category",
+              "finding",
+              "claimIds",
+              "dependsOn"
+            ]
+          }
+        }
+      },
+      "required": [
+        "ladders",
+        "facetClaims",
+        "issueLinks"
+      ]
+    },
     "history": {
       "type": "object",
       "additionalProperties": false,
