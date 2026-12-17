@@ -4,6 +4,24 @@ An interactive developer workspace for Wandering Immortal’s authored world, in
 
 ## Launch locally
 
+### Windows desktop shortcuts
+
+1. Install Node.js 24 or newer and Git for Windows. Use their installer options that make them available on PATH. Node.js runs the Atlas and Git checks for updates.
+2. In File Explorer, open `.github/lore-atlas` inside your Atlas checkout. Double-click **install-windows-shortcuts.cmd** once. It creates **Lore Atlas** and **Stop Lore Atlas** on your Windows desktop. Run the installer again from the new location if you move the checkout.
+3. Double-click **Lore Atlas** to open the workspace in your default browser. The shortcut waits for the server and reuses it on subsequent launches. Use your usual browser profile at **http://127.0.0.1:4176/** to see your saved workspace. Double-click **Stop Lore Atlas** when you want to shut down the local server.
+
+When an update is available on the checkout's configured remote `main`, the shortcut offers three choices. **Yes** updates and launches. **No** opens the installed version and is the default. **Cancel** closes the launcher. An approved update advances a clean local `main` to the checked revision and restarts the server if it was running. Refresh any Atlas tabs that were already open. The browser retains its timeline arrangements, proposals, local entities and relationships, ideas, Focus sessions and Technique Workshop designs at the same address and in the same profile.
+
+| If you see | What to do |
+| --- | --- |
+| Node.js is missing or too old | Install Node.js 24 or newer with PATH support. If Windows Explorer still cannot find it, sign out and back in. |
+| The launcher cannot check for updates | Choose **OK** to open the installed version. Reconnect or restore Git access to check again next time. If Git is missing, install Git for Windows. |
+| The checkout has local changes, is on another branch, or has local commits ahead of or divergent from remote `main` | Choose **OK** to open the current checkout. Finish your Git work in your development tools or install the shortcuts from a separate clean checkout of the tracked `main` branch. |
+| Another service owns port 4176 | Close that service using its own controls. If it is an Atlas from before the launcher was installed, press **Ctrl+C** in the terminal that started it. For a current Atlas from another checkout, use the stop shortcut from that checkout. Try the launch shortcut again. |
+| The server could not start or load its files | Open the log listed in the dialog, normally `%LOCALAPPDATA%\Wandering Immortal Lore Atlas\server.log`. Check that the checkout contains the Atlas files, then use **Stop Lore Atlas** and retry. |
+
+### Terminal startup
+
 From the repository root with Node.js 24:
 
 ```sh
@@ -12,7 +30,7 @@ node .github/lore-atlas/serve.mjs
 
 Open **http://127.0.0.1:4176/** on the same computer. Pass a different port as the first argument if needed, for example `node .github/lore-atlas/serve.mjs 4177`. The Atlas uses Node’s built-in HTTP server and plain browser modules. Install project development dependencies for schema validation and browser checks.
 
-## Receive updates from merged PRs
+## Update manually from merged PRs
 
 From your Atlas checkout, check your branch and local changes before updating.
 
@@ -68,6 +86,13 @@ node .github/lore-atlas/check-browser.mjs --technique-workshop-screenshots
 ```
 
 For an installed system Chromium, set `PLAYWRIGHT_CHROMIUM_EXECUTABLE` to its absolute path. The browser check starts its own loopback server and verifies graph geometry, filters, inspector navigation, relative ordering, focus persistence, notes, clipboard and download behavior, and phone layout. It exercises the World Index, all five regional views, scoped graph export and newly indexed evidence. It also checks that the Atlas server does not serve game files. The data check verifies pinned source paths and line ranges when the cited revision is available locally and reports refs that are absent. [Desktop screenshot](screenshots/desktop.png) · [Phone screenshot](screenshots/mobile.png)
+
+### Windows acceptance check
+
+- Install the shortcuts from a checkout whose path contains spaces. From the desktop, launch twice, confirm the default browser opens at `http://127.0.0.1:4176/`, then stop and relaunch. In the same browser profile, reopen a saved Technique Workshop design and check that its cards and connections, other workspace records, and Focus notes are still available.
+- From a clean `main` behind its remote, try **Cancel** and **No**, then **Yes** with the Atlas already open. Confirm that only **Yes** updates the checkout and that the saved design, workspace records, and Focus notes survive the restart. Confirm that the next launch opens directly when up to date.
+- Try an offline or dirty checkout and verify that the shortcut explains the update status and opens the installed Atlas. Try on a machine with Node.js missing from PATH and confirm that the shortcut explains how to install it.
+- With an unrelated HTTP service on port 4176, try both shortcuts and confirm that the other service keeps running. After freeing the port, launch from a disposable checkout with an Atlas startup file missing and confirm that the launcher reports the failure and shows the log location.
 
 ## Coverage and maintenance
 

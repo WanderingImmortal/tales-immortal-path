@@ -1,7 +1,10 @@
 import { createServer } from 'node:http';
+import { randomUUID } from 'node:crypto';
+import { realpathSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { checkSync } from './sync.mjs';
+import { ATLAS_PORT, ATLAS_SERVICE, LAUNCHER_PATH } from './launcher-address.mjs';
 
 const files = new Map([
     ['/', ['workspace.html', 'text/html']],
@@ -26,9 +29,31 @@ const files = new Map([
     ['/api/sync', [null, 'application/json']]
 ]);
 
-export function createAtlasServer() {
-    return createServer(async (request, response) => {
+export function createAtlasServer({ launcher = false } = {}) {
+    const identity = launcher && {
+        service: ATLAS_SERVICE,
+        checkout: realpathSync.native(fileURLToPath(new URL('../../', import.meta.url))),
+        instance: randomUUID()
+    };
+    const server = createServer(async (request, response) => {
         const urlPath = request.url?.split('?')[0];
+        if (identity && urlPath === LAUNCHER_PATH) {
+            if (request.headers.host !== `127.0.0.1:${server.address()?.port}` || request.headers.origin) {
+                response.writeHead(403).end();
+            } else if (request.method === 'GET') {
+                response.writeHead(200, {
+                    'Content-Type': 'application/json',
+                    'Cache-Control': 'no-store'
+                }).end(JSON.stringify(identity));
+            } else if (request.method === 'POST' && request.headers['x-lore-atlas-instance'] === identity.instance) {
+                server.close();
+                response.writeHead(204, { Connection: 'close' }).end();
+            } else {
+                response.writeHead(403).end();
+            }
+            return;
+        }
+
         const file = files.get(urlPath);
         if (!file || !['GET', 'HEAD'].includes(request.method)) {
             response.writeHead(404).end('Not found');
@@ -52,14 +77,15 @@ export function createAtlasServer() {
             response.writeHead(500).end('Atlas asset could not be read');
         }
     });
+    return server;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-    const port = Number(process.argv[2] ?? 4176);
+    const port = Number(process.argv[2] ?? ATLAS_PORT);
     if (!Number.isInteger(port) || port < 1024 || port > 65535) {
         throw new Error('Choose a port between 1024 and 65535.');
     }
-    createAtlasServer().listen(port, '127.0.0.1', () => {
+    createAtlasServer({ launcher: true }).listen(port, '127.0.0.1', () => {
         console.log(`Lore Atlas · http://127.0.0.1:${port}/`);
     });
 }
