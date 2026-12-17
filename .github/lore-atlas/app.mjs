@@ -169,6 +169,7 @@ function drawChrome() {
     const inbox = view === 'inbox';
     el('inbox').hidden = !inbox;
     el('catalogue').hidden = view !== 'techniques';
+    el('workspace').dataset.view = view;
     el('cultivation-view').hidden = view !== 'cultivation';
     if (view !== 'cultivation') el('cultivation-panel').hidden = true;
     el('technique-workshop').hidden = view !== 'workshop';
@@ -458,7 +459,7 @@ function openInspector() {
     el('open-inspector').hidden = true;
 }
 
-function selectEntity(id, bringIntoView = false) {
+function selectEntity(id, bringIntoView = false, locateCultivation = bringIntoView) {
     id = resolveEntityId(model, id);
     if (!model.entities.has(id) && !layer.lookup(id) && !cultivation.owns(id)) return;
     if (view === 'workshop') showTechniquePanel = false;
@@ -471,7 +472,7 @@ function selectEntity(id, bringIntoView = false) {
     }
     openInspector();
     refresh(false, id);
-    if (view === 'cultivation') cultivation.reveal(id, bringIntoView);
+    if (view === 'cultivation') cultivation.reveal(id, locateCultivation);
     if (view === 'graph') graph.centerOn(id);
     if (bringIntoView) el('inspector').scrollTop = 0;
     if (bringIntoView && matchMedia('(max-width: 760px)').matches) {
@@ -1038,8 +1039,8 @@ try {
     });
     cultivation = createCultivation(model, {
         planning, escape, sourceLinks, buttonEntity, announce,
-        select(id, reveal) {
-            selectEntity(id, reveal);
+        select(id, reveal, locate) {
+            selectEntity(id, reveal, locate);
             el('cultivation-panel').querySelector('h2')?.focus({ preventScroll: true });
         },
         addFocus(ids) {

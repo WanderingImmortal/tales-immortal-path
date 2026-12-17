@@ -1,11 +1,18 @@
 import assert from 'node:assert/strict';
 import { expect } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
 
 export async function checkCultivation(launchPage, getDownload, screenshotPath, screenshots) {
     const { context, page } = await launchPage({ viewport: { width: 1560, height: 1040 } });
     const enter = () => page.locator('[data-view="cultivation"]').click();
     const card = (id, base = page) => base.locator(`[data-cultivation-card="${id}"]`);
-    const select = (id, base = page) => base.locator(`[data-cultivation="select"][data-id="${id}"]`).first().click();
+    const canvas = page.locator('#cultivation-surface');
+    const select = (id, base = page) => base.locator(`#cultivation-surface [data-entity="${id}"] > rect`).first().click();
+    const route = id => canvas.locator(`[data-edge="${id}"] .cult-route-port-hit`);
+    const camera = () => canvas.locator('.cult-scene').getAttribute('transform');
+    const art = () => page.getByRole('button', { name: 'Artwork', exact: true }).click();
+    const fitAll = () => page.getByRole('button', { name: 'Fit all' }).click();
+    const fitPath = () => page.getByRole('button', { name: 'Fit path' }).click();
     const panel = page.locator('#cultivation-panel');
     async function capture(name, target = page) {
         if (!screenshots) return;
@@ -14,32 +21,97 @@ export async function checkCultivation(launchPage, getDownload, screenshotPath, 
         await target.screenshot({ path: screenshotPath(`cultivation-${name}`), animations: 'disabled' });
     }
     await enter();
-    await expect(page.locator('.cultivation-lane')).toHaveCount(3);
-    await expect(page.locator('.cultivation-member[data-role="realm"]')).toHaveCount(27);
-    if (screenshots) {
-        await page.setViewportSize({ width: 1560, height: 1580 });
-        const out = page.getByRole('button', { name: 'Zoom out' });
-        for (let count = 0; count < 2; count++) await out.click();
-        await expect(page.getByRole('button', { name: '80%', exact: true })).toBeVisible();
-        await capture('ladders');
-        await page.getByRole('button', { name: '80%', exact: true }).click();
-        await page.setViewportSize({ width: 1560, height: 1040 });
-    }
-    await page.locator('#cultivation-path').selectOption('path.qi');
-    await expect(page.locator('.cultivation-lane')).toHaveCount(1);
-    await card('realm.qi-foundation').getByRole('button', { name: /Show .* details/ }).click();
+    await expect(canvas.locator('.cultivation-lane')).toHaveCount(3);
+    await expect(canvas.locator('[data-role="realm"]')).toHaveCount(27);
+    await expect(canvas.locator('[data-edge]')).toHaveCount(35);
+    const order = await canvas.locator('[data-cultivation-card="realm.qi-condensation"], [data-cultivation-card="power.qi-immortal"]')
+        .evaluateAll(nodes => nodes.map(node => node.getCTM().f));
+    assert.ok(order.length === 2 && order[0] > order[1], 'Qi rises from Condensation to Ascension');
+    await page.getByRole('button', { name: 'Collapse explorer' }).click();
+    await page.getByRole('button', { name: 'Collapse inspector' }).click();
+    await expect(page.locator('#atlas')).toHaveClass(/hide-explorer hide-inspector/);
+    await fitAll();
+    await capture('ladders');
+    await art();
+    await expect(canvas.locator('image')).toHaveCount(0);
+    await capture('overview-structural');
+    await art();
+    await expect(canvas.locator('image')).toHaveCount(2);
+    await page.getByRole('button', { name: 'Open explorer' }).click();
+    await page.locator('#open-inspector').click();
+    await expect(panel).toBeHidden();
+
+    await fitAll();
+    const initial = await camera();
+    await page.getByRole('button', { name: 'Zoom in' }).click();
+    await expect.poll(camera).not.toBe(initial);
+    await page.getByRole('button', { name: 'Zoom out' }).click();
+    const zoomed = await camera();
+    const box = await canvas.boundingBox();
+    await page.mouse.move(box.x + 5, box.y + 80);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 95, box.y + 140, { steps: 4 });
+    await page.mouse.up();
+    await expect.poll(camera).not.toBe(zoomed);
+    const dragged = await camera();
+    await canvas.focus();
+    await page.keyboard.press('ArrowUp');
+    await expect.poll(camera).not.toBe(dragged);
+    const keyed = await camera();
+    await canvas.hover({ position: { x: 60, y: 60 } });
+    await page.mouse.wheel(0, -190);
+    await expect.poll(camera).not.toBe(keyed);
+    await page.getByRole('button', { name: 'Reset view' }).click();
+    await expect(page.locator('#cultivation-tools output')).toHaveText('100%');
+    await fitAll();
+    await fitPath();
+    await expect(page.locator('#cultivation-path')).toHaveValue('path.qi');
+    await expect(canvas.locator('.cultivation-lane')).toHaveCount(1);
+    await capture('path-illustrated');
+    await art();
+    await capture('path-structural');
+    await art();
+    await select('realm.qi-condensation');
+    await expect(panel.getByRole('heading', { name: 'Qi Condensation', exact: true })).toBeVisible();
+    await panel.getByRole('button', { name: 'Enlarge illustration: Qi gathering' }).click();
+    await expect(page.locator('#cultivation-art-large img')).toBeVisible();
+    await expect.poll(() => page.locator('#cultivation-art-large img').evaluate(img => img.naturalWidth)).toBeGreaterThan(0);
+    await capture('artwork');
+    await page.getByRole('button', { name: 'Close illustration' }).click();
+
+    const expand = id => canvas.locator(`[data-stage-toggle="${id}"]`);
+    await expect(card('stage.qi-foundation-peak')).toHaveCount(0);
+    await expand('realm.qi-foundation').click();
     await expect(card('stage.qi-foundation-peak')).toBeVisible();
     await expect(card('stage.qi-initial-core')).toBeVisible();
+    await expand('realm.qi-foundation').click();
+    await expect(card('stage.qi-foundation-peak')).toHaveCount(0);
+    const beforeInspect = await camera();
     await select('realm.qi-foundation');
+    await expect.poll(camera).toBe(beforeInspect);
     await expect(panel.getByRole('heading', { name: 'Foundation Establishment', exact: true })).toBeVisible();
+    await expect(panel.locator('img')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Collapse inspector' }).click();
+    await expect(panel).toBeHidden();
+    await page.locator('#open-inspector').click();
+    await expect(panel.getByRole('heading', { name: 'Foundation Establishment', exact: true })).toBeVisible();
+    await expect.poll(camera).toBe(beforeInspect);
     await panel.getByText('Internal progression', { exact: true }).click();
     await expect(panel.getByText(/first liquefaction is the proposed entry/)).toBeVisible();
     await expect(panel.getByText('Author direction in review', { exact: false }).first()).toBeVisible();
     await capture('realm');
-    await select('transition.qi-ordinary-core');
+    const ordinary = route('transition.qi-ordinary-core');
+    const chamber = route('transition.qi-chamber-core');
+    assert.notEqual(await ordinary.getAttribute('cx'), await chamber.getAttribute('cx'), 'Core routes branch along separate paths');
+    await ordinary.click();
+    await expect.poll(camera).toBe(beforeInspect);
     await expect(panel.getByText(/Commits Core Formation and lifespan before/)).toBeVisible();
-    await select('transition.qi-chamber-core');
+    await chamber.click();
     await expect(panel.getByText(/only after a passing trial/)).toBeVisible();
+    await expect(panel.locator('.cult-panel-art img')).toBeVisible();
+    await art();
+    await expect(panel.locator('img')).toHaveCount(0);
+    await art();
     await panel.getByRole('button', { name: 'Two routes from Foundation to Core' }).click();
     await expect(panel.getByText('Implementation inconsistency', { exact: true })).toBeVisible();
     await expect(panel.getByText(/Commits Core Formation and lifespan before/)).toBeVisible();
@@ -57,16 +129,16 @@ export async function checkCultivation(launchPage, getDownload, screenshotPath, 
     await review.getByRole('button', { name: 'First awakening discards latent Soul Mass' }).click();
     await expect(panel.getByText('Confirmed runtime defect')).toBeVisible();
     await expect(panel.getByText(/9 to 0/)).toBeVisible();
+    await page.getByRole('button', { name: 'Review issues', exact: true }).click();
     await page.locator('#cultivation-issue-type').selectOption('author_decision');
     await review.getByRole('button', { name: 'Soul Birth and Soul Transformation', exact: true }).click();
     await expect(panel.getByText('Unresolved author decision')).toBeVisible();
-    await page.getByRole('button', { name: 'Hide issue review', exact: true }).click();
 
     await page.locator('#cultivation-section').selectOption('history');
     await page.locator('#cultivation-path').selectOption('power.dharma');
     await select('power.dharma');
     await expect(panel.getByText('Progression unspecified.')).toBeVisible();
-    await expect(page.locator('.cultivation-steps')).toHaveCount(0);
+    await expect(canvas.locator('[data-cultivation-card]')).toHaveCount(0);
 
     await page.locator('#search').fill('Golden Core');
     await page.locator('[data-search-result][data-entity-link="realm.qi-core"]').click();
@@ -80,7 +152,7 @@ export async function checkCultivation(launchPage, getDownload, screenshotPath, 
     await form.getByLabel('Working name').fill('Refraction Basin');
     await form.getByRole('button', { name:'Save proposal' }).click();
     await expect(panel.getByRole('heading', { name: 'Refraction Basin' })).toBeVisible();
-    await expect(page.locator('#cultivation-ladders').getByRole('button', { name: 'Refraction Basin' })).toBeVisible();
+    await expect(canvas.getByRole('button', { name: /Refraction Basin/ })).toBeVisible();
     await capture('proposed-realm');
     await panel.getByRole('button', { name: 'New proposal' }).click();
     await form.getByLabel('Proposal type').selectOption('route');
@@ -97,7 +169,7 @@ export async function checkCultivation(launchPage, getDownload, screenshotPath, 
     assert.match(await page.evaluate(() => navigator.clipboard.readText()), /Refraction crossing/);
     await page.getByRole('button', { name: 'Close prompts' }).click();
     await page.getByRole('button', { name: 'Hide local work', exact: true }).click();
-    await expect(page.locator('#cultivation-ladders').getByRole('button', { name: 'Refraction crossing' })).toHaveCount(0);
+    await expect(canvas.getByRole('button', { name: /Refraction crossing/ })).toHaveCount(0);
 
     await page.locator('#filter-knowledge').selectOption('all');
     await page.locator('#inbox-files').click();
@@ -114,9 +186,8 @@ export async function checkCultivation(launchPage, getDownload, screenshotPath, 
     await page.locator('#plan-file').setInputFiles({ name: 'cultivation-backup.json', mimeType: 'application/json', buffer: Buffer.from(json) });
     await expect(page.locator('#work-dialog')).not.toBeVisible();
     await page.getByRole('button', { name: 'Show local work', exact: true }).click();
-    await select('realm.qi-core');
-    await card('realm.qi-core').getByRole('button', { name: /Show .* details/ }).click();
-    await expect(page.locator('#cultivation-ladders').getByRole('button', { name: 'Refraction Basin' })).toBeVisible();
+    await page.locator('#cultivation-path').selectOption('path.qi');
+    await expect(canvas.getByRole('button', { name: /Refraction Basin/ })).toBeVisible();
     await context.close();
 
     const mobile = await launchPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
@@ -126,14 +197,61 @@ export async function checkCultivation(launchPage, getDownload, screenshotPath, 
     await expect(phone.locator('.cultivation-lane')).toHaveCount(1);
     assert.ok(await phone.evaluate(() => document.documentElement.scrollWidth === innerWidth));
     await capture('phone-ladder', phone);
-    await card('realm.soul-birth', phone).getByRole('button', { name: 'Soul Birth', exact: true }).tap();
+    const phoneCanvas = phone.locator('#cultivation-surface');
+    await card('realm.soul-birth', phone).locator('rect').tap();
     const phonePanel = phone.locator('#cultivation-panel');
     await expect(phonePanel.getByRole('heading', { name: 'Soul Birth', exact: true })).toBeVisible();
-    await phonePanel.getByText('Limitations', { exact: true }).tap();
+    const limitations = phonePanel.locator('[data-cultivation-facet="limitations"]');
+    if (await limitations.getAttribute('open') === null) await limitations.locator(':scope > summary').tap();
     await expect(phonePanel.getByText(/9 to 0/)).toBeVisible();
     assert.ok(await phone.evaluate(() => document.documentElement.scrollWidth === innerWidth));
     await capture('phone-inspector', phone);
-    await phonePanel.getByRole('button', { name: 'Back to ladder' }).tap();
-    await expect(phone.locator('#cultivation-scroll')).toBeInViewport();
+    await phonePanel.getByRole('button', { name: 'Back to canvas' }).tap();
+    await expect(phoneCanvas).toBeInViewport();
+    const session = await mobile.context.newCDPSession(phone);
+    const viewport = await phoneCanvas.boundingBox();
+    const x = viewport.x + viewport.width / 2, y = viewport.y + 135;
+    const touch = (type, points) => session.send('Input.dispatchTouchEvent', {
+        type, touchPoints: points.map(([x, y], id) => ({ x, y, id }))
+    });
+    const phoneZoom = phone.locator('#cultivation-tools output');
+    const beforePinch = parseInt(await phoneZoom.textContent(), 10);
+    await touch('touchStart', [[x - 27, y], [x + 27, y]]);
+    await touch('touchMove', [[x - 62, y], [x + 62, y]]);
+    await touch('touchEnd', []);
+    await expect.poll(async () => parseInt(await phoneZoom.textContent(), 10)).toBeGreaterThan(beforePinch);
+    const transform = phoneCanvas.locator('.cult-scene');
+    const beforePan = await transform.getAttribute('transform');
+    await touch('touchStart', [[x, y]]);
+    await touch('touchMove', [[x + 40, y + 65]]);
+    await touch('touchEnd', []);
+    await expect.poll(() => transform.getAttribute('transform')).not.toBe(beforePan);
     await mobile.context.close();
+
+    const index = JSON.parse(await readFile(new URL('atlas.json', import.meta.url), 'utf8'));
+    const routeClaims = index.cultivation.ladders[0].transitions.find(item => item.id === 'transition.qi-chamber-core').claimIds;
+    for (const claim of index.claims) {
+        if (routeClaims.includes(claim.id) || claim.id === 'claim.cult-qi-condensation-nature') claim.visibility.level = 'secret';
+    }
+    const filtered = await launchPage({ viewport: { width: 1280, height: 900 } }, index);
+    const evidence = filtered.page;
+    await evidence.route('**/cultivation-art/body-essence-pearl.svg', request =>
+        request.fulfill({ contentType: 'image/svg+xml', body: 'Unreadable illustration' }));
+    await evidence.locator('[data-view="cultivation"]').click();
+    const filteredCanvas = evidence.locator('#cultivation-surface');
+    await expect(filteredCanvas.locator('[data-edge="transition.qi-chamber-core"]')).toHaveCount(0);
+    await expect(filteredCanvas.locator('[data-cultivation-card="realm.qi-condensation"] image')).toHaveCount(0);
+    await expect(filteredCanvas.locator('[data-cultivation-card="realm.qi-condensation"]')).toBeVisible();
+    await expect(filteredCanvas.locator('[data-cultivation-card="realm.body-pearl"]')).toBeVisible();
+    await expect(filteredCanvas.locator('[data-cultivation-card="realm.body-pearl"] image')).toHaveCount(0);
+    await evidence.getByRole('button', { name: 'Review issues', exact: true }).click();
+    await expect(evidence.locator('#cultivation-reviews').getByRole('button', { name: 'Two routes from Foundation to Core' })).toHaveCount(0);
+    await evidence.getByRole('button', { name: 'Close issue review' }).click();
+    await evidence.locator('#filter-knowledge').selectOption('all');
+    await expect(filteredCanvas.locator('[data-edge="transition.qi-chamber-core"]')).toHaveCount(1);
+    await expect(filteredCanvas.locator('[data-cultivation-card="realm.qi-condensation"] image')).toHaveCount(1);
+    await evidence.locator('#filter-authority').selectOption('approved');
+    await expect(filteredCanvas.locator('[data-edge="transition.qi-chamber-core"]')).toHaveCount(0);
+    await expect(filteredCanvas.locator('[data-cultivation-card="realm.qi-condensation"] image')).toHaveCount(0);
+    await filtered.context.close();
 }

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240" role="img" aria-labelledby="title">
+  <title id="title">Conceptual placeholder for the Essence Pearl</title>
+  <defs>
+    <radialGradient id="pearl" cx=".36" cy=".32"><stop stop-color="#edfce8"/><stop offset=".55" stop-color="#9ad4bd"/><stop offset="1" stop-color="#39685e"/></radialGradient>
+  </defs>
+  <g fill="none" stroke="#81bda6" stroke-width="2">
+    <path d="M34 120C102 40 218 40 286 120 218 200 102 200 34 120Z" opacity=".65"/>
+    <path d="M160 28c72 35 72 149 0 184-72-35-72-149 0-184Z" opacity=".65"/>
+    <circle cx="160" cy="120" r="64" opacity=".5" stroke-dasharray="3 6"/>
+    <circle cx="160" cy="120" r="39" opacity=".85"/>
+  </g>
+  <circle cx="160" cy="120" r="29" fill="url(#pearl)" stroke="#cef1d4" stroke-width="2"/>
+  <g fill="#9dd6b9"><circle cx="34" cy="120" r="4"/><circle cx="286" cy="120" r="4"/><circle cx="160" cy="29" r="3"/><circle cx="160" cy="211" r="3"/></g>
+</svg>

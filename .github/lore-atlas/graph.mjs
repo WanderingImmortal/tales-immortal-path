@@ -352,8 +352,15 @@ export function createGraph(surface, handlers) {
 }
 
 // Atlas canvases use the same pointer capture, drag threshold and keyboard gestures.
-export function bindSurface(surface, { camera, positionOf, zoom, schedulePaint, handlers, manual, move }) {
+export function bindSurface(surface, { camera, positionOf, zoom, schedulePaint, handlers, manual, move,
+    pinch = false, ignores = () => false }) {
     let gesture = null;
+    const touches = new Map();
+    const pinchPosition = () => {
+        const [a, b] = touches.values();
+        return { x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2,
+            span: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) };
+    };
     surface.addEventListener('wheel', event => {
         event.preventDefault();
         const box = surface.getBoundingClientRect();
@@ -361,7 +368,19 @@ export function bindSurface(surface, { camera, positionOf, zoom, schedulePaint, 
     }, { passive: false });
 
     surface.addEventListener('pointerdown', event => {
-        if (event.button !== 0 || gesture || !event.isPrimary) return;
+        if (event.button !== 0 || ignores(event.target)) return;
+        if (pinch && event.pointerType === 'touch') {
+            if (touches.size === 2) return;
+            touches.set(event.pointerId, event);
+            surface.setPointerCapture(event.pointerId);
+            if (touches.size === 2) {
+                const interrupted = gesture;
+                gesture = null;
+                if (interrupted?.moved && interrupted.position) handlers.cancel?.(interrupted.id, interrupted.position);
+                return;
+            }
+        }
+        if (gesture || !event.isPrimary) return;
         const node = event.target.closest('[data-entity]');
         const id = node?.dataset.entity;
         gesture = {
@@ -371,6 +390,19 @@ export function bindSurface(surface, { camera, positionOf, zoom, schedulePaint, 
         surface.setPointerCapture(event.pointerId);
     });
     surface.addEventListener('pointermove', event => {
+        if (touches.has(event.pointerId)) {
+            const before = touches.size === 2 ? pinchPosition() : null;
+            touches.set(event.pointerId, event);
+            if (before) {
+                const after = pinchPosition();
+                const box = surface.getBoundingClientRect();
+                camera().x += after.x - before.x;
+                camera().y += after.y - before.y;
+                manual();
+                zoom(after.span / Math.max(before.span, 1), after.x - box.left, after.y - box.top);
+                return;
+            }
+        }
         if (gesture?.pointer !== event.pointerId) return;
         const dx = event.clientX - gesture.x;
         const dy = event.clientY - gesture.y;
@@ -388,6 +420,7 @@ export function bindSurface(surface, { camera, positionOf, zoom, schedulePaint, 
         schedulePaint();
     });
     surface.addEventListener('pointerup', event => {
+        touches.delete(event.pointerId);
         if (gesture?.pointer !== event.pointerId) return;
         const {id,moved,edge} = gesture;
         gesture = null;
@@ -399,6 +432,7 @@ export function bindSurface(surface, { camera, positionOf, zoom, schedulePaint, 
         }
     });
     for (const type of ['pointercancel', 'lostpointercapture']) surface.addEventListener(type, event => {
+        touches.delete(event.pointerId);
         if (gesture?.pointer !== event.pointerId) return;
         const { id, position, moved } = gesture;
         gesture = null;
@@ -406,6 +440,7 @@ export function bindSurface(surface, { camera, positionOf, zoom, schedulePaint, 
     });
 
     surface.addEventListener('keydown', event => {
+        if (ignores(event.target)) return;
         const id = event.target.closest('[data-entity]')?.dataset.entity;
         if (event.target.dataset.edge && ['Enter',' '].includes(event.key)) {
             event.preventDefault();
