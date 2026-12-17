@@ -1,0 +1,426 @@
+{
+  "purpose": "Proposed, partial Cultivation Atlas projection. The records are illustrative Atlas additions.",
+  "atlasBaseline": "70fbb4b1d3210098829917d7627e1236fa550594",
+  "records": {
+    "sources": [
+      {
+        "id": "src.cultivation-example-ladder",
+        "channel": "main_note",
+        "revision": "70fbb4b1d3210098829917d7627e1236fa550594",
+        "path": "docs/ideas/nine-realm-ladder.md",
+        "lines": {
+          "start": 82,
+          "end": 94
+        },
+        "owningScope": "Qi realm order",
+        "availability": "verified",
+        "url": "https://github.com/WanderingImmortal/tales-immortal-path/blob/70fbb4b1d3210098829917d7627e1236fa550594/docs/ideas/nine-realm-ladder.md#L82-L94"
+      },
+      {
+        "id": "src.cultivation-example-body-ladder",
+        "channel": "main_note",
+        "revision": "70fbb4b1d3210098829917d7627e1236fa550594",
+        "path": "docs/ideas/nine-realm-ladder.md",
+        "lines": {
+          "start": 286,
+          "end": 298
+        },
+        "owningScope": "Saintly Flesh position in the Body ladder",
+        "availability": "verified",
+        "url": "https://github.com/WanderingImmortal/tales-immortal-path/blob/70fbb4b1d3210098829917d7627e1236fa550594/docs/ideas/nine-realm-ladder.md#L286-L298"
+      },
+      {
+        "id": "src.cultivation-example-ordinary-core",
+        "channel": "runtime",
+        "revision": "70fbb4b1d3210098829917d7627e1236fa550594",
+        "path": "cultivation.js",
+        "lines": {
+          "start": 267,
+          "end": 357
+        },
+        "owningScope": "Track breakthrough commit and trial dispatch",
+        "availability": "verified",
+        "url": "https://github.com/WanderingImmortal/tales-immortal-path/blob/70fbb4b1d3210098829917d7627e1236fa550594/cultivation.js#L267-L357"
+      },
+      {
+        "id": "src.cultivation-example-ordinary-gate",
+        "channel": "runtime",
+        "revision": "70fbb4b1d3210098829917d7627e1236fa550594",
+        "path": "cultivation-chamber-steps.js",
+        "lines": {
+          "start": 25,
+          "end": 50
+        },
+        "owningScope": "Dantian gate",
+        "availability": "verified",
+        "url": "https://github.com/WanderingImmortal/tales-immortal-path/blob/70fbb4b1d3210098829917d7627e1236fa550594/cultivation-chamber-steps.js#L25-L50"
+      },
+      {
+        "id": "src.cultivation-example-condense-gate",
+        "channel": "runtime",
+        "revision": "70fbb4b1d3210098829917d7627e1236fa550594",
+        "path": "chamber.js",
+        "lines": {
+          "start": 95,
+          "end": 118
+        },
+        "owningScope": "Chamber Condense Core gate",
+        "availability": "verified",
+        "url": "https://github.com/WanderingImmortal/tales-immortal-path/blob/70fbb4b1d3210098829917d7627e1236fa550594/chamber.js#L95-L118"
+      },
+      {
+        "id": "src.cultivation-example-condense-outcome",
+        "channel": "runtime",
+        "revision": "70fbb4b1d3210098829917d7627e1236fa550594",
+        "path": "chamber.js",
+        "lines": {
+          "start": 564,
+          "end": 605
+        },
+        "owningScope": "Chamber Condense Core pending resolution",
+        "availability": "verified",
+        "url": "https://github.com/WanderingImmortal/tales-immortal-path/blob/70fbb4b1d3210098829917d7627e1236fa550594/chamber.js#L564-L605"
+      },
+      {
+        "id": "src.cultivation-example-liquid",
+        "channel": "open_pr",
+        "revision": "c7fcbe50832c86022c1a9a698c7ab177b051c8e5",
+        "path": "docs/ideas/qi-foundation-establishment-redesign.md",
+        "pr": 270,
+        "lines": {
+          "start": 11,
+          "end": 21
+        },
+        "owningScope": "December direction on liquid Qi and unresolved seal/limbo",
+        "availability": "verified",
+        "url": "https://github.com/WanderingImmortal/tales-immortal-path/blob/c7fcbe50832c86022c1a9a698c7ab177b051c8e5/docs/ideas/qi-foundation-establishment-redesign.md#L11-L21"
+      },
+      {
+        "id": "src.cultivation-example-qi-approval",
+        "channel": "main_note",
+        "revision": "70fbb4b1d3210098829917d7627e1236fa550594",
+        "path": "docs/ideas/nine-realm-ladder.md",
+        "lines": {
+          "start": 11,
+          "end": 24
+        },
+        "owningScope": "Qi ladder owner lock",
+        "availability": "verified",
+        "url": "https://github.com/WanderingImmortal/tales-immortal-path/blob/70fbb4b1d3210098829917d7627e1236fa550594/docs/ideas/nine-realm-ladder.md#L11-L24"
+      },
+      {
+        "id": "src.cultivation-example-body-approval",
+        "channel": "main_note",
+        "revision": "70fbb4b1d3210098829917d7627e1236fa550594",
+        "path": "docs/ideas/nine-realm-ladder.md",
+        "lines": {
+          "start": 381,
+          "end": 386
+        },
+        "owningScope": "Body upper realm name lock",
+        "availability": "verified",
+        "url": "https://github.com/WanderingImmortal/tales-immortal-path/blob/70fbb4b1d3210098829917d7627e1236fa550594/docs/ideas/nine-realm-ladder.md#L381-L386"
+      }
+    ],
+    "entities": [
+      {
+        "id": "path.qi",
+        "kind": "concept",
+        "label": "Qi cultivation"
+      },
+      {
+        "id": "path.body",
+        "kind": "concept",
+        "label": "Body cultivation"
+      },
+      {
+        "id": "realm.qi-foundation",
+        "kind": "attainment",
+        "label": "Foundation Establishment"
+      },
+      {
+        "id": "realm.qi-core",
+        "kind": "attainment",
+        "label": "Core Formation (Golden Core)"
+      },
+      {
+        "id": "stage.qi-foundation-peak",
+        "kind": "concept",
+        "label": "Peak Foundation Establishment"
+      }
+    ],
+    "claims": [
+      {
+        "id": "claim.cultivation-example-qi-order",
+        "subject": "path.qi",
+        "predicate": "cultivation_order",
+        "object": {
+          "value": "Qi Foundation Establishment at index 1 precedes Core Formation at index 2."
+        },
+        "disposition": "approved",
+        "truth": "asserted",
+        "visibility": {
+          "level": "unspecified"
+        },
+        "evidence": [
+          {
+            "source": "src.cultivation-example-ladder",
+            "role": "supports"
+          },
+          {
+            "source": "src.cultivation-example-qi-approval",
+            "role": "approval"
+          }
+        ]
+      },
+      {
+        "id": "claim.cultivation-example-fe-nature",
+        "subject": "realm.qi-foundation",
+        "predicate": "realm_nature",
+        "object": {
+          "value": "The first drop of liquid Qi marks entry. Purified liquid prepares the resulting solid Core."
+        },
+        "disposition": "author_direction_in_review",
+        "truth": "asserted",
+        "visibility": {
+          "level": "unspecified"
+        },
+        "evidence": [
+          {
+            "source": "src.cultivation-example-liquid",
+            "role": "supports"
+          }
+        ]
+      },
+      {
+        "id": "claim.cultivation-example-fe-peak",
+        "subject": "stage.qi-foundation-peak",
+        "predicate": "realm_readiness",
+        "object": {
+          "value": "The dedicated chamber Condense Core gate requires Peak Foundation Establishment."
+        },
+        "disposition": "implementation",
+        "truth": "asserted",
+        "visibility": {
+          "level": "unspecified"
+        },
+        "evidence": [
+          {
+            "source": "src.cultivation-example-condense-gate",
+            "role": "runtime_support"
+          }
+        ]
+      },
+      {
+        "id": "claim.cultivation-example-ordinary-core",
+        "subject": "realm.qi-foundation",
+        "predicate": "realm_transition",
+        "object": {
+          "value": "Ordinary Break Through can advance a sealed Foundation cultivator before opening the trial."
+        },
+        "disposition": "implementation",
+        "truth": "asserted",
+        "visibility": {
+          "level": "unspecified"
+        },
+        "evidence": [
+          {
+            "source": "src.cultivation-example-ordinary-gate",
+            "role": "runtime_support"
+          },
+          {
+            "source": "src.cultivation-example-ordinary-core",
+            "role": "runtime_support"
+          }
+        ]
+      },
+      {
+        "id": "claim.cultivation-example-chamber-core",
+        "subject": "realm.qi-foundation",
+        "predicate": "realm_transition",
+        "object": {
+          "value": "Dedicated chamber condensation waits for a passing trial before advancing to Core Formation."
+        },
+        "disposition": "implementation",
+        "truth": "asserted",
+        "visibility": {
+          "level": "unspecified"
+        },
+        "evidence": [
+          {
+            "source": "src.cultivation-example-condense-gate",
+            "role": "runtime_support"
+          },
+          {
+            "source": "src.cultivation-example-condense-outcome",
+            "role": "runtime_support"
+          }
+        ]
+      },
+      {
+        "id": "claim.cultivation-example-saint-position",
+        "subject": "power.body-saint",
+        "predicate": "cultivation_order",
+        "object": {
+          "value": "Saintly Flesh at Body index 8 sanctifies the installed Inner Source."
+        },
+        "disposition": "approved",
+        "truth": "asserted",
+        "visibility": {
+          "level": "unspecified"
+        },
+        "evidence": [
+          {
+            "source": "src.cultivation-example-body-ladder",
+            "role": "supports"
+          },
+          {
+            "source": "src.cultivation-example-body-approval",
+            "role": "approval"
+          }
+        ]
+      }
+    ],
+    "issues": [
+      {
+        "id": "issue.cultivation-example-core-commit",
+        "kind": "source_conflict",
+        "state": "open",
+        "question": "When should the Foundation-to-Core crossing commit the new realm and its lifespan?",
+        "subjects": [
+          "realm.qi-foundation",
+          "realm.qi-core"
+        ],
+        "evidence": [
+          {
+            "source": "src.cultivation-example-ordinary-core",
+            "role": "runtime_support"
+          },
+          {
+            "source": "src.cultivation-example-condense-outcome",
+            "role": "runtime_support"
+          },
+          {
+            "source": "src.cultivation-example-liquid",
+            "role": "context"
+          }
+        ],
+        "ownerScope": "Foundation Establishment to Golden Core"
+      }
+    ]
+  },
+  "cultivation": {
+    "ladders": [
+      {
+        "path": "path.qi",
+        "coverage": "excerpt",
+        "claimIds": [
+          "claim.cultivation-example-qi-order"
+        ],
+        "members": [
+          {
+            "entity": "realm.qi-foundation",
+            "role": "realm",
+            "order": 1,
+            "claimIds": [
+              "claim.cultivation-example-qi-order"
+            ]
+          },
+          {
+            "entity": "stage.qi-foundation-peak",
+            "role": "substage",
+            "parent": "realm.qi-foundation",
+            "claimIds": [
+              "claim.cultivation-example-fe-peak"
+            ]
+          },
+          {
+            "entity": "realm.qi-core",
+            "role": "realm",
+            "order": 2,
+            "claimIds": [
+              "claim.cultivation-example-qi-order"
+            ]
+          }
+        ],
+        "transitions": [
+          {
+            "id": "transition.qi-ordinary-core",
+            "from": "realm.qi-foundation",
+            "to": "realm.qi-core",
+            "kind": "breakthrough",
+            "claimIds": [
+              "claim.cultivation-example-ordinary-core"
+            ]
+          },
+          {
+            "id": "transition.qi-chamber-core",
+            "from": "stage.qi-foundation-peak",
+            "to": "realm.qi-core",
+            "kind": "alternative",
+            "claimIds": [
+              "claim.cultivation-example-chamber-core"
+            ]
+          }
+        ]
+      },
+      {
+        "path": "path.body",
+        "coverage": "excerpt",
+        "claimIds": [
+          "claim.cultivation-example-saint-position"
+        ],
+        "members": [
+          {
+            "entity": "power.body-saint",
+            "role": "realm",
+            "order": 8,
+            "claimIds": [
+              "claim.cultivation-example-saint-position"
+            ]
+          }
+        ],
+        "transitions": []
+      },
+      {
+        "path": "power.dharma",
+        "coverage": "unknown",
+        "claimIds": [
+          "claim.profile-power-dharma",
+          "claim.tech-silent-monks-legacy-art-dharma"
+        ],
+        "members": [],
+        "transitions": []
+      }
+    ],
+    "facetClaims": {
+      "realm.qi-foundation": {
+        "nature": [
+          "claim.cultivation-example-fe-nature"
+        ],
+        "breakthrough": [
+          "claim.cultivation-example-ordinary-core",
+          "claim.cultivation-example-chamber-core"
+        ]
+      },
+      "power.body-saint": {
+        "context": [
+          "claim.event-da-chi-sainthood",
+          "claim.in-da-chi-sainthood-person-da-chi",
+          "claim.tech-vajra-ridge-founded-on-vessel-canon"
+        ]
+      }
+    },
+    "issueLinks": [
+      {
+        "issue": "issue.cultivation-example-core-commit",
+        "finding": "contradictions.md#c-qi-02",
+        "claimIds": [
+          "claim.cultivation-example-ordinary-core",
+          "claim.cultivation-example-chamber-core"
+        ],
+        "dependsOn": []
+      }
+    ]
+  }
+}
