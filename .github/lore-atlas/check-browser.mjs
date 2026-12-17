@@ -155,6 +155,12 @@ try {
     for (const path of ['/index.html', '/main.js', '/data.js', '/atlas.json', '/maintenance.json', '/sync.mjs', '/docs/', '/.github/lore-atlas/atlas.json']) {
         assert.equal((await fetch(origin + path)).status, 404, path);
     }
+    const illustration = await fetch(origin + '/cultivation-art/qi-condensation.svg');
+    assert.equal(illustration.status, 200);
+    assert.match(illustration.headers.get('content-type'), /^image\/svg\+xml/);
+    assert.match(illustration.headers.get('content-security-policy'), /sandbox/);
+    assert.equal((await fetch(origin + '/cultivation-art/missing.webp')).status, 404);
+    assert.equal((await fetch(origin + '/cultivation-art/%2e%2e%2fserve.mjs')).status, 404);
     const document = await (await fetch(origin)).text();
     assert.ok(!/(?:src|href)=["'][^"']*(?:main\.js|data\.js|index\.html)/.test(document));
     const report = await (await fetch(origin + '/api/sync')).json();

@@ -1,3 +1,4 @@
+import { cultivationArtAssets, visibleCultivationArt } from './cultivation-art.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
@@ -19,6 +20,25 @@ const layer = (work = emptyWork(), index = model, settings = filters) => worksho
 const projection = () => cultivationView(model, filters, layer());
 const pick = (value, ids, notes = false) => cultivationBrief(model, value, { ...emptyFocus(), name: 'Core workshop',
     objectives: 'Compare commitment points', notes: [{ type: 'Question', text: 'What should survive a failed trial?' }] }, ids, 'discuss', notes);
+
+test('serves listed artwork separately and only displays art for visible supporting evidence', () => {
+    assert.equal(cultivationArtAssets.size, 3);
+    for (const [url, [file, type]] of cultivationArtAssets) {
+        assert.equal(url, '/' + file);
+        assert.match(type, /^image\/(svg\+xml|png|webp)$/);
+        assert.ok(readFileSync(new URL(file, import.meta.url)).length > 0);
+    }
+    const view = projection();
+    assert.equal(visibleCultivationArt(model, view, true).size, 3);
+    assert.equal(visibleCultivationArt(model, view, false).size, 0);
+    assert.ok(!visibleCultivationArt(model, view, true).has('realm.qi-foundation'));
+    const modified = structuredClone(data);
+    modified.claims.find(claim => claim.id === 'claim.cult-qi-condensation-nature').visibility.level = 'secret';
+    const index = makeModel(modified);
+    const publicView = cultivationView(index, filters, layer(emptyWork(), index));
+    assert.ok(publicView.profiles.has('realm.qi-condensation'));
+    assert.ok(!visibleCultivationArt(index, publicView, true).has('realm.qi-condensation'));
+});
 
 test('maps the actual 27 runtime names and indices with independent path order and sourced staged forms', () => {
     const registry = readFileSync(new URL('../../data.js', import.meta.url), 'utf8');

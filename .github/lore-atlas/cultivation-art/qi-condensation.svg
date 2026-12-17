@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240" role="img" aria-labelledby="title">
+  <title id="title">Conceptual placeholder for Qi gathering</title>
+  <defs>
+    <radialGradient id="glow"><stop stop-color="#f6d795" stop-opacity=".55"/><stop offset="1" stop-color="#f6d795" stop-opacity="0"/></radialGradient>
+  </defs>
+  <circle cx="160" cy="120" r="69" fill="url(#glow)"/>
+  <g fill="none" stroke="#e9c788" stroke-width="2">
+    <circle cx="160" cy="120" r="24"/>
+    <circle cx="160" cy="120" r="57" opacity=".38" stroke-dasharray="2 6"/>
+    <ellipse cx="160" cy="120" rx="113" ry="44" transform="rotate(-21 160 120)" opacity=".6"/>
+    <ellipse cx="160" cy="120" rx="113" ry="44" transform="rotate(27 160 120)" opacity=".6"/>
+    <path d="M58 103q44-44 82 3M240 132q-26 34-60 3" stroke-linecap="round"/>
+  </g>
+  <g fill="#edd298"><circle cx="68" cy="81" r="4"/><circle cx="235" cy="161" r="4"/><circle cx="112" cy="170" r="3"/><circle cx="209" cy="71" r="3"/><circle cx="160" cy="120" r="7"/></g>
+</svg>

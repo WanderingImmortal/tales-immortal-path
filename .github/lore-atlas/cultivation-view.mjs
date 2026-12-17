@@ -1,4 +1,6 @@
 import { AUTHORITY, resolveEntityId } from './model.mjs';
+import { visibleCultivationArt } from './cultivation-art.mjs';
+import { createCultivationSurface } from './cultivation-surface.mjs';
 import {
     cultivationBrief, cultivationProposal, cultivationView, REALM_FACETS, REVIEW, ROLE, ROUTE_FACETS
 } from './cultivation.mjs';
@@ -11,8 +13,9 @@ export function createCultivation(model, options) {
     const { planning, escape, sourceLinks, buttonEntity, select, addFocus, openBrief, openWork, createLayer, announce } = options;
     const main = document.getElementById('cultivation-view');
     const toolbar = document.getElementById('cultivation-tools');
-    const scroll = document.getElementById('cultivation-scroll');
-    const ladder = document.getElementById('cultivation-ladders');
+    const canvas = document.getElementById('cultivation-surface');
+    const artworkDialog = document.getElementById('cultivation-art-dialog');
+    const reviewDialog = document.getElementById('cultivation-review-dialog');
     const panel = document.getElementById('cultivation-panel');
     const dialog = document.getElementById('cultivation-editor');
     const form = document.getElementById('cultivation-form');
@@ -20,8 +23,9 @@ export function createCultivation(model, options) {
     const stableIds = new Set((model.cultivation?.ladders ?? []).flatMap(path =>
         [path.path, ...path.members.map(row => row.entity), ...path.transitions.map(row => row.id)]
             .map(id => resolveEntityId(model, id))));
-    let path = 'all', showHistory = false, showReview = false, issueType = '', reviewSubject, zoom = 100;
-    let projected, focus, selected, layer, filters, showLocal, sync, comingFromProposal;
+    let path = 'all', showHistory = false, issueType = '', showArt = true, zoom = 100;
+    let projected, focus, selected, layer, filters, showLocal, sync, openArtwork, panelProfile, art = new Map();
+    const failedArtwork = new Set();
     const expanded = new Set();
 
     const button = (label, action, id = '', css = 'quiet compact') =>
@@ -39,84 +43,76 @@ export function createCultivation(model, options) {
         return current?.id;
     };
     const issuesFor = id => (projected.bySubject.get(id) ?? []);
-    const signals = id => {
-        const count = issuesFor(id).length;
-        return `${count ? button(`${count} ${count === 1 ? 'issue' : 'issues'}`, 'review-item', id, 'cultivation-issue-button') : ''}
-            ${projected.watched.has(id) ? '<span class="tag">Sync review</span>' : ''}`;
-    };
+    const surface = createCultivationSurface(canvas, {
+        select: id => select(id, true, false),
+        toggleFocus: id => addFocus([id]),
+        zoom(value) {
+            zoom = value;
+            const output = toolbar.querySelector('output');
+            if (output) output.textContent = value + '%';
+        }
+    });
 
-    function routeRows(path, item) {
-        const routes = path.routes.filter(route => (showLocal || !route.local) && anchor(projected.profiles.get(route.from)) === item.id);
-        if (!routes.length) return '';
-        return `<ul class="cultivation-routes">${routes.map(route => `<li class="${route.local ? 'cultivation-local' : ''}">
-            ${pick(route.id, route.label)} <small>→ ${escape(name(route.to))}</small>
-            <span class="cultivation-tags"><span class="tag">${routeTypes[route.kind]}</span>${tags(route)}${signals(route.id)}</span>
-        </li>`).join('')}</ul>`;
-    }
-
-    function memberCard(item, members, depth = 0) {
-        const children = members.filter(member => member.parent === item.id);
-        const open = expanded.has(item.id);
-        return `<li class="cultivation-member${depth ? ' cultivation-child' : ''}${item.local ? ' cultivation-local' : ''}"
-            data-cultivation-card="${escape(item.id)}" data-role="${escape(item.role)}" data-selected="${selected === item.id}">
-            <div class="cultivation-card">
-                ${button(item.label, 'select', item.id, 'cultivation-member-title')}
-                <div class="cultivation-tags">${item.role !== 'realm' ? `<span class="tag">${ROLE[item.role]}</span>` : ''}
-                    ${tags(item)}${signals(item.id)}
-                    ${focus.ids.includes(item.id) ? '<span class="tag">Focused</span>' : ''}</div>
-                ${children.length ? `<button type="button" class="text-button cultivation-expand" data-cultivation="expand"
-                    data-id="${escape(item.id)}" aria-expanded="${open}">${open ? 'Hide' : 'Show'} ${children.length} details</button>` : ''}
-            </div>
-            ${open && children.length ? `<ul>${children.map(child => memberCard(child, members, depth + 1)).join('')}</ul>` : ''}
-            ${depth ? '' : routeRows(projected.paths.get(item.path), item)}
-        </li>`;
-    }
-
-    function drawLadders() {
-        const paths = [...projected.paths.values()].filter(item =>
-            (showHistory ? item.kind !== 'contemporary' : item.kind === 'contemporary') && (path === 'all' || path === item.id));
-        const section = showHistory ? 'Historical & alternative' : 'Contemporary';
+    function drawCanvas(fit = false) {
         const choices = [...projected.paths.values()].filter(item => (item.kind !== 'contemporary') === showHistory);
+        const paths = choices.filter(item => path === 'all' || path === item.id);
+        const active = toolbar.contains(document.activeElement) ? document.activeElement : null;
         toolbar.innerHTML = `<div class="cultivation-controls">
-            <label>Collection<select id="cultivation-section">
+            <select id="cultivation-section" aria-label="Collection">
                 <option value="current" ${showHistory ? '' : 'selected'}>Contemporary</option>
                 <option value="history" ${showHistory ? 'selected' : ''}>Historical &amp; alternative</option>
-            </select></label>
-            <label>Path<select id="cultivation-path">
+            </select>
+            <select id="cultivation-path" aria-label="Path">
                 <option value="all">All paths</option>
                 ${choices.map(item => `<option value="${escape(item.id)}" ${item.id === path ? 'selected' : ''}>${escape(item.label)}</option>`).join('')}
-            </select></label>
+            </select>
+            <div class="cultivation-control-buttons" role="group" aria-label="Canvas zoom">
+                <button type="button" class="quiet compact" data-cultivation="zoom-out" aria-label="Zoom out">−</button>
+                <output aria-label="Canvas zoom level">${zoom}%</output>
+                <button type="button" class="quiet compact" data-cultivation="zoom-in" aria-label="Zoom in">+</button>
+            </div>
             <div class="cultivation-control-buttons">
-                ${button('−', 'zoom-out', '', 'quiet compact cultivation-zoom-out')}${button(zoom + '%', 'zoom-reset')}
-                ${button('+', 'zoom-in', '', 'quiet compact cultivation-zoom-in')}
-                ${button(showReview ? 'Hide issue review' : 'Review issues', 'review')}
-            </div></div>
-            <p class="muted cultivation-guide">${showHistory ? 'Historical records and working proposals. Some paths have no documented order.' :
-                'Read each ladder from lower to higher. Position belongs to its own path and carries no cross-path power ranking.'}</p>`;
-        toolbar.querySelector('.cultivation-zoom-out').setAttribute('aria-label', 'Zoom out');
-        toolbar.querySelector('.cultivation-zoom-in').setAttribute('aria-label', 'Zoom in');
-        ladder.dataset.zoom = zoom;
-        ladder.dataset.single = String(paths.length === 1);
-        ladder.dataset.historical = String(showHistory);
-        ladder.innerHTML = paths.map(item => {
-            const members = item.members.filter(member => !member.local || showLocal);
-            const root = members.filter(member => !member.parent || member.parent === item.id).sort((a, b) =>
-                (a.order ?? Infinity) - (b.order ?? Infinity) || a.label.localeCompare(b.label));
-            return `<article class="cultivation-lane" aria-label="${escape(item.label)}">
-                <header class="cultivation-lane-heading">
-                    <h2>${pick(item.id, item.label)}</h2>
-                    ${showHistory ? `<span class="tag">${pathTypes[item.kind]}</span>` : ''}
-                    ${signals(item.id)}
-                    ${button('Focus path', 'focus', item.id, 'text-button')}
-                </header>
-                ${item.coverage === 'unknown' ? '<p class="missing">Progression unspecified.</p>' : ''}
-                ${item.coverage === 'excerpt' ? '<p class="muted">Scoped progression record</p>' : ''}
-                ${root.length ? `<ol class="cultivation-steps">${root.map(member => memberCard(member, members)).join('')}</ol>` : ''}
-                ${item.coverage !== 'unknown' && !root.length ? '<p class="missing">No positions match these filters.</p>' : ''}
-            </article>`;
-        }).join('') || '<p class="empty-state">No cultivation profiles match these filters.</p>';
-        document.getElementById('projection-count').textContent = showHistory ? section :
-            `${paths.reduce((total, item) => total + item.members.filter(member => member.runtimeIndex !== undefined).length, 0)} named realm positions visible`;
+                ${button('Fit all', 'fit-all')}${button('Fit path', 'fit-path')}${button('Reset view', 'reset')}
+                <button type="button" class="quiet compact" data-cultivation="art" aria-pressed="${showArt}">Artwork</button>
+                ${button('Review issues', 'review')}
+            </div></div>`;
+        if (active?.id) document.getElementById(active.id)?.focus({ preventScroll: true });
+        else if (active?.dataset.cultivation) toolbar.querySelector(
+            `[data-cultivation="${CSS.escape(active.dataset.cultivation)}"]`)?.focus({ preventScroll: true });
+        art = visibleCultivationArt(model, projected, showArt);
+        for (const [id, image] of art) if (failedArtwork.has(image.url)) art.delete(id);
+        if (artworkDialog.open && !art.has(openArtwork)) artworkDialog.close();
+        surface.update({ paths, expanded, showLocal, selected, focused: new Set(focus.ids), view: projected, art, fit });
+        document.getElementById('cultivation-empty').hidden = Boolean(paths.length);
+        document.getElementById('projection-count').textContent = showHistory ? 'Historical & alternative' :
+            `${paths.reduce((total, item) => total + item.members.filter(member => member.runtimeIndex !== undefined).length, 0)} realm positions`;
+    }
+
+    function openIllustration(id) {
+        const image = art.get(id);
+        if (!image) return;
+        openArtwork = id;
+        const container = document.getElementById('cultivation-art-large');
+        document.getElementById('cultivation-art-title').textContent = image.caption;
+        container.innerHTML = `<img src="${escape(image.url)}" alt="${escape(image.alt)}">
+            <figcaption>${escape(image.status)} · ${escape(image.caption)}</figcaption>`;
+        container.querySelector('img').addEventListener('error', () => {
+            failedArtwork.add(image.url);
+            container.innerHTML = '<p class="missing">Illustration unavailable.</p>';
+        }, { once: true });
+        artworkDialog.showModal();
+    }
+
+    function panelIllustration(id) {
+        const image = art.get(id);
+        if (!image) return '';
+        return `<figure class="cult-panel-art">
+            <button type="button" data-cultivation="enlarge-art" data-id="${escape(id)}" class="cult-art-button"
+                aria-label="Enlarge illustration: ${escape(image.caption)}">
+                <img src="${escape(image.url)}" alt="${escape(image.alt)}">
+            </button>
+            <figcaption>${escape(image.status)} · ${escape(image.caption)}</figcaption>
+        </figure>`;
     }
 
     function cardClaim(claim) {
@@ -132,11 +128,11 @@ export function createCultivation(model, options) {
         return items.map(issue => pick(issue.id, title(issue))).join('');
     }
 
-    const backToLadder = () => button('Back to ladder', 'ladder', '', 'text-button cultivation-back');
+    const backToCanvas = () => button('Back to canvas', 'canvas', '', 'text-button cultivation-back');
 
     function issueDetail(issue) {
         const deps = projected.dependencies(issue);
-        return `<header class="profile-header">${backToLadder()}<span class="tag" data-review-kind="${issue.category}">${REVIEW[issue.category]}</span>
+        return `<header class="profile-header">${backToCanvas()}<span class="tag" data-review-kind="${issue.category}">${REVIEW[issue.category]}</span>
             <h2 tabindex="-1">${escape(title(issue))}</h2><p>${escape(issue.question)}</p>
             <div class="profile-actions">${button('Add to focus', 'focus', issue.id)} ${button('Discussion brief', 'brief', issue.id)}</div></header>
             <section class="profile-section"><h3>Audit finding &amp; sources</h3>
@@ -156,6 +152,9 @@ export function createCultivation(model, options) {
     }
 
     function drawPanel() {
+        const openFacets = panelProfile === selected && new Set([...panel.querySelectorAll('[data-cultivation-facet][open]')]
+            .map(details => details.dataset.cultivationFacet));
+        panelProfile = selected;
         const item = projected.profiles.get(selected);
         const issue = projected.issues.get(selected);
         const visible = item || issue;
@@ -174,41 +173,49 @@ export function createCultivation(model, options) {
         const connected = !isRoute && !isPath ? projected.paths.get(item.path).routes.filter(route =>
             (route.from === item.id || route.to === item.id || anchor(projected.profiles.get(route.from)) === item.id ||
                 anchor(projected.profiles.get(route.to)) === item.id) && (showLocal || !route.local)) : [];
+        const members = !isRoute && !isPath ? projected.paths.get(item.path).members
+            .filter(member => member.parent === item.id && (showLocal || !member.local)) : [];
         const local = layer.attached(item.id).filter(row => row.text || row.target ||
             layer.records.has(item.id));
-        panel.innerHTML = `<header class="profile-header">${backToLadder()}<span class="micro">${escape(isPath ? pathTypes[item.kind] :
+        panel.innerHTML = `<header class="profile-header">${backToCanvas()}<span class="micro">${escape(isPath ? pathTypes[item.kind] :
             isRoute ? routeTypes[item.kind] : ROLE[item.role])}</span>
             <h2 tabindex="-1">${escape(item.label)}</h2>
             ${isRoute ? `<div class="cultivation-route-endpoints">${pick(item.from, name(item.from))} → ${pick(item.to, name(item.to))}</div>` : ''}
             <div class="cultivation-tags">${tags(item)}${projected.watched.has(item.id) ? '<span class="tag">Sync review</span>' : ''}</div>
             <div class="profile-actions">
-                ${button('Add to focus', 'focus', item.id)}
+                ${button(isPath ? 'Focus path' : 'Add to focus', 'focus', item.id)}
                 ${adjacent?.length > 1 ? button('Focus adjacent realms', 'adjacent', item.id) : ''}
                 ${button('Discussion brief', 'brief', item.id)}
+                ${members.length ? button(expanded.has(item.id) ? 'Collapse details on canvas' : 'Expand details on canvas', 'expand', item.id) : ''}
                 <button type="button" class="quiet compact" data-attach="${escape(item.id)}">Attach idea or context</button>
                 ${button('New proposal', 'proposal', item.id)}
             </div></header>
+            ${panelIllustration(item.id)}
             ${item.description ? `<p class="cultivation-local cultivation-local-text">${escape(item.description)}</p>` : ''}
             ${isPath && item.coverage === 'unknown' ? '<p class="missing">Progression unspecified.</p>' : ''}
             ${isPath ? item.evidence.filter(claim => !Object.values(facetClaims).flat().some(row => row.id === claim.id)).map(cardClaim).join('') : ''}
-            ${Object.entries(groups).map(([key, heading]) => `<details class="cultivation-facet profile-section" ${key === 'nature' || key === 'commitment' || isRoute && key === 'requirements' ? 'open' : ''}>
+            ${Object.entries(groups).map(([key, heading]) => `<details class="cultivation-facet profile-section" data-cultivation-facet="${key}"
+                ${(openFacets ? openFacets.has(key) : key === 'nature' || key === 'commitment' || isRoute && key === 'requirements') ? 'open' : ''}>
                 <summary>${heading}</summary>${facetClaims[key]?.length ? facetClaims[key].map(cardClaim).join('') :
                     '<p class="missing">Unspecified in the available evidence.</p>'}</details>`).join('')}
             ${connected.length ? `<section class="profile-section"><h3>Breakthroughs</h3>${connected.map(route => pick(route.id, route.label)).join('')}</section>` : ''}
             <section class="profile-section"><h3>Issues</h3>${issueButtons(issuesFor(item.id)) || '<p class="missing">No issues in this view.</p>'}</section>
             ${local.length ? `<section class="profile-section"><h3>Local proposals &amp; ideas</h3>${local.map(row => buttonEntity(row.id, row.text?.slice(0,100) || row.label)).join('')}</section>` : ''}
             ${item.local ? `<section class="profile-section"><button class="text-button" type="button" data-cultivation-record="${escape(item.id)}">Edit local proposal</button></section>` : ''}`;
+        panel.querySelector('.cult-panel-art img')?.addEventListener('error', event => {
+            const image = art.get(item.id);
+            if (image) failedArtwork.add(image.url);
+            event.target.closest('figure').remove();
+        }, { once: true });
         return true;
     }
 
     function drawReviews() {
-        reviews.hidden = !showReview;
-        if (!showReview) return;
-        const issueRows = reviewSubject ? issuesFor(reviewSubject) : [...projected.issues.values()].filter(issue =>
+        if (!reviewDialog.open) return;
+        const issueRows = [...projected.issues.values()].filter(issue =>
             path === 'all' || issue.subjects.some(id => id === path || projected.profiles.get(id)?.path === path));
-        reviews.innerHTML = `<header class="section-title"><h2>Cultivation issue review</h2>
-            <label>Issue type<select id="cultivation-issue-type"><option value="">All types</option>
-            ${Object.entries(REVIEW).map(([key, label]) => `<option value="${key}" ${key === issueType ? 'selected' : ''}>${label}</option>`).join('')}</select></label></header>
+        reviews.innerHTML = `<label>Issue type<select id="cultivation-issue-type"><option value="">All types</option>
+            ${Object.entries(REVIEW).map(([key, label]) => `<option value="${key}" ${key === issueType ? 'selected' : ''}>${label}</option>`).join('')}</select></label>
             <div class="cultivation-issue-list">${issueRows.filter(issue => !issueType || issue.category === issueType).map(issue =>
                 `<article><span class="tag" data-review-kind="${issue.category}">${REVIEW[issue.category]}</span>
                 ${pick(issue.id, title(issue))}${projected.watched.has(issue.id) ? '<span class="tag">Sync review</span>' : ''}</article>`).join('') ||
@@ -252,9 +259,8 @@ export function createCultivation(model, options) {
         }
         if (!planning.commit(proposal.work)) return;
         dialog.close();
-        comingFromProposal = true;
         openWork();
-        select(proposal.id, true);
+        select(proposal.id, true, true);
         announce('Local cultivation proposal saved.');
     });
 
@@ -267,30 +273,23 @@ export function createCultivation(model, options) {
         showLocal = nextLocal;
         projected = fullView();
         if (path !== 'all' && !projected.paths.has(path)) path = 'all';
-        drawLadders();
+        drawCanvas();
         drawReviews();
         return drawPanel();
     }
 
-    function reveal(id, scrollToCard) {
+    function reveal(id, locate) {
+        if (!locate) return;
         const item = projected?.profiles.get(id);
-        if (!item || projected.issues.has(id)) return;
+        if (!item) return;
         const owner = projected.paths.get(item.path ?? item.id);
         if (!owner) return;
         if (showHistory !== (owner.kind !== 'contemporary')) path = 'all';
         showHistory = owner.kind !== 'contemporary';
         if (path !== 'all' && path !== owner.id) path = owner.id;
         for (let parent = item.parent; parent; parent = projected.profiles.get(parent)?.parent) expanded.add(parent);
-        drawLadders();
-        drawReviews();
-        if (scrollToCard || comingFromProposal) {
-            const card = ladder.querySelector(`[data-cultivation-card="${CSS.escape(item.id)}"]`);
-            if (card && !matchMedia('(max-width: 760px)').matches) {
-                const bounds = card.getBoundingClientRect(), window = scroll.getBoundingClientRect();
-                if (bounds.top < window.top || bounds.bottom > window.bottom) scroll.scrollTop += bounds.top - window.top - 10;
-            }
-        }
-        comingFromProposal = false;
+        drawCanvas();
+        surface.reveal(id);
     }
 
     function onChange(event) {
@@ -298,64 +297,78 @@ export function createCultivation(model, options) {
         if (field.id === 'cultivation-section') {
             showHistory = field.value === 'history';
             path = 'all';
-        } else if (field.id === 'cultivation-path') { path = field.value; reviewSubject = undefined; }
-        else if (field.id === 'cultivation-issue-type') issueType = field.value;
-        else return;
-        drawLadders();
-        drawReviews();
-        document.getElementById(field.id)?.focus();
+        } else if (field.id === 'cultivation-path') path = field.value;
+        else if (field.id === 'cultivation-issue-type') {
+            issueType = field.value;
+            drawReviews();
+            document.getElementById(field.id)?.focus();
+            return;
+        } else return;
+        drawCanvas(true);
+    }
+
+    function expand(id) {
+        if (!expanded.delete(id)) expanded.add(id);
+        drawCanvas();
+        drawPanel();
     }
 
     function onClick(event) {
+        const stage = event.target.closest('[data-stage-toggle]');
+        if (stage) return expand(stage.dataset.stageToggle);
         const control = event.target.closest('[data-cultivation]');
         if (!control) return;
         const { cultivation: action, id } = control.dataset;
         if (action === 'select') {
+            if (reviewDialog.open) reviewDialog.close();
             if (event.shiftKey) addFocus([id]);
-            else select(id, true);
-            return;
-        }
-        if (action === 'ladder') {
-            scroll.scrollIntoView({ block: 'start' });
-            scroll.focus({ preventScroll: true });
-            return;
-        }
-        if (action === 'focus') return addFocus([id]);
-        if (action === 'brief') return openBrief(id);
-        if (action === 'proposal') return openProposal(id);
-        if (action === 'adjacent') {
+            else select(id, true, false);
+        } else if (action === 'canvas') {
+            canvas.scrollIntoView({ block: 'start' });
+            canvas.focus({ preventScroll: true });
+        } else if (action === 'focus') addFocus([id]);
+        else if (action === 'brief') openBrief(id);
+        else if (action === 'proposal') openProposal(id);
+        else if (action === 'enlarge-art') openIllustration(id);
+        else if (action === 'adjacent') {
             const member = projected.profiles.get(id);
-            return addFocus(projected.paths.get(member.path).members.filter(row =>
+            addFocus(projected.paths.get(member.path).members.filter(row =>
                 row.role === 'realm' && Math.abs(row.order - member.order) <= 1).map(row => row.id));
-        }
-        if (action === 'expand') {
-            if (!expanded.delete(id)) expanded.add(id);
-        } else if (action === 'review' || action === 'review-item') {
-            showReview = action === 'review-item' || !showReview;
-            reviewSubject = action === 'review-item' ? id : undefined;
-            if (action === 'review-item') {
-                issueType = '';
-                select(id, true);
-                return;
-            }
-        } else if (action === 'zoom-in') zoom = Math.min(120, zoom + 10);
-        else if (action === 'zoom-out') zoom = Math.max(60, zoom - 10);
-        else if (action === 'zoom-reset') zoom = 100;
-        drawLadders();
-        drawReviews();
-        const root = action === 'expand' ? ladder : toolbar;
-        root.querySelector(`[data-cultivation="${action}"][data-id="${CSS.escape(id)}"]`)?.focus({ preventScroll: true });
+        } else if (action === 'expand') {
+            expand(id);
+            panel.querySelector('[data-cultivation="expand"]')?.focus({ preventScroll: true });
+        } else if (action === 'review') {
+            reviewDialog.showModal();
+            drawReviews();
+            document.getElementById('cultivation-issue-type')?.focus();
+        } else if (action === 'art') {
+            showArt = !showArt;
+            drawCanvas();
+            drawPanel();
+        } else if (action === 'fit-all') {
+            path = 'all';
+            drawCanvas(true);
+        } else if (action === 'fit-path') {
+            const item = projected.profiles.get(selected);
+            const candidate = projected.paths.get(item?.path ?? item?.id);
+            const owner = path === 'all' && candidate && showHistory === (candidate.kind !== 'contemporary') ? candidate.id : path;
+            path = owner === 'all' ? toolbar.querySelector('#cultivation-path').options[1]?.value ?? 'all' : owner;
+            drawCanvas(true);
+        } else if (action === 'reset') surface.reset(path === 'all' ? undefined : path);
+        else if (action === 'zoom-in') surface.zoom(1.25);
+        else if (action === 'zoom-out') surface.zoom(.8);
     }
 
     main.addEventListener('change', onChange);
     main.addEventListener('click', onClick);
     panel.addEventListener('click', onClick);
-    scroll.addEventListener('keydown', event => {
-        if (event.target !== scroll) return;
-        const offsets = { ArrowLeft: [-80, 0], ArrowRight: [80, 0], ArrowUp: [0, -80], ArrowDown: [0, 80] };
-        if (offsets[event.key]) {
+    reviewDialog.addEventListener('change', onChange);
+    reviewDialog.addEventListener('click', onClick);
+    canvas.addEventListener('keydown', event => {
+        const stage = event.target.closest('[data-stage-toggle]');
+        if (stage && ['Enter', ' '].includes(event.key)) {
             event.preventDefault();
-            scroll.scrollBy(...offsets[event.key]);
+            expand(stage.dataset.stageToggle);
         }
     });
     return {

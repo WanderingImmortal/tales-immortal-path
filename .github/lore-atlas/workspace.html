@@ -151,10 +151,18 @@
             </section>
             <section id="cultivation-view" hidden aria-label="Cultivation progression">
                 <div id="cultivation-tools"></div>
-                <div id="cultivation-scroll" tabindex="0" role="region" aria-label="Cultivation ladders. Use the arrow keys to scroll.">
-                    <div id="cultivation-ladders"></div>
+                <div class="cultivation-board">
+                    <svg id="cultivation-surface" tabindex="0" aria-label="Cultivation progression canvas. Drag or use the arrow keys to pan. Use plus and minus to zoom. Press Enter to inspect."></svg>
+                    <p id="cultivation-empty" class="empty-state" hidden>No cultivation profiles match these filters.</p>
+                    <details class="cultivation-key"><summary>Map key</summary>
+                        <p>Each path ascends independently.</p>
+                        <span data-route-key="ordinary">Advancement</span><span data-route-key="alternative">Alternative</span>
+                        <span data-route-key="provisional">Provisional</span><span data-route-key="recovery">Recovery or failure</span>
+                        <span data-route-key="local">Local proposal</span>
+                        <span data-mark-key="conflict">Conflict</span><span data-mark-key="question">Review question</span>
+                        <span data-mark-key="proposed">Provisional or retired evidence</span><span data-mark-key="sync">Source review</span>
+                    </details>
                 </div>
-                <section id="cultivation-reviews" hidden></section>
             </section>
             <footer class="workspace-footer" id="workspace-footer">
                 <span class="desktop-hint">Drag to move nodes · Scroll to zoom</span>
@@ -176,6 +184,20 @@
         </aside>
     </div>
 
+    <dialog id="cultivation-review-dialog" aria-labelledby="cultivation-review-title">
+        <div class="dialog-heading">
+            <h2 id="cultivation-review-title">Cultivation issue review</h2>
+            <button type="button" class="icon-button" data-action="close-dialog" aria-label="Close issue review">×</button>
+        </div>
+        <div id="cultivation-reviews"></div>
+    </dialog>
+    <dialog id="cultivation-art-dialog" aria-labelledby="cultivation-art-title">
+        <div class="dialog-heading">
+            <h2 id="cultivation-art-title">Cultivation illustration</h2>
+            <button type="button" class="icon-button" data-action="close-dialog" aria-label="Close illustration">×</button>
+        </div>
+        <figure id="cultivation-art-large"></figure>
+    </dialog>
     <dialog id="cultivation-editor" aria-labelledby="cultivation-editor-title">
         <div class="dialog-heading">
             <h2 id="cultivation-editor-title">New local cultivation proposal</h2>
