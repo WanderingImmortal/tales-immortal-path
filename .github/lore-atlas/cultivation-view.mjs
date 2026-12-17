@@ -132,9 +132,11 @@ export function createCultivation(model, options) {
         return items.map(issue => pick(issue.id, title(issue))).join('');
     }
 
+    const backToLadder = () => button('Back to ladder', 'ladder', '', 'text-button cultivation-back');
+
     function issueDetail(issue) {
         const deps = projected.dependencies(issue);
-        return `<header class="profile-header"><span class="tag" data-review-kind="${issue.category}">${REVIEW[issue.category]}</span>
+        return `<header class="profile-header">${backToLadder()}<span class="tag" data-review-kind="${issue.category}">${REVIEW[issue.category]}</span>
             <h2 tabindex="-1">${escape(title(issue))}</h2><p>${escape(issue.question)}</p>
             <div class="profile-actions">${button('Add to focus', 'focus', issue.id)} ${button('Discussion brief', 'brief', issue.id)}</div></header>
             <section class="profile-section"><h3>Audit finding &amp; sources</h3>
@@ -174,7 +176,7 @@ export function createCultivation(model, options) {
                 anchor(projected.profiles.get(route.to)) === item.id) && (showLocal || !route.local)) : [];
         const local = layer.attached(item.id).filter(row => row.text || row.target ||
             layer.records.has(item.id));
-        panel.innerHTML = `<header class="profile-header"><span class="micro">${escape(isPath ? pathTypes[item.kind] :
+        panel.innerHTML = `<header class="profile-header">${backToLadder()}<span class="micro">${escape(isPath ? pathTypes[item.kind] :
             isRoute ? routeTypes[item.kind] : ROLE[item.role])}</span>
             <h2 tabindex="-1">${escape(item.label)}</h2>
             ${isRoute ? `<div class="cultivation-route-endpoints">${pick(item.from, name(item.from))} → ${pick(item.to, name(item.to))}</div>` : ''}
@@ -313,6 +315,11 @@ export function createCultivation(model, options) {
             else select(id, true);
             return;
         }
+        if (action === 'ladder') {
+            scroll.scrollIntoView({ block: 'start' });
+            scroll.focus({ preventScroll: true });
+            return;
+        }
         if (action === 'focus') return addFocus([id]);
         if (action === 'brief') return openBrief(id);
         if (action === 'proposal') return openProposal(id);
@@ -352,7 +359,7 @@ export function createCultivation(model, options) {
         }
     });
     return {
-        draw, reveal, owns: id => stableIds.has(id) || model.cultivationIssues.has(id) || /^local\.cultivation-|^bond\.cultivation-/.test(id),
+        draw, reveal, owns: id => stableIds.has(resolveEntityId(model, id)) || model.cultivationIssues.has(id) || /^local\.cultivation-|^bond\.cultivation-/.test(id),
         label(id) { return projected?.profiles.get(id)?.label ?? (projected?.issues.has(id) ? title(projected.issues.get(id)) : undefined); },
         canShow(id) { return projected?.profiles.has(id) || projected?.issues.has(id); },
         brief(filters, layer, sync, focus, ids, mode, notes) {

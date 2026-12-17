@@ -720,11 +720,17 @@ dialog::backdrop { background: #091013b8; }
 [data-review-kind="deliberate_mystery"], [data-review-kind="parked"] { color: #c7b4e8; }
 [data-review-kind="lore_awaiting_implementation"], [data-review-kind="runtime_needs_lore"], [data-review-kind="missing_development"] { color: #8ec6d8; }
 .cultivation-facet summary { cursor: pointer; color: var(--gold); font-weight: 620; font-size: 12px; margin-bottom: 4px; }
+#cultivation-panel { padding-bottom: 12px; }
+#cultivation-panel > .profile-section, #cultivation-panel > .claim { margin-inline: 16px; }
+#cultivation-panel .profile-actions { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
+#cultivation-panel .profile-section > .entity-link { display: block; }
+.cultivation-back { display: none; }
 .cultivation-route-endpoints { margin: 4px 0; font-size: 11px; }
 #cultivation-form { display: grid; gap: 9px; }
 
 @media (max-width: 760px) {
     #cultivation-scroll { max-height: 74vh; }
+    .cultivation-back { display: block; margin-bottom: 7px; }
     #cultivation-ladders { grid-template-columns: repeat(3,minmax(205px,1fr)); }
     #cultivation-ladders[data-single="true"] { grid-template-columns: minmax(0,1fr); }
     #cultivation-reviews { max-height: 45vh; }

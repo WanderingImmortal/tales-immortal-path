@@ -610,7 +610,7 @@ function drawSync() {
     const cards = [...findings].sort((first, second) => order[first.level] - order[second.level]).map(finding => {
         const navigable = finding.entities.filter(id => discoverable.has(id));
         const claimIds = finding.claims.filter(id => visibleClaims.has(id));
-        const profiles = claimIds.length ? (finding.cultivation?.profiles ?? []).map(id => progression.profiles.get(id)).filter(Boolean) : [];
+        const profiles = claimIds.length ? (finding.cultivation?.profiles ?? []).map(id => progression.profiles.get(resolveEntityId(model, id))).filter(Boolean) : [];
         const issues = (finding.cultivation?.issues ?? []).map(id => progression.issues.get(id)).filter(Boolean);
         const sequences = (model.history?.sequences ?? []).filter(sequence => finding.sequences?.includes(sequence.id) &&
             sequence.events.some(id => discoverable.has(id)));

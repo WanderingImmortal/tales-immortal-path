@@ -4,7 +4,7 @@ Open **Cultivation** in the local Lore Atlas. The three contemporary ladders beg
 
 ## Inspect the evidence
 
-- Select a realm to see its nature. Expand the other inspector sections for development, breakthrough routes, abilities, limitations, lifespan and associated profiles. Where evidence under the active filters is missing, the section shows **Unspecified**.
+- Select a realm to see its nature. Expand the other inspector sections for development, breakthrough routes, abilities, limitations, lifespan and associated profiles. Where evidence under the active filters is missing, the section shows **Unspecified**. On a phone, use **Back to ladder** to return to the same scroll position.
 - Choose **Show details** on a realm to inspect substages, mortal thresholds and transitional states. **Historical & alternative** contains separate traditions and records. For example, Dharma has a profile with unspecified progression, while the raw Chaos proposal has a sourced draft sequence.
 - Select a named breakthrough between realms to inspect its requirements, transformation, costs, trial, commitment and failure. **Break Through** commits Core Formation before trial. **Condense Core** commits only after a passing trial. Their shared issue links the two accounts and the open author decision.
 - Use the Explorer’s **Lore authority** and **Information visibility** controls to narrow the claims shown in the ladder, inspector, issues and briefs. Evidence links open the pinned passage. **Sync** flags affected profiles, routes and issues when a pinned source changes.

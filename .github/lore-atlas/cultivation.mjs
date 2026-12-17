@@ -77,6 +77,19 @@ export function cultivationView(model, filters, layer, sync) {
         }
     }
     const indexed = new Set(profiles.keys());
+    const profileFacets = new Map();
+    const profileClaims = new Map();
+    for (const [stored, facets] of Object.entries(projection?.facetClaims ?? {})) {
+        const id = resolve(stored);
+        if (!indexed.has(id)) continue;
+        if (!profileFacets.has(id)) profileFacets.set(id, {});
+        const result = profileFacets.get(id);
+        for (const [key, ids] of Object.entries(facets)) result[key] = [...new Set([...result[key] ?? [], ...ids])];
+    }
+    for (const [stored, claims] of model.claimsByEntity) {
+        const id = resolve(stored);
+        if (indexed.has(id)) profileClaims.set(id, [...profileClaims.get(id) ?? [], ...claims]);
+    }
     const indexedRoutes = new Set((projection?.ladders ?? []).flatMap(path => path.transitions.map(row => resolve(row.id))));
     for (const row of layer?.links.values() ?? []) {
         if (!row.local || !row.directed) continue;
@@ -117,7 +130,7 @@ export function cultivationView(model, filters, layer, sync) {
     for (const finding of sync?.findings ?? []) {
         if (!['review', 'structural', 'unavailable'].includes(finding.level)) continue;
         for (const id of [...finding.entities ?? [], ...finding.cultivation?.profiles ?? []]) {
-            if (indexed.has(id) && [...finding.claims ?? []].some(id => allows(model.claimsById.get(id)))) watched.add(id);
+            if (indexed.has(resolve(id)) && [...finding.claims ?? []].some(id => allows(model.claimsById.get(id)))) watched.add(resolve(id));
         }
         for (const id of finding.cultivation?.issues ?? []) {
             if (issues.has(id)) watched.add(id);
@@ -125,8 +138,8 @@ export function cultivationView(model, filters, layer, sync) {
     }
 
     function facets(id) {
-        const raw = { ...projection?.facetClaims[id] };
-        const related = model.claimsByEntity.get(id)?.filter(claim => claim.object.entity) ?? [];
+        const raw = { ...profileFacets.get(id) };
+        const related = profileClaims.get(id)?.filter(claim => claim.object.entity) ?? [];
         if (profiles.has(id) && related.length) raw.context = [...new Set([...raw.context ?? [], ...related.map(claim => claim.id)])];
         return Object.fromEntries(Object.entries(raw).map(([key, ids]) => [key, claims(ids)
             .filter(claim => model.entities.has(resolve(claim.subject)) &&
@@ -165,7 +178,7 @@ export function cultivationProposal(work, layer, { type, parent, target, name, t
 }
 
 export function cultivationBrief(model, view, focus, ids, mode, includeNotes) {
-    const picks = ids.filter(id => view.profiles.has(id) || view.issues.has(id));
+    const picks = [...new Set(ids.map(id => resolveEntityId(model, id)))].filter(id => view.profiles.has(id) || view.issues.has(id));
     if (!picks.length) return 'No selected cultivation records are available under the active filters.';
     const scope = new Set(picks);
     const issues = new Set();
@@ -243,7 +256,7 @@ export function cultivationBrief(model, view, focus, ids, mode, includeNotes) {
         const source = model.sources.get(id);
         if (source) lines.push(`- ${id} · ${source.owningScope} · ${source.pr ? `PR #${source.pr}` : source.channel} · ${source.url}`);
     }
-    const context = ids.filter(id => !picks.includes(id) && view.layer.profiles.has(id));
+    const context = ids.map(id => resolveEntityId(model, id)).filter(id => !picks.includes(id) && view.layer.profiles.has(id));
     if (context.length) lines.push('', 'Other explicitly selected Atlas context',
         discussionBrief(model, { ...focus, neighbors: false }, context, mode, view.filters, { includeNotes: false }));
     return lines.join('\n');

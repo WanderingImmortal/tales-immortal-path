@@ -112,6 +112,23 @@ test('checks stray references and compatible topology while allowing explicit re
     assert.throws(() => validateAtlas(redirect, schema, policy), /Duplicate cultivation identity/);
 });
 
+test('redirected cultivation profiles retain their facets, routes, Focus and Sync findings', () => {
+    const modified = structuredClone(data);
+    const before = 'realm.qi-foundation', after = 'realm.qi-foundation-current';
+    modified.entities.find(row => row.id === before).redirectTo = after;
+    modified.entities.push({ id: after, kind: 'attainment', label: 'Foundation Establishment' });
+    validateAtlas(modified, schema, policy);
+    const index = makeModel(modified);
+    const sync = { findings: [{ level: 'review', entities: [before], claims: ['claim.cult-qi-foundation-nature'] }] };
+    const view = cultivationView(index, filters, layer(emptyWork(), index), sync);
+    assert.ok(view.watched.has(after));
+    assert.match(view.facets(after).nature[0].object.value, /stable basis/);
+    assert.equal(view.routes.get('transition.qi-ordinary-core').from, after);
+    assert.ok(view.issues.get('issue.cult-c-qi-02').subjects.includes(after));
+    const brief = cultivationBrief(index, view, emptyFocus(), [before], 'discuss', false);
+    assert.match(brief, /stable basis/);
+});
+
 test('stores brief ideas, proposed realms and routes in workspace v3 and retains missing IDs', () => {
     const old = readWork(JSON.stringify(emptyWork()), model);
     const idea = cultivationProposal(old, layer(old), { type: 'realm', parent: 'realm.qi-foundation', name: '',

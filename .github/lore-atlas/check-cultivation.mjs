@@ -133,5 +133,7 @@ export async function checkCultivation(launchPage, getDownload, screenshotPath, 
     await expect(phonePanel.getByText(/9 to 0/)).toBeVisible();
     assert.ok(await phone.evaluate(() => document.documentElement.scrollWidth === innerWidth));
     await capture('phone-inspector', phone);
+    await phonePanel.getByRole('button', { name: 'Back to ladder' }).tap();
+    await expect(phone.locator('#cultivation-scroll')).toBeInViewport();
     await mobile.context.close();
 }
