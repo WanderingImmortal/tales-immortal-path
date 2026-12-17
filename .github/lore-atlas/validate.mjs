@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import Ajv2020 from 'ajv/dist/2020.js';
-import { groupOf, makeModel, PREDICATE, TECHNIQUE_FIELDS, TECHNIQUE_RELATIONSHIPS, visibleTo } from './model.mjs';
+import { groupOf, makeModel, resolveEntityId, PREDICATE, TECHNIQUE_FIELDS, TECHNIQUE_RELATIONSHIPS, visibleTo } from './model.mjs';
 import { checkSync, validatePolicy } from './sync.mjs';
 
 const directory = new URL('./', import.meta.url);
@@ -20,6 +20,92 @@ function acyclic(ids, dependencies, label) {
         complete.add(id);
     }
     ids.forEach(visit);
+}
+
+function validateCultivation(model) {
+    if (!model.cultivation) return;
+    const { ladders, facetClaims, issueLinks } = model.cultivation;
+    const entity = id => {
+        assert.ok(model.entities.has(id), `Unknown cultivation entity ${id}`);
+        return resolveEntityId(model, id);
+    };
+    const support = (ids, subject) => {
+        for (const id of ids) {
+            const claim = model.claimsById.get(id);
+            assert.ok(claim, `Unknown cultivation claim ${id}`);
+            if (subject) assert.ok([claim.subject, claim.object.entity].filter(Boolean).map(entity).includes(subject),
+                `Cultivation claim ${id} does not support ${subject}`);
+        }
+    };
+    const profiles = new Set(), placed = new Set();
+    const unique = (set, id) => {
+        assert.ok(!set.has(id), `Duplicate cultivation identity or position ${id}`);
+        set.add(id);
+    };
+    for (const ladder of ladders) {
+        const path = entity(ladder.path);
+        unique(profiles, path);
+        support(ladder.claimIds, path);
+        const order = new Set(), runtime = new Set(), members = new Map();
+        for (const member of ladder.members) {
+            const id = entity(member.entity);
+            unique(profiles, id);
+            members.set(id, member);
+            support(member.claimIds, id);
+            if (member.order !== undefined) unique(order, member.order);
+            if (member.runtimeIndex !== undefined) {
+                assert.ok(ladder.kind === 'contemporary' && member.role === 'realm' && !member.parent &&
+                    member.order === member.runtimeIndex + 1, `Invalid runtime realm mapping for ${id}`);
+                unique(runtime, member.runtimeIndex);
+            }
+        }
+        if (ladder.kind === 'contemporary') assert.equal(runtime.size, 9, `Expected nine runtime realm mappings for ${path}`);
+        if (ladder.coverage === 'unknown') assert.ok(!order.size, `Unknown progression cannot assign positions to ${path}`);
+        for (const [id, member] of members) {
+            if (member.parent) assert.ok(members.has(entity(member.parent)) && member.order === undefined,
+                `Invalid cultivation parent for ${id}`);
+            if (['substage', 'threshold', 'transitional_state'].includes(member.role)) assert.ok(member.parent,
+                `Missing cultivation parent for ${id}`);
+        }
+        acyclic([...members.keys()], id => [members.get(id).parent].filter(Boolean).map(entity), 'Cultivation parent');
+        const anchors = id => members.get(id).parent ? anchors(entity(members.get(id).parent)) : id;
+        const advancing = [];
+        for (const route of ladder.transitions) {
+            const id = entity(route.id);
+            unique(profiles, id);
+            const from = entity(route.from), to = entity(route.to);
+            assert.ok(members.has(from) && members.has(to) && from !== to, `Invalid cultivation endpoints for ${id}`);
+            support(route.claimIds, id);
+            if (['recovery', 'failure'].includes(route.kind)) continue;
+            const start = anchors(from), end = anchors(to);
+            const fromOrder = members.get(start).order, toOrder = members.get(end).order;
+            if (route.kind === 'breakthrough' && fromOrder !== undefined && toOrder !== undefined) {
+                assert.ok(fromOrder < toOrder, `Ordinary cultivation route must advance: ${id}`);
+            }
+            advancing.push({ from, to, account: route.account });
+        }
+        for (const account of new Set([undefined, ...advancing.map(route => route.account)])) {
+            const routes = advancing.filter(route => !route.account || route.account === account);
+            acyclic([...members.keys()], id => routes.filter(route => route.from === id).map(route => route.to), 'Cultivation advancement');
+        }
+    }
+    for (const [id, facets] of Object.entries(facetClaims)) {
+        assert.ok(profiles.has(entity(id)), `Invalid cultivation profile for facets: ${id}`);
+        for (const ids of Object.values(facets)) support(ids);
+    }
+    for (const link of issueLinks) {
+        unique(placed, link.issue);
+        assert.ok(model.issuesById.has(link.issue), `Unknown cultivation issue ${link.issue}`);
+        assert.ok(model.sources.has(link.finding), `Unknown audit finding ${link.finding}`);
+        support(link.claimIds);
+    }
+    const dependencies = new Map(issueLinks.map(link => [link.issue, link.dependsOn]));
+    for (const link of issueLinks) {
+        for (const id of [...link.dependsOn, ...link.relatedIssues ?? []]) {
+            assert.ok(dependencies.has(id) && id !== link.issue, `Invalid cultivation issue reference: ${id}`);
+        }
+    }
+    acyclic([...dependencies.keys()], id => dependencies.get(id), 'Cultivation issue dependency');
 }
 
 export function validateAtlas(data, schema, policy) {
@@ -152,6 +238,7 @@ export function validateAtlas(data, schema, policy) {
         requireEvidence(issue.evidence);
         issue.subjects.forEach(hasEntity);
     }
+    validateCultivation(model);
     validatePolicy(policy, new Set(model.entities.keys()));
 }
 

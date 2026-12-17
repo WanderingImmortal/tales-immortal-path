@@ -31,7 +31,40 @@ function affected(data, sourceIds, entityIds, claimIds) {
             ...(claim.time?.relative ?? []).map(item => item.target), claim.qualifiers?.allegiance].some(id => entities.has(id)) ||
             claim.supersedes?.some(id => direct.has(id)) ||
             claim.issues?.some(id => issues.some(issue => issue.id === id))));
+    const cultivation = {
+        profiles: [], issues: []
+    };
+    if (data.cultivation) {
+        const touches = ids => ids.some(id => direct.has(id));
+        const profiles = new Set();
+        for (const ladder of data.cultivation.ladders) {
+            const pathChanged = touches(ladder.claimIds) || entities.has(ladder.path);
+            if (pathChanged) profiles.add(ladder.path);
+            for (const member of ladder.members) {
+                if (touches(member.claimIds) || entities.has(member.entity)) {
+                    profiles.add(member.entity);
+                    profiles.add(ladder.path);
+                }
+            }
+            for (const route of ladder.transitions) {
+                if (touches(route.claimIds) || entities.has(route.id)) {
+                    profiles.add(route.id);
+                    profiles.add(route.from);
+                    profiles.add(route.to);
+                    profiles.add(ladder.path);
+                }
+            }
+        }
+        for (const [id, facets] of Object.entries(data.cultivation.facetClaims)) {
+            if (touches(Object.values(facets).flat())) profiles.add(id);
+        }
+        cultivation.profiles = [...profiles].sort();
+        cultivation.issues = data.cultivation.issueLinks.filter(link =>
+            sourceIds.includes(link.finding) || touches(link.claimIds) || issues.some(issue => issue.id === link.issue))
+            .map(link => link.issue);
+    }
     return {
+        ...(cultivation.profiles.length || cultivation.issues.length ? { cultivation } : {}),
         entities: [...entities].sort(), claims: [...direct].sort(), issues: issues.map(issue => issue.id),
         dependentClaims: dependents.map(claim => claim.id).sort(),
         sequences: (data.history?.sequences ?? []).filter(sequence => fromSource(sequence) ||
@@ -251,6 +284,8 @@ export function formatReport(report) {
         if (finding.claims.length) output.push(`  Cited claims ${finding.claims.join(', ')}`);
         if (finding.issues.length) output.push(`  Cited gaps ${finding.issues.join(', ')}`);
         if (finding.dependentClaims.length) output.push(`  Related claims to inspect ${finding.dependentClaims.join(', ')}`);
+        if (finding.cultivation?.profiles.length) output.push(`  Cultivation profiles ${finding.cultivation.profiles.join(', ')}`);
+        if (finding.cultivation?.issues.length) output.push(`  Cultivation questions ${finding.cultivation.issues.join(', ')}`);
         if (finding.sequences.length) output.push(`  Historical sequences ${finding.sequences.join(', ')}`);
         if (finding.deferral) output.push(`  Scope ${finding.deferral.scope} · Reason ${finding.deferral.reason}`);
     }

@@ -1,3 +1,4 @@
+import { cultivationView } from './cultivation.mjs';
 import { AUTHORITY, KIND_LABEL, edgeLabel, groupOf, isTechnique, resolveEntityId, visibleTo } from './model.mjs';
 
 export const statuses = ['Parked', 'Ready for discussion', 'In development', 'Resolved', 'Discarded'];
@@ -63,6 +64,27 @@ export function workshop(model, work, filters, sync) {
     const claims = new Map(model.claims.map(c => [c.id,c]));
     const groups = new Map(model.history.sequences.map(s => [s.id,s]));
     const locals = new Map([...work.entities, ...work.relationships, ...work.ideas].map(r => [r.id,r]));
+    const hiddenCultivation = new Set();
+    const cultivationLinks = work.relationships.filter(row => row.id.startsWith('bond.cultivation-'));
+    if (!unrestricted && cultivationLinks.length) {
+        const indexed = cultivationView(model, filters).profiles;
+        const references = (model.cultivation?.ladders ?? []).flatMap(path =>
+            [path.path, ...path.members.map(member => member.entity), ...path.transitions.map(route => route.id)]);
+        for (const id of references.map(resolve)) if (!indexed.has(id)) hiddenCultivation.add(id);
+        // A local realm or substage follows the visibility of its placement.
+        // Repeat because restored workspace links can arrive in any order.
+        let previous;
+        do {
+            previous = hiddenCultivation.size;
+            for (const row of cultivationLinks) {
+                if (!hiddenCultivation.has(resolve(row.subject)) && !hiddenCultivation.has(resolve(row.target))) continue;
+                hiddenCultivation.add(row.id);
+                if (!row.id.startsWith('bond.cultivation-route.') && row.target.startsWith('local.cultivation-')) {
+                    hiddenCultivation.add(row.target);
+                }
+            }
+        } while (hiddenCultivation.size !== previous);
+    }
     const related = new Map();
     // Era and region pickers use the same navigation metadata as the explorer.
     // They do not supply assertions to the authority-filtered view.
@@ -119,7 +141,8 @@ export function workshop(model, work, filters, sync) {
         if (!unrestricted && source && !profiles.has(resolve(source.id))) continue;
         const refs = references(row);
         const accessible = id => row.kind ? geography.has(resolve(id)) : lookup(id);
-        if (!unrestricted && !refs.every(accessible)) continue;
+        if (!unrestricted && (hiddenCultivation.has(row.id) ||
+            !refs.every(id => accessible(id) && !hiddenCultivation.has(resolve(id))))) continue;
         const issues = [];
         for (const id of refs) {
             if (!accessible(id)) issues.push('Missing reference · ' + id);

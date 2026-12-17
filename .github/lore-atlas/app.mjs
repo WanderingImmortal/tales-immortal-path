@@ -1,9 +1,11 @@
 import {
     AUTHORITY, COLLECTIONS, DEFAULT_FILTERS, GAP_LABEL, GRAPH_PAGE_SIZE, PRACTITIONER_RELATIONSHIPS, RELATIONSHIP_GROUPS, discussionBrief, edgeLabel, emptyFocus,
     entityClaims, findEntities, graphPage, groupOf, isTechnique, loadFocus, makeModel, neighborhood, orderForPages, project,
-    resolveEntityId, saveFocus, TECHNIQUE_COLLECTION, TECHNIQUE_FIELDS, TECHNIQUE_RELATIONSHIPS, visibleTo
+    resolveEntityId, saveFocus, indexIssueVisible, TECHNIQUE_COLLECTION, TECHNIQUE_FIELDS, TECHNIQUE_RELATIONSHIPS, visibleTo
 } from './model.mjs';
 import { renderCatalogue, renderTechniqueRows, techniqueCatalogue } from './catalogue.mjs';
+import { cultivationView } from './cultivation.mjs';
+import { createCultivation } from './cultivation-view.mjs';
 import { createPlanning } from './planning.mjs';
 import { workshop, overlay } from './workshop.mjs';
 import { workingView, workingBrief } from './working.mjs';
@@ -46,14 +48,15 @@ let historyProjection;
 let inspectorTab = 'profile';
 let gaps = false;
 let collection = 'Capital Turn';
-let graph, planning, development, techniqueWorkshop, layer;
+let graph, planning, development, techniqueWorkshop, cultivation, layer;
 let showTechniquePanel = true;
 let showLocal = false, connecting = null;
 const inboxFilters = { ...HISTORY_FILTERS };
 const techniqueFilters = { ...HISTORY_FILTERS };
 const workshopFilters = { ...HISTORY_FILTERS };
+const cultivationFilters = { ...HISTORY_FILTERS };
 let techniqueQuery = {};
-let canvasSelection, previousSelection;
+let canvasSelection, previousSelection, cultivationSelection, selectionBeforeCultivation;
 let toastTimer;
 let syncReport;
 let syncPending = false;
@@ -82,8 +85,13 @@ function sourceLinks(ids) {
     }).join('');
 }
 
+function profileIssueVisible(issue) {
+    const previousIssue = !issue.id.startsWith('issue.cult-');
+    return indexIssueVisible(model, issue, view === 'graph' && previousIssue ? { ...filters, authority: 'all' } : filters);
+}
+
 function issueCategories(id) {
-    const types = new Set((model.issuesByEntity.get(id) ?? []).map(issue => issue.kind));
+    const types = new Set((model.issuesByEntity.get(id) ?? []).filter(profileIssueVisible).map(issue => issue.kind));
     const claims = entityClaims(model, id, filters.knowledge);
     if (claims.some(claim => claim.predicate === 'legacy_gap')) types.add('development_gap');
     if (claims.some(claim =>
@@ -114,7 +122,7 @@ function filterLists() {
             .filter(([id]) => model.claims.some(claim => claim.disposition === id))]],
         knowledge: ['Information visibility', [['public','Public & unspecified'],['all','All recorded knowledge']]]
     };
-    if (['inbox','techniques','workshop'].includes(view)) return { authority:choices.authority, knowledge:choices.knowledge };
+    if (['inbox','techniques','workshop','cultivation'].includes(view)) return { authority:choices.authority, knowledge:choices.knowledge };
     if (view === 'graph') return choices;
     choices.region[1].push([NO_REGION, 'Region unassigned']);
     const { region, authority, knowledge } = choices;
@@ -141,8 +149,11 @@ function drawSearch() {
     const query = el('search').value.trim();
     area.hidden = !query;
     if (!query) return;
-    const local = [...layer.profiles.values()].filter(e => e.local && e.label.toLowerCase().includes(query.toLowerCase()));
-    const matches = [...local,...findEntities(model, query, filters.knowledge)].slice(0, 12);
+    const local = [...layer.profiles.values()].filter(e => e.local && e.label.toLowerCase().includes(query.toLowerCase()) &&
+        (view !== 'cultivation' || !cultivation.owns(e.id) || cultivation.canShow(e.id)));
+    const indexed = findEntities(model, query, filters.knowledge).filter(entity =>
+        view !== 'cultivation' || !cultivation.owns(entity.id) || cultivation.canShow(entity.id));
+    const matches = [...local, ...indexed].slice(0, 12);
     area.innerHTML = matches.length ? matches.map(entity => `<button type="button" data-entity-link="${escape(entity.id)}" data-search-result>
         <strong>${escape(entity.label)}</strong><small>${entity.local ? 'Local · ' : ''}${escape(groupOf(entity))}</small></button>`).join('') :
         '<p class="muted">No matching entities.</p>';
@@ -152,28 +163,30 @@ function drawChrome() {
     const count = el('focus-count');
     count.textContent = focus.ids.length;
     count.hidden = !focus.ids.length;
-    el('gap-overlay').hidden = view === 'workshop';
-    el('map-scope').hidden = view === 'workshop';
+    el('gap-overlay').hidden = ['workshop','cultivation'].includes(view);
+    el('map-scope').hidden = ['workshop','cultivation'].includes(view);
     el('map-scope').textContent = filters.region === 'all' ? 'All regions' : model.entities.get(filters.region)?.label ?? 'Region unassigned';
     const inbox = view === 'inbox';
     el('inbox').hidden = !inbox;
     el('catalogue').hidden = view !== 'techniques';
+    el('cultivation-view').hidden = view !== 'cultivation';
+    if (view !== 'cultivation') el('cultivation-panel').hidden = true;
     el('technique-workshop').hidden = view !== 'workshop';
     el('open-workshop').hidden = view !== 'techniques';
-    el('new-entity').hidden = view === 'workshop';
-    el('new-connection').hidden = view === 'workshop';
+    el('new-entity').hidden = ['workshop','cultivation'].includes(view);
+    el('new-connection').hidden = ['workshop','cultivation'].includes(view);
     el('explorer-filters').hidden = view === 'techniques';
     el('new-entity').textContent = view === 'techniques' ? '+ Technique' : '+ Entity';
     el('new-entity').dataset.newKind = view === 'techniques' ? 'technique' : '';
-    el('export-button').hidden = inbox || view === 'techniques';
-    el('inbox-files').hidden = !inbox && view !== 'workshop';
+    el('export-button').hidden = inbox || ['techniques','cultivation'].includes(view);
+    el('inbox-files').hidden = !inbox && !['workshop','cultivation'].includes(view);
     el('layer-switch').hidden = inbox || view === 'timeline' || view === 'workshop';
     el('layer-switch').textContent = connecting ? 'Cancel connection' : showLocal ? 'Hide local work' : 'Show local work';
     el('layer-switch').setAttribute('aria-pressed',String(showLocal));
     el('local-key').hidden = !showLocal;
     el('view-title').textContent = {
         inbox: 'Development inbox', graph: 'Relationship map', canvas: 'Chronology canvas',
-        timeline: 'Historical timeline', techniques: 'Techniques & inheritances', workshop: 'Technique Workshop'
+        timeline: 'Historical timeline', techniques: 'Techniques & inheritances', workshop: 'Technique Workshop', cultivation: 'Cultivation Atlas'
     }[view];
     el('canvas-status-label').textContent = filters.authority === 'all' ? 'All indexed evidence' : AUTHORITY[filters.authority] + ' evidence';
     if (connecting) el('canvas-status-label').textContent = 'Choose a second node · From ' + layer.label(connecting);
@@ -248,12 +261,14 @@ function drawInspector() {
     const connected = claim => model.entities.get(claim.subject === entity.id ? claim.object.entity : claim.subject);
     const techniqueLinks = links.filter(claim => isTechnique(connected(claim)) || Object.hasOwn(TECHNIQUE_RELATIONSHIPS, claim.predicate));
     const ordinaryLinks = links.filter(claim => !techniqueLinks.includes(claim));
-    const issues = model.issuesByEntity.get(entity.id) ?? [];
+    const issues = (model.issuesByEntity.get(entity.id) ?? []).filter(profileIssueVisible);
     const aliases = entity.aliases ?? [];
     const history = profile === 'Event' ? eventEvidence(model, entity.id,
         view !== 'graph' ? filters : { ...filters, authority: 'all' }) : null;
     const sources = [...claims, ...issues, ...aliases, ...history?.sourceClaims ?? []].flatMap(item => item.evidence.map(ref => ref.source));
     const hasFocus = focus.ids.includes(entity.id);
+    const cultivationLink = view !== 'cultivation' && cultivation.owns(entity.id) ?
+        `<button class="quiet compact" type="button" data-open-cultivation="${escape(entity.id)}">Open in Cultivation</button>` : '';
     const authority = facts('overview')[0]?.disposition ?? subjects[0]?.disposition;
     let content;
     if (inspectorTab === 'sources') {
@@ -346,6 +361,7 @@ function drawInspector() {
             <button type="button" class="focus-button ${hasFocus ? 'in-focus' : ''}" data-action="toggle-selected-focus" aria-pressed="${hasFocus}">${hasFocus ? '✓ In focus' : '+ Add to focus'}</button>
             <button type="button" class="focus-button" data-action="show-connections">${profile === 'Event' ? 'Show relationship graph' : 'Show connections'}</button>
             ${layer.profiles.has(selected) ? development.attach(selected) + development.start(selected) : ''}
+            ${cultivationLink}
             ${technique ? techniqueWorkshop.buttonsFor(selected) : ''}
             ${['Character', 'Faction', 'Era', 'Event', 'Technique'].includes(profile) ? `<button type="button" class="focus-button" data-action="show-profile-history">${historicalProfile ? 'Open in timeline' : 'Historical involvement'}</button>` : ''}
         </div>
@@ -391,6 +407,17 @@ function refresh(relayout = false, reveal = null) {
         techniqueWorkshop.draw({ layer, focus, filters, view });
         development.draw({ layer, selected, focus, view });
         drawFilters();
+        if (view === 'cultivation') {
+            const hasPanel = cultivation.draw({ filters, selected, focus, layer, sync: syncReport, showLocal });
+            el('inspection').hidden = hasPanel;
+            drawSearch();
+            if (!hasPanel) {
+                if (!selected) el('inspection').innerHTML = '<p class="missing">Select a realm or breakthrough to inspect its evidence.</p>';
+                else if (cultivation.owns(selected)) el('inspection').innerHTML = '<p class="missing">This selection is unavailable under the current filters.</p>';
+                else drawInspector();
+            }
+            return;
+        }
         drawSearch();
         if (view === 'canvas') {
             el('inspection').hidden = !planning.draw({ filters, selected, focus, gaps, sync: syncReport, showLocal });
@@ -433,7 +460,7 @@ function openInspector() {
 
 function selectEntity(id, bringIntoView = false) {
     id = resolveEntityId(model, id);
-    if (!model.entities.has(id) && !layer.lookup(id)) return;
+    if (!model.entities.has(id) && !layer.lookup(id) && !cultivation.owns(id)) return;
     if (view === 'workshop') showTechniquePanel = false;
     selected = id;
     inspectorTab = 'profile';
@@ -444,6 +471,7 @@ function selectEntity(id, bringIntoView = false) {
     }
     openInspector();
     refresh(false, id);
+    if (view === 'cultivation') cultivation.reveal(id, bringIntoView);
     if (view === 'graph') graph.centerOn(id);
     if (bringIntoView) el('inspector').scrollTop = 0;
     if (bringIntoView && matchMedia('(max-width: 760px)').matches) {
@@ -461,7 +489,7 @@ function persistFocus() {
 
 function toggleFocus(id) {
     const inFocus = focus.ids.includes(id);
-    if (!inFocus && !model.entities.has(id) && !layer.lookup(id)) return;
+    if (!inFocus && !model.entities.has(id) && !layer.lookup(id) && !cultivation.owns(id)) return;
     focus.ids = inFocus ? focus.ids.filter(item => item !== id) : [...focus.ids, id];
     persistFocus();
     refresh();
@@ -471,6 +499,10 @@ function toggleFocus(id) {
 
 function drawSession() {
     function focusLabel(id) {
+        if (cultivation.owns(id) && view === 'cultivation') return cultivation.label(id) ?? 'Unavailable cultivation item';
+        const issue = model.issuesById.get(id);
+        if (issue && model.cultivationIssues.has(id)) return indexIssueVisible(model, issue, filters) ?
+            issue.ownerScope ?? issue.question : 'Restricted item';
         if (layer.lookup(id)) return layer.label(id);
         if (model.entities.has(id)) return model.discoverable[filters.knowledge].has(id) ? model.entities.get(id).label : 'Restricted entity';
         if (model.claims.some(c => c.id === id) || model.history.sequences.some(s => s.id === id) ||
@@ -508,6 +540,10 @@ function drawPrompt() {
     const notes = el('include-notes').checked;
     const mode = el('prompt-mode').value;
     const ids = scope === 'focus' ? focus.ids : [selected];
+    if (ids.some(id => cultivation.owns(id))) {
+        el('prompt-output').value = cultivation.brief(filters, layer, syncReport, focus, ids, mode, notes);
+        return;
+    }
     if (scope === 'technique') {
         el('prompt-output').value = techniqueWorkshop.brief(null, notes, mode) || 'Open a visible technique design to generate a brief.';
         return;
@@ -570,9 +606,12 @@ function drawSync() {
     const discoverable = new Set(findEntities(model, '', filters.knowledge).map(entity => entity.id));
     const visibleClaims = new Set(model.claims.filter(claim => visibleTo(claim, filters.knowledge)).map(claim => claim.id));
     const order = { structural: 0, review: 1, unavailable: 2, info: 3, coverage: 4 };
+    const progression = cultivationView(model, filters, layer);
     const cards = [...findings].sort((first, second) => order[first.level] - order[second.level]).map(finding => {
         const navigable = finding.entities.filter(id => discoverable.has(id));
         const claimIds = finding.claims.filter(id => visibleClaims.has(id));
+        const profiles = claimIds.length ? (finding.cultivation?.profiles ?? []).map(id => progression.profiles.get(resolveEntityId(model, id))).filter(Boolean) : [];
+        const issues = (finding.cultivation?.issues ?? []).map(id => progression.issues.get(id)).filter(Boolean);
         const sequences = (model.history?.sequences ?? []).filter(sequence => finding.sequences?.includes(sequence.id) &&
             sequence.events.some(id => discoverable.has(id)));
         return `<section class="sync-finding"><span class="tag">${escape(finding.deferral ? 'Deferred' : finding.level)}</span>
@@ -582,6 +621,8 @@ function drawSync() {
             ${finding.deferral ? `<p>${escape(finding.deferral.scope)} · ${escape(finding.deferral.reason)}</p>` : ''}
             <div class="timeline-links">${navigable.slice(0, 12).map(id =>
                 `<button class="entity-link" type="button" data-sync-entity="${escape(id)}">${escape(model.entities.get(id).label)} ›</button>`).join('')}
+                ${[...profiles, ...issues.map(issue => ({ id: issue.id, label: issue.ownerScope ?? issue.question }))].slice(0, 12)
+                    .map(row => `<button class="entity-link" type="button" data-sync-cultivation="${escape(row.id)}">${escape(row.label)} ›</button>`).join('')}
                 ${sequences.map(sequence => `<button class="entity-link" type="button" data-sync-sequence="${escape(sequence.id)}">${escape(sequence.label)} ›</button>`).join('')}</div>
         </section>`;
     }).join('');
@@ -624,6 +665,15 @@ function switchView(next) {
         canvasSelection = selected;
         if (el('inspection').hidden) selected = previousSelection;
     }
+    if (view === 'cultivation') {
+        cultivationSelection = selected;
+        selected = selectionBeforeCultivation;
+    }
+    if (next === 'cultivation') {
+        selectionBeforeCultivation = selected;
+        selected = cultivationSelection ?? null;
+        inspectorTab = 'profile';
+    }
     view = next;
     if (view === 'workshop') showTechniquePanel = true;
     if (view === 'canvas') {
@@ -631,7 +681,7 @@ function switchView(next) {
         selected = canvasSelection ?? model.history.eraOrder[0];
         inspectorTab = 'profile';
     }
-    filters = view === 'inbox' ? inboxFilters : view === 'techniques' ? techniqueFilters : view === 'workshop' ? workshopFilters : view !== 'graph' ? historyFilters : graphFilters;
+    filters = view === 'inbox' ? inboxFilters : view === 'techniques' ? techniqueFilters : view === 'workshop' ? workshopFilters : view === 'cultivation' ? cultivationFilters : view !== 'graph' ? historyFilters : graphFilters;
     filters.knowledge = knowledge;
 }
 
@@ -706,7 +756,7 @@ const actions = {
         el('open-inspector').hidden = !hidden;
     },
     'reset-filters'() {
-        if (['inbox','techniques','workshop'].includes(view)) Object.assign(filters,HISTORY_FILTERS);
+        if (['inbox','techniques','workshop','cultivation'].includes(view)) Object.assign(filters,HISTORY_FILTERS);
         else filters = view !== 'graph' ? { ...HISTORY_FILTERS } : collectionFilters(collection);
         localGraph = null;
         pageIndex = 0;
@@ -735,7 +785,14 @@ const actions = {
         el('timeline-view').querySelector('[data-action="history-add-view"]')?.focus();
         announce(`${ids.length} events in this view added to focus`);
     },
-    'show-focus-graph'() { el('session-dialog').close(); showLocalGraph('focus'); },
+    'show-focus-graph'() {
+        el('session-dialog').close();
+        const cultivationId = focus.ids.find(id => cultivation.owns(id));
+        if (cultivationId && focus.ids.every(id => cultivation.owns(id))) {
+            switchView('cultivation');
+            selectEntity(cultivationId, true);
+        } else showLocalGraph('focus');
+    },
     'previous-page'() { pageIndex = Math.max(0, pageIndex - 1); refresh(true); },
     'next-page'() { pageIndex++; refresh(true); },
     'toggle-gaps'() { gaps = !gaps; refresh(); },
@@ -805,6 +862,13 @@ function bind() {
             el('sync-dialog').close();
             selectEntity(button.dataset.syncEntity, true);
         }
+        if (button.dataset.syncCultivation) {
+            el('sync-dialog').close();
+            const authority = filters.authority;
+            switchView('cultivation');
+            filters.authority = authority;
+            selectEntity(button.dataset.syncCultivation, true);
+        }
         if (button.dataset.syncSequence) {
             el('sync-dialog').close();
             navigateHistory('sequence', button.dataset.syncSequence);
@@ -827,7 +891,17 @@ function bind() {
             const scope = lane ? `.history-lane[aria-label="${CSS.escape(lane)}"] ` : '';
             el('timeline-view').querySelector(`${scope}[data-history-focus="${CSS.escape(button.dataset.historyFocus)}"]`)?.focus({ preventScroll: true });
         }
+        if (button.dataset.cultivationRecord) {
+            const row = layer.records.get(button.dataset.cultivationRecord);
+            if (row) development.edit(row.id.split('.')[0], row);
+        }
+        if (button.dataset.openCultivation) {
+            switchView('cultivation');
+            selectEntity(button.dataset.openCultivation, true);
+        }
         if (button.dataset.entityLink) {
+            if (button.hasAttribute('data-search-result') && cultivation.owns(button.dataset.entityLink)) switchView('cultivation');
+
             if (button.hasAttribute('data-search-result')) el('search').value = '';
             selectEntity(button.dataset.entityLink, true);
             if (event.detail === 0 && ['timeline','techniques'].includes(view)) el('inspection').querySelector('.profile-header h2')?.focus();
@@ -925,9 +999,10 @@ try {
     planning = createPlanning(model, {
         currentFilters: () => filters,
         afterReplace() {
-            localGraph = canvasSelection = connecting = null;
+            localGraph = canvasSelection = connecting = cultivationSelection = null;
             techniqueWorkshop.reset();
-            selected = previousSelection = preferredProfile('person.flame-emperor');
+            previousSelection = preferredProfile('person.flame-emperor');
+            selected = view === 'cultivation' ? null : previousSelection;
         },
         select: (id, reveal = true) => selectEntity(id, reveal), toggleFocus, refresh, escape, download, announce, sourceLinks, openInspector
     });
@@ -960,6 +1035,22 @@ try {
             selectEntity(id, true);
         },
         openBrief: () => actions['prompt-dialog'](null, false, true)
+    });
+    cultivation = createCultivation(model, {
+        planning, escape, sourceLinks, buttonEntity, announce,
+        select(id, reveal) {
+            selectEntity(id, reveal);
+            el('cultivation-panel').querySelector('h2')?.focus({ preventScroll: true });
+        },
+        addFocus(ids) {
+            focus.ids = [...new Set([...focus.ids, ...ids])];
+            persistFocus();
+            refresh();
+            announce('Cultivation selection added to focus');
+        },
+        openBrief: () => actions['prompt-dialog'](null, true),
+        openWork() { showLocal = true; },
+        createLayer: work => workshop(model, work, filters, syncReport)
     });
     development = createDevelopment({
         planning, escape, sourceLinks, announce, techniqueWorkshop,

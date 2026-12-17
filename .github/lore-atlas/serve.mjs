@@ -11,6 +11,8 @@ const files = new Map([
     ['/style.css', ['style.css', 'text/css']],
     ['/favicon.svg', ['favicon.svg', 'image/svg+xml']],
     ['/app.mjs', ['app.mjs', 'text/javascript']],
+    ['/cultivation.mjs', ['cultivation.mjs', 'text/javascript']],
+    ['/cultivation-view.mjs', ['cultivation-view.mjs', 'text/javascript']],
     ['/model.mjs', ['model.mjs', 'text/javascript']],
     ['/catalogue.mjs', ['catalogue.mjs', 'text/javascript']],
     ['/chronology.mjs', ['chronology.mjs', 'text/javascript']],

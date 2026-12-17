@@ -667,3 +667,71 @@ dialog::backdrop { background: #091013b8; }
     .technique-drawer details { flex-basis: 135px; }
     .tech-actions button { min-height: 34px; }
 }
+
+#cultivation-view { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; gap: 10px; }
+.cultivation-controls, .cultivation-control-buttons { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
+.cultivation-controls label { flex: 0 1 170px; min-width: 120px; }
+.cultivation-guide { margin: 7px 0 0; font-size: 11px; }
+#cultivation-scroll { flex: 1; min-height: 150px; overflow: auto; border: 1px solid var(--edge); border-radius: 8px; scrollbar-color: #39494b transparent; background: #121b1e; }
+#cultivation-ladders { display: grid; grid-template-columns: repeat(3,minmax(178px,1fr)); gap: 11px; padding: 11px; align-items: start; font-size: 13px; }
+#cultivation-ladders[data-single="true"] { grid-template-columns: minmax(0, 650px); }
+#cultivation-ladders[data-historical="true"]:not([data-single="true"]) { grid-template-columns: repeat(auto-fit,minmax(205px,1fr)); }
+#cultivation-ladders[data-zoom="60"] { zoom: .60; }
+#cultivation-ladders[data-zoom="70"] { zoom: .70; }
+#cultivation-ladders[data-zoom="80"] { zoom: .80; }
+#cultivation-ladders[data-zoom="90"] { zoom: .90; }
+#cultivation-ladders[data-zoom="110"] { zoom: 1.10; }
+#cultivation-ladders[data-zoom="120"] { zoom: 1.20; }
+.cultivation-lane { --lane-color: var(--gold); min-width: 0; border: 1px solid var(--edge); border-top: 2px solid var(--lane-color); border-radius: 7px; padding: 8px; background: #172124; }
+.cultivation-lane[aria-label="Body cultivation"] { --lane-color: #83baa9; }
+.cultivation-lane[aria-label="Soul cultivation"] { --lane-color: #b6a1da; }
+.cultivation-lane-heading { padding: 2px 3px 8px; }
+.cultivation-lane-heading h2 { font-size: 15px; margin: 0 0 3px; }
+.cultivation-lane-heading .entity-link { padding: 0; color: var(--lane-color); font-size: 1em; }
+.cultivation-steps, .cultivation-member ul { margin: 0; padding: 0; list-style: none; }
+.cultivation-steps { border-left: 1px solid #465655; margin-left: 4px; padding-left: 9px; }
+.cultivation-member { position: relative; min-width: 0; margin-bottom: 8px; overflow-wrap: anywhere; }
+.cultivation-member:not(.cultivation-child)::before { content: ''; position: absolute; top: 15px; left: -10px; width: 9px; height: 1px; background: var(--lane-color); }
+.cultivation-card { background: var(--surface-2); border: 1px solid #34464a; border-radius: 6px; padding: 5px 7px; }
+.cultivation-member[data-selected="true"] > .cultivation-card { border-color: var(--gold); }
+.cultivation-member-title { width: 100%; color: var(--text); text-align: left; font-weight: 650; background: none; border: none; padding: 3px 0; font-size: 1em; }
+.cultivation-member-title:hover, .cultivation-member-title:focus-visible { color: var(--gold-bright); }
+.cultivation-tags { display: flex; flex-wrap: wrap; align-items: center; column-gap: 4px; row-gap: 2px; }
+.cultivation-tags .tag { font-size: 9px; line-height: 1.35; padding: 0 4px; }
+.cultivation-issue-button { border: 1px solid #654f3c; background: #2b2420; color: #efd0a6; border-radius: 4px; font-size: 9px; padding: 0 4px; }
+.cultivation-expand { font-size: 10px; padding: 3px 0 0; }
+.cultivation-child { margin: 3px 0 3px 9px; }
+.cultivation-child .cultivation-card { background: #18282a; border-color: #3d5555; }
+.cultivation-member[data-role="threshold"] .cultivation-card { border-left: 3px double var(--gold); }
+.cultivation-member[data-role="attainment"] .cultivation-card { border-left: 3px double #a997d0; }
+.cultivation-member[data-role="transitional_state"] .cultivation-card { border-style: dotted; border-left: 2px dotted #a7bbc1; }
+.cultivation-member[data-role="proposed_realm"] .cultivation-card { border-style: dashed; }
+.cultivation-member .cultivation-routes { padding: 2px 0 0 8px; font-size: 10px; }
+.cultivation-routes li { padding: 3px 0 4px; border-bottom: 1px solid #2b383b; }
+.cultivation-routes .entity-link { font-size: 1em; padding: 1px 2px 1px 0; }
+.cultivation-routes small { color: var(--muted); }
+.cultivation-local > .cultivation-card, .cultivation-local-text { border: 1px dashed var(--teal); }
+.cultivation-local-text { padding: 9px; margin: 0 12px; }
+#cultivation-reviews { max-height: 42%; overflow: auto; background: var(--surface); border: 1px solid var(--edge); border-radius: 7px; padding: 10px; }
+#cultivation-reviews h2 { font-size: 14px; }
+.cultivation-issue-list article { padding: 5px 0; border-bottom: 1px solid var(--edge); }
+[data-review-kind="runtime_defect"], [data-review-kind="implementation_inconsistency"] { color: #efa390; }
+[data-review-kind="source_contradiction"], [data-review-kind="author_decision"] { color: var(--gold-bright); }
+[data-review-kind="deliberate_mystery"], [data-review-kind="parked"] { color: #c7b4e8; }
+[data-review-kind="lore_awaiting_implementation"], [data-review-kind="runtime_needs_lore"], [data-review-kind="missing_development"] { color: #8ec6d8; }
+.cultivation-facet summary { cursor: pointer; color: var(--gold); font-weight: 620; font-size: 12px; margin-bottom: 4px; }
+#cultivation-panel { padding-bottom: 12px; }
+#cultivation-panel > .profile-section, #cultivation-panel > .claim { margin-inline: 16px; }
+#cultivation-panel .profile-actions { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
+#cultivation-panel .profile-section > .entity-link { display: block; }
+.cultivation-back { display: none; }
+.cultivation-route-endpoints { margin: 4px 0; font-size: 11px; }
+#cultivation-form { display: grid; gap: 9px; }
+
+@media (max-width: 760px) {
+    #cultivation-scroll { max-height: 74vh; }
+    .cultivation-back { display: block; margin-bottom: 7px; }
+    #cultivation-ladders { grid-template-columns: repeat(3,minmax(205px,1fr)); }
+    #cultivation-ladders[data-single="true"] { grid-template-columns: minmax(0,1fr); }
+    #cultivation-reviews { max-height: 45vh; }
+}

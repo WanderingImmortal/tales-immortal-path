@@ -1,3 +1,4 @@
+import { checkCultivation } from './check-cultivation.mjs';
 import { checkTechniqueWorkshop } from './check-technique-workshop.mjs';
 import { checkWorkshop } from './check-workshop.mjs';
 import { checkCatalogue } from './check-catalogue.mjs';
@@ -160,6 +161,7 @@ try {
     assert.ok(report.checkedAt && report.indexDigest);
     assert.equal(report.coverage, 'Partial by design');
 
+    await checkCultivation(launchPage, getDownload, screenshotPath, process.argv.includes('--cultivation-screenshots'));
     await checkCatalogue(launchPage, screenshotPath, process.argv.includes('--technique-screenshots'));
     await checkWorkshop(launchPage,getDownload,screenshotPath);
     await checkTechniqueWorkshop(launchPage, getDownload, screenshotPath);
@@ -505,7 +507,7 @@ try {
         await phone.context.close();
     }
     assert.deepEqual(errors, []);
-    console.log('Atlas browser checks passed: maps, technique catalogue and workshop, filters, inspector, timeline, canvas, focus, notes, prompt clipboard, SVG, Sync and phone layout.');
+    console.log('Atlas browser checks passed: maps, cultivation, technique catalogue and workshop, filters, inspector, timeline, canvas, focus, notes, prompt clipboard, SVG, Sync and phone layout.');
 } finally {
     await browser.close();
     server.close();
