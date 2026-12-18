@@ -1,3 +1,4 @@
+import { CHALLENGE, ROUTE_FACETS } from './cultivation.mjs';
 import { AUTHORITY, KIND_LABEL, groupOf, isTechnique } from './model.mjs';
 import { bucket, buckets, references, statuses } from './workshop.mjs';
 import { isHistorical } from './chronology.mjs';
@@ -49,6 +50,8 @@ export function createDevelopment({ planning, escape, sourceLinks, select, remov
             <span class="tag authority">${escape(title)}</span>
             <h2 tabindex="-1">${escape(row.label ?? row.status)}</h2>
             ${local ? '<small>Local only · No lore approval</small>' : `<small>${escape(AUTHORITY[row.disposition] ?? 'Sourced membership')}</small>`}
+            ${row.breakthrough ? `<p class="muted">${escape(ROUTE_FACETS[row.breakthrough.facet])}${row.breakthrough.challenge ?
+                ' · Proposed ' + escape(CHALLENGE[row.breakthrough.challenge]) : ''}</p>` : ''}
             <p>${escape(row.text ?? row.description ?? row.qualifiers?.note)}</p>
             ${warnings.map(w => `<p class="history-warning">${escape(w)}</p>`).join('')}
             <button class="focus-button" data-action="toggle-selected-focus" aria-pressed="${active}">${active ? '✓ In focus' : '+ Add to focus'}</button>
@@ -117,7 +120,8 @@ export function createDevelopment({ planning, escape, sourceLinks, select, remov
 
     function drawAttachments() {
         el('attachments').innerHTML = attachments.map((id,i) =>
-            `<span class="focus-chip">${escape(layer.label(id))}<button type="button" data-detach="${i}" aria-label="Remove attachment">×</button></span>`).join('')
+            `<span class="focus-chip">${escape(layer.label(id))}${draft.breakthrough?.route === id ? '' :
+                `<button type="button" data-detach="${i}" aria-label="Remove attachment">×</button>`}</span>`).join('')
             || '<small>General workspace · No attachments</small>';
     }
     function suggestions() {
@@ -140,14 +144,17 @@ export function createDevelopment({ planning, escape, sourceLinks, select, remov
         el('suggestions').hidden = !input.value.trim();
     }
     function edit(type, row = {}) {
-        draft = { type, id:row.id };
+        draft = { type, id:row.id, breakthrough:row.breakthrough };
         attachments = [...row.attachments ?? []];
         el('editor-title').textContent = (row.id ? 'Edit ' : 'New ') + names[type];
         const title = `<label>Working ${type === 'bond' ? 'label' : 'name'}<input name="label" maxlength="100" required value="${escape(row.label)}" autofocus></label>`;
         const description = `<label>${type === 'bond' ? 'Explanation & notes' : 'Description'} · optional<textarea name="description" rows="4" maxlength="20000">${escape(row.description)}</textarea></label>`;
         const types = Object.entries(KIND_LABEL).map(([kind,label]) => [kind, label.toLowerCase() === kind ? label : label + ' · ' + kind]);
+        const scope = row.breakthrough;
+        const breakthrough = scope ? `<p class="muted">${escape(layer.label(scope.route))} · ${escape(ROUTE_FACETS[scope.facet])}</p>
+            ${scope.facet === 'trial' ? pick('challenge','Proposed challenge type',Object.entries(CHALLENGE),scope.challenge,'Unspecified') : ''}` : '';
         const body = type === 'idea' ?
-            `<label>Idea or question<textarea name="text" rows="5" maxlength="20000" required autofocus placeholder="What would you like to explore?">${escape(row.text)}</textarea></label>
+            `${breakthrough}<label>Idea or question<textarea name="text" rows="5" maxlength="20000" required autofocus placeholder="What would you like to explore?">${escape(row.text)}</textarea></label>
             ${pick('status','Status',statusChoices,row.status)}
             <label>Attach to…<input type="search" id="attach-search" placeholder="Search entities, sequences or relationships" autocomplete="off"></label>
             <div id="suggestions" class="search-results" hidden></div><div id="attachments" class="session-members"></div>
@@ -172,13 +179,17 @@ export function createDevelopment({ planning, escape, sourceLinks, select, remov
     });
     form.addEventListener('submit', e => {
         e.preventDefault();
-        const { type, id } = draft;
+        const { type, id, breakthrough } = draft;
         const row = { ...Object.fromEntries(new FormData(form)), id:id ?? type + '.' + crypto.randomUUID() };
         const error = message => { el('editor-error').textContent = message; };
         if (!(row.text ?? row.label).trim()) return error('Enter some text before saving.');
         if (type === 'idea') {
             if (attachments.length > 100) return error('Choose up to 100 attachments.');
             row.attachments = attachments;
+            if (breakthrough) row.breakthrough = {
+                route: breakthrough.route, facet: breakthrough.facet, ...(row.challenge && { challenge: row.challenge })
+            };
+            delete row.challenge;
         }
         if (type === 'bond') {
             if (layer.resolve(row.subject) === layer.resolve(row.target)) return error('Choose two different profiles.');

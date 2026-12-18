@@ -23,7 +23,7 @@ export async function checkCultivation(launchPage, getDownload, screenshotPath, 
     await enter();
     await expect(canvas.locator('.cultivation-lane')).toHaveCount(3);
     await expect(canvas.locator('[data-role="realm"]')).toHaveCount(27);
-    await expect(canvas.locator('[data-edge]')).toHaveCount(35);
+    await expect(canvas.locator('[data-edge] .cult-milestone')).toHaveCount(35);
     const order = await canvas.locator('[data-cultivation-card="realm.qi-condensation"], [data-cultivation-card="power.qi-immortal"]')
         .evaluateAll(nodes => nodes.map(node => node.getCTM().f));
     assert.ok(order.length === 2 && order[0] > order[1], 'Qi rises from Condensation to Ascension');
@@ -80,11 +80,27 @@ export async function checkCultivation(launchPage, getDownload, screenshotPath, 
     await page.getByRole('button', { name: 'Close illustration' }).click();
 
     const expand = id => canvas.locator(`[data-stage-toggle="${id}"]`);
+    await expand('realm.qi-condensation').click();
+    const bands = ['early', 'mid', 'late', 'peak'];
+    const bandY = await Promise.all(bands.map(band => card('stage.qi-condensation-' + band).evaluate(node => node.getCTM().f)));
+    assert.ok(bandY.every((position, i) => !i || position < bandY[i - 1]), 'Internal progression rises Early → Mid → Late → Peak');
+    await expect(canvas.locator('[data-stage-to="stage.qi-condensation-peak"]')).toHaveAttribute('data-stage-connection', 'optional');
+    await fitPath();
+    await capture('substages-qi');
+    await expand('realm.qi-condensation').click();
+    await fitPath();
+    await expect(card('stage.qi-condensation-early')).toHaveCount(0);
     await expect(card('stage.qi-foundation-peak')).toHaveCount(0);
     await expand('realm.qi-foundation').click();
     await expect(card('stage.qi-foundation-peak')).toBeVisible();
     await expect(card('stage.qi-initial-core')).toBeVisible();
+    await expect(card('stage.qi-broken-core')).toHaveAttribute('data-presentation', 'failure');
+    await expect(canvas.locator('[data-stage-to="stage.qi-broken-core"]')).toHaveAttribute('data-stage-connection', 'failure');
+    await expect(canvas.locator('[data-stage-from="stage.qi-broken-core"][data-stage-connection="sequence"]')).toHaveCount(0);
+    await fitPath();
+    await capture('core-states');
     await expand('realm.qi-foundation').click();
+    await fitPath();
     await expect(card('stage.qi-foundation-peak')).toHaveCount(0);
     const beforeInspect = await camera();
     await select('realm.qi-foundation');
@@ -107,7 +123,25 @@ export async function checkCultivation(launchPage, getDownload, screenshotPath, 
     await expect.poll(camera).toBe(beforeInspect);
     await expect(panel.getByText(/Commits Core Formation and lifespan before/)).toBeVisible();
     await chamber.click();
+    await expect.poll(camera).toBe(beforeInspect);
     await expect(panel.getByText(/only after a passing trial/)).toBeVisible();
+    const chamberChallenges = panel.locator('[data-cultivation-facet="trial"]');
+    await expect(chamberChallenges.locator('[data-challenge-kind="transformation"]')).toBeVisible();
+    await expect(chamberChallenges.locator('[data-challenge-kind="heavenly"]')).toBeVisible();
+    await panel.getByRole('button', { name: 'Expand milestone on canvas' }).click();
+    await expect(canvas.locator('[data-milestone-preview="transition.qi-chamber-core"]')).toBeVisible();
+    await capture('breakthrough-milestone');
+    await panel.getByRole('button', { name: 'Collapse milestone on canvas' }).click();
+    await expect(canvas.locator('[data-milestone-preview]')).toHaveCount(0);
+    await chamberChallenges.getByRole('button', { name: 'Attach idea to this aspect' }).click();
+    const idea = page.locator('#edit-record');
+    await idea.getByLabel('Proposed challenge type').selectOption('other');
+    await idea.getByLabel('Idea or question').fill('What could a separate challenge test?');
+    await idea.getByRole('button', { name: 'Save idea', exact: true }).click();
+    await expect(chamberChallenges.getByText(/Proposed Other or custom challenge/)).toBeVisible();
+    await panel.getByRole('button', { name: 'Discussion brief' }).click();
+    await expect(page.locator('#prompt-output')).toHaveValue(/What could a separate challenge test/);
+    await page.getByRole('button', { name: 'Close prompts' }).click();
     await expect(panel.locator('.cult-panel-art img')).toBeVisible();
     await art();
     await expect(panel.locator('img')).toHaveCount(0);
@@ -117,7 +151,7 @@ export async function checkCultivation(launchPage, getDownload, screenshotPath, 
     await expect(panel.getByText(/Commits Core Formation and lifespan before/)).toBeVisible();
     await expect(panel.getByText(/only after a passing trial/)).toBeVisible();
     await capture('core-contradiction');
-    await panel.getByRole('button', { name: 'Initial Core Formation', exact: true }).click();
+    await panel.locator('[data-id="issue.cult-g-qi-02"]').click();
     await expect(panel.getByRole('heading', { name: 'Initial Core Formation', exact: true })).toBeVisible();
     await expect(panel.getByRole('heading', { name: 'Depends on', exact: true })).toBeVisible();
     await expect(panel.getByRole('heading', { name: 'Needed by', exact: true })).toBeVisible();
@@ -134,6 +168,21 @@ export async function checkCultivation(launchPage, getDownload, screenshotPath, 
     await review.getByRole('button', { name: 'Soul Birth and Soul Transformation', exact: true }).click();
     await expect(panel.getByText('Unresolved author decision')).toBeVisible();
 
+    await page.locator('#cultivation-path').selectOption('path.soul');
+    await route('transition.soul-seed-to-birth').click();
+    await expect(panel.locator('[data-challenge-kind="none"]')).toBeVisible();
+    await route('transition.soul-birth-heart-demon').click();
+    await expect(panel.locator('[data-challenge-kind="mental"]')).toBeVisible();
+    await page.locator('#cultivation-path').selectOption('path.body');
+    await route('transition.body-vessel-rule').click();
+    await expect(panel.locator('.cult-challenge-summary')).toHaveText('Challenge unspecified');
+    await expect(panel.locator('[data-challenge-kind]')).toHaveCount(0);
+    await expand('realm.body-inner').click();
+    await expect(card('stage.body-inner-early')).toBeVisible();
+    await expect(canvas.getByText('Older soak account')).toBeVisible();
+    await fitPath();
+    await capture('substages-body');
+    await expand('realm.body-inner').click();
     await page.locator('#cultivation-section').selectOption('history');
     await page.locator('#cultivation-path').selectOption('power.dharma');
     await select('power.dharma');
@@ -178,6 +227,7 @@ export async function checkCultivation(launchPage, getDownload, screenshotPath, 
     assert.equal(work.version, 3);
     assert.equal(work.entities[0].label, 'Refraction Basin');
     assert.equal(work.relationships.length, 2);
+    assert.deepEqual(work.ideas[0].breakthrough, { route: 'transition.qi-chamber-core', facet: 'trial', challenge: 'other' });
     await page.reload();
     await enter();
     await expect(page.locator('#focus-count')).toHaveText('4');
@@ -188,6 +238,8 @@ export async function checkCultivation(launchPage, getDownload, screenshotPath, 
     await page.getByRole('button', { name: 'Show local work', exact: true }).click();
     await page.locator('#cultivation-path').selectOption('path.qi');
     await expect(canvas.getByRole('button', { name: /Refraction Basin/ })).toBeVisible();
+    await route('transition.qi-chamber-core').click();
+    await expect(panel.locator('[data-cultivation-facet="trial"]').getByText(/Proposed Other or custom challenge/)).toBeVisible();
     await context.close();
 
     const mobile = await launchPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
@@ -208,6 +260,13 @@ export async function checkCultivation(launchPage, getDownload, screenshotPath, 
     await capture('phone-inspector', phone);
     await phonePanel.getByRole('button', { name: 'Back to canvas' }).tap();
     await expect(phoneCanvas).toBeInViewport();
+    const soulMilestone = phoneCanvas.locator('[data-edge="transition.soul-seed-to-birth"]');
+    await expect(soulMilestone).toHaveAttribute('aria-description', 'No distinct tribulation');
+    await soulMilestone.locator('.cult-route-port-hit').tap();
+    await expect(phonePanel.locator('[data-challenge-kind="none"]')).toBeVisible();
+    await phonePanel.getByRole('button', { name: 'Expand milestone on canvas' }).tap();
+    await phonePanel.getByRole('button', { name: 'Back to canvas' }).tap();
+    await expect(phoneCanvas.locator('[data-milestone-preview="transition.soul-seed-to-birth"]')).toBeInViewport();
     const session = await mobile.context.newCDPSession(phone);
     const viewport = await phoneCanvas.boundingBox();
     const x = viewport.x + viewport.width / 2, y = viewport.y + 135;

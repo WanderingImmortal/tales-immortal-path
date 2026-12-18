@@ -1,4 +1,4 @@
-import { cultivationView } from './cultivation.mjs';
+import { CHALLENGE, cultivationView, ROUTE_FACETS } from './cultivation.mjs';
 import { AUTHORITY, KIND_LABEL, edgeLabel, groupOf, isTechnique, resolveEntityId, visibleTo } from './model.mjs';
 
 export const statuses = ['Parked', 'Ready for discussion', 'In development', 'Resolved', 'Discarded'];
@@ -32,11 +32,22 @@ export function validateRecords(work, model, invalid) {
                 if (!fields(row,'basis description directed id label subject target') || !required(row.label,100) ||
                     !string(row.description) || typeof row.directed !== 'boolean' || !entity(row.subject) ||
                     !entity(row.target) || row.subject === row.target) invalid();
-            } else if (!fields(row,'attachments basis id status text') || !required(row.text) || !statuses.includes(row.status) ||
-                !Array.isArray(row.attachments) || row.attachments.length > 100 ||
-                new Set(row.attachments).size !== row.attachments.length ||
-                !row.attachments.every(id => validId(id) && !id.startsWith('idea.') &&
-                    (!claims.has(id) || claims.get(id).object.entity))) invalid();
+            } else {
+                const scoped = Object.hasOwn(row, 'breakthrough');
+                if (!fields(row, scoped ? 'attachments basis breakthrough id status text' : 'attachments basis id status text') ||
+                    !required(row.text) || !statuses.includes(row.status) || !Array.isArray(row.attachments) ||
+                    row.attachments.length > 100 || new Set(row.attachments).size !== row.attachments.length ||
+                    !row.attachments.every(id => validId(id) && !id.startsWith('idea.') &&
+                        (!claims.has(id) || claims.get(id).object.entity))) invalid();
+                if (scoped) {
+                    const scope = row.breakthrough;
+                    const hasChallenge = scope && Object.hasOwn(scope, 'challenge');
+                    if (!fields(scope, hasChallenge ? 'challenge facet route' : 'facet route') ||
+                        !validId(scope.route) || !/^(transition\.|bond\.cultivation-route\.)/.test(scope.route) ||
+                        !row.attachments.includes(scope.route) || !Object.hasOwn(ROUTE_FACETS, scope.facet) ||
+                        (hasChallenge && (scope.facet !== 'trial' || !Object.hasOwn(CHALLENGE, scope.challenge)))) invalid();
+                }
+            }
         }
     }
 }
@@ -66,7 +77,7 @@ export function workshop(model, work, filters, sync) {
     const locals = new Map([...work.entities, ...work.relationships, ...work.ideas].map(r => [r.id,r]));
     const hiddenCultivation = new Set();
     const cultivationLinks = work.relationships.filter(row => row.id.startsWith('bond.cultivation-'));
-    if (!unrestricted && cultivationLinks.length) {
+    if (!unrestricted && (cultivationLinks.length || work.ideas.some(row => row.breakthrough))) {
         const indexed = cultivationView(model, filters).profiles;
         const references = (model.cultivation?.ladders ?? []).flatMap(path =>
             [path.path, ...path.members.map(member => member.entity), ...path.transitions.map(route => route.id)]);

@@ -57,11 +57,69 @@ test('maps the actual 27 runtime names and indices with independent path order a
     assert.equal(view.profiles.get('stage.god-devouring').role, 'attainment');
     assert.equal(view.paths.get('power.dharma').coverage, 'unknown');
     assert.deepEqual(view.paths.get('power.dharma').members, []);
+    const creator = view.paths.get('power.chaos').members.filter(row => row.parent === 'realm.chaos-creator');
+    assert.deepEqual(creator.map(row => [row.id, row.presentation.position]),
+        [['stage.chaos-heaven', 1], ['stage.chaos-dao', 2], ['stage.chaos-reality', 3]]);
+    assert.ok(creator.every(row => row.evidence.every(claim => claim.disposition === 'provisional')));
+    assert.ok(view.paths.get('path.retired-soul').members.every(row =>
+        row.evidence.every(claim => claim.disposition === 'superseded')));
     assert.ok(view.paths.get('path.upper-qi').members.every(row => row.order === undefined));
     assert.deepEqual(view.paths.get('path.upper-qi').members.map(row => row.role), Array(3).fill('proposed_realm'));
     for (const route of view.paths.get('path.soul').routes.filter(row => row.account === 'god-sustainment')) {
         assert.ok(view.profiles.has(route.to));
     }
+});
+
+test('indexes the sourced Qi bands and keeps exceptional and parallel states out of ordinary progression', () => {
+    const qc = readFileSync(new URL('../../qc-depth.js', import.meta.url), 'utf8');
+    const runtime = /const QC_BAND_STAGES = \[([^\]]+)\]/.exec(qc)[1].match(/[a-z]+/g);
+    const view = projection();
+    const qi = view.paths.get('path.qi');
+    const bands = qi.members.filter(row => row.parent === 'realm.qi-condensation' && row.presentation.position);
+    assert.deepEqual(bands.map(row => row.id.split('-').at(-1)), runtime);
+    assert.deepEqual(bands.map(row => row.presentation.position), [1, 2, 3, 4]);
+    assert.equal(bands.at(-1).presentation.kind, 'optional');
+    assert.equal(view.profiles.get('stage.qi-broken-core').presentation.kind, 'failure');
+    assert.equal(view.profiles.get('stage.qi-initial-core').presentation.kind, 'transition');
+    assert.equal(view.profiles.get('stage.body-inner-mid').presentation.group, 'Older soak account');
+    assert.equal(view.profiles.get('stage.soul-spirit-foundation').presentation.kind, 'preparation');
+    assert.ok(view.paths.get('path.soul').members.every(row => row.presentation?.kind !== 'sequence'));
+});
+
+test('distinguishes sourced challenges, explicit absence and unspecified information', () => {
+    const route = 'transition.qi-chamber-core';
+    const dataWithoutOrigin = structuredClone(data);
+    const origin = dataWithoutOrigin.claims.find(row => row.id === 'claim.cult-milestone-qi-chamber-core-origin');
+    origin.visibility.level = 'secret';
+    const limited = makeModel(dataWithoutOrigin);
+    const limitedView = cultivationView(limited, filters, layer(emptyWork(), limited));
+    const view = projection();
+    assert.deepEqual(view.routes.get(route).challenges.map(row => row.kind), ['transformation', 'heavenly']);
+    assert.deepEqual(limitedView.routes.get(route).challenges.map(row => row.kind), ['transformation']);
+    assert.deepEqual(view.routes.get('transition.soul-seed-to-birth').challenges.map(row => row.kind), ['none']);
+    assert.deepEqual(view.routes.get('transition.soul-birth-heart-demon').challenges.map(row => row.kind), ['mental']);
+    assert.deepEqual(view.routes.get('transition.body-vessel-rule').challenges, []);
+    assert.match(pick(view, [route]), /Internal transformation challenge, Heavenly tribulation/);
+});
+
+test('scoped breakthrough ideas remain local, appear in Focus and round-trip through v3', () => {
+    const id = 'transition.qi-chamber-core';
+    const work = emptyWork();
+    const record = {
+        id: 'idea.chamber-trial', attachments: [id], status: 'In development', text: 'What could a separate challenge test?',
+        breakthrough: { route: id, facet: 'trial', challenge: 'other' }
+    };
+    record.basis = layer(work).basis(record);
+    const saved = readWork(JSON.stringify({ ...work, ideas: [record] }), model);
+    assert.deepEqual(saved.ideas, [record]);
+    const all = { ...filters, knowledge: 'all' };
+    assert.deepEqual(portableWork(workingView(model, all, saved), saved), saved);
+    const view = cultivationView(model, filters, layer(saved));
+    const brief = pick(view, [id]);
+    assert.match(brief, /Tribulation or challenge · Proposed challenge: Other or custom challenge/);
+    assert.match(brief, /What could a separate challenge test/);
+    assert.equal(view.routes.get(id).challenges.length, 2);
+    assert.throws(() => readWork(JSON.stringify({ ...work, ideas: [{ ...record, attachments: [] }] }), model));
 });
 
 test('distinguishes two commitments for the Foundation-to-Core crossing and the Soul loss from design', () => {
@@ -130,6 +188,12 @@ test('checks stray references and compatible topology while allowing explicit re
     const redirect = structuredClone(data);
     redirect.entities.find(row => row.id === 'realm.qi-foundation').redirectTo = 'realm.qi-condensation';
     assert.throws(() => validateAtlas(redirect, schema, policy), /Duplicate cultivation identity/);
+    const stage = structuredClone(data);
+    stage.cultivation.ladders[0].members.find(item => item.entity === 'stage.qi-condensation-mid').presentation.position = 1;
+    assert.throws(() => validateAtlas(stage, schema, policy), /Duplicate cultivation identity or position/);
+    const challenge = structuredClone(data);
+    challenge.cultivation.ladders[0].transitions[1].challenges[0].claimIds = ['claim.cult-body-external-nature'];
+    assert.throws(() => validateAtlas(challenge, schema, policy), /Unknown cultivation claim|outside this route/);
 });
 
 test('redirected cultivation profiles retain their facets, routes, Focus and Sync findings', () => {
