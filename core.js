@@ -37,6 +37,7 @@ const createInitialGameState = () => ({
     basinTierBonus: 0,
     log: [],
     gameOver: false,
+    seclusionActivity: null,
     inCombat: false,
     defending: false,
     enemy: null,
@@ -1079,6 +1080,34 @@ const RUN_SAVE_KEY = 'xianxia_save';
 let saveFailure = null;
 let loadFailure = null;
 let loadingSave = false;
+let calendarSettlement = null;
+let calendarSaveGame = null;
+let calendarSavedAge = null;
+
+function isCalendarSettling() {
+    return calendarSettlement !== null;
+}
+
+// A live week or seclusion step can trigger renders and autosaves before its
+// rewards, project changes and world events have all finished settling.
+function checkpointCalendarSettlement(settle) {
+    if (isCalendarSettling()) return settle();
+    const checkpoint = { requested: false };
+    calendarSettlement = checkpoint;
+    let changed;
+    try {
+        changed = settle();
+    } finally {
+        calendarSettlement = null;
+    }
+    if (G.reincarnationIntent?.endType === 'bitter') persistRunEndIntent();
+    else if (changed || checkpoint.requested) saveState();
+    return changed;
+}
+
+function checkpointCalendarOnExit() {
+    if (G === calendarSaveGame && (G.ageMonths !== calendarSavedAge || saveFailure)) saveState();
+}
 
 function getSaveLoadDiagnostics() {
     return {
@@ -1112,8 +1141,12 @@ function saveState(options = {}) {
     if (!canMutateGame()) return false;
     if (loadingSave || loadFailure || !G.name) return false;
     if (typeof isLegacyReadBlocked === 'function' && isLegacyReadBlocked()) return false;
-    if (!options.writeReincarnationIntent && (G.reincarnationIntent
-        || (typeof isTimePlaybackSettling === 'function' && isTimePlaybackSettling()))) return false;
+    if (!options.writeReincarnationIntent && G.reincarnationIntent) return false;
+    if (calendarSettlement) {
+        calendarSettlement.requested = true;
+        return false;
+    }
+    calendarSaveGame = G;
 
     let stage = 'serialize';
     try {
@@ -1139,6 +1172,7 @@ function saveState(options = {}) {
 
     if (saveFailure) showSaveFailure('');
     saveFailure = null;
+    calendarSavedAge = G.ageMonths;
     if (typeof commitSavedCarryPerk === 'function') commitSavedCarryPerk();
     return true;
 }
@@ -1196,17 +1230,34 @@ function loadState() {
         loadingSave = false;
     }
 
+    calendarSaveGame = G;
+    calendarSavedAge = G.ageMonths;
+    if (typeof clearTimePlaybackTimer === 'function') clearTimePlaybackTimer();
+    if (G.reincarnationIntent || G.gameOver || G.sectSuccessionActive
+        || (typeof isPlayerLifespanExhausted === 'function' && isPlayerLifespanExhausted())) {
+        discardPlayerCalendarWork();
+    }
     if (G.reincarnationIntent) return true;
     if (typeof commitSavedCarryPerk === 'function') commitSavedCarryPerk();
 
     // Settling activities can render or save. Run it only after migration commits, retaining
     // the existing attention checks and catch-up behavior.
     try {
+        if (typeof recoverLoadedSeclusion === 'function') recoverLoadedSeclusion();
         recoverLoadedPlayerActivity();
     } catch (error) {
         console.error('player activity catch-up failed', error);
     }
     return true;
+}
+
+function discardPlayerCalendarWork() {
+    G.seclusionActivity = null;
+    G.playerActivity = null;
+    if (!G.worldClock) return;
+    G.worldClock.project = null;
+    G.worldClock.stance = null;
+    G.worldClock.paused = true;
 }
 
 function migrateLoadedGameState(data) {
@@ -1408,5 +1459,6 @@ function recoverLoadedPlayerActivity() {
 function resetGame() {
     if (!canMutateGame()) return;
     localStorage.removeItem(RUN_SAVE_KEY);
+    calendarSaveGame = null;
     location.reload();
 }

@@ -355,7 +355,7 @@ function extractUntil(src, startName, nextName) {
     assert(core.includes('advanceSharedWorldTime') && quiet.includes('advanceSharedWorldTime'),
         'paid and quiet advances use the same calendar accounting entry point');
     assert(shared.includes('applySharedCalendarObligations'), 'shared spans apply the calendar obligations');
-    assert(quiet.includes('skipPassiveCirculation: true'), 'seclusion replaces ordinary passive circulation');
+    assert(seclusion.includes('skipPassiveCirculation: true'), 'seclusion replaces ordinary passive circulation');
     assert(!clock.includes('tickPassiveCultivationWeek'), 'the living calendar has no second passive payout');
     assert(seclusion.includes('applySeclusionYearGains'), 'seclusion keeps its own yearly cultivation hook');
     assert(!read('world-clock.js').includes('tickDwellingRent()'), 'clock week does not charge rent a second time');

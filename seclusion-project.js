@@ -12,6 +12,8 @@ const SECLUSION_EVENT_TEMPLATES = [
     { emoji: '🔔', text: 'Distant temple bells reach the cave — a reminder the jianghu still moves.' },
     { emoji: '✨', text: 'For one breath, the meridian map shines complete behind your eyelids.' }
 ];
+const SECLUSION_MONTHS_PER_YEAR = 12;
+const SECLUSION_TIME_EPSILON = 1e-8;
 
 function getSeclusionYearPresets() {
     const realm = typeof getEffectiveRealmTier === 'function' ? getEffectiveRealmTier() : (G.realmIdx || 0);
@@ -40,6 +42,10 @@ function getSeclusionBlockReason() {
     if (typeof isTimePlaybackActive === 'function' && isTimePlaybackActive()) {
         return 'You are already in long seclusion.';
     }
+    const busy = typeof getWorldClockBusyReason === 'function' ? getWorldClockBusyReason() : null;
+    if (busy) return busy;
+    const attention = getPlayerTimeAttention();
+    if (attention) return attention;
     if (typeof getYearsRemaining === 'function' && getYearsRemaining() !== Infinity && getYearsRemaining() < 5) {
         return 'Too little lifespan left for long seclusion.';
     }
@@ -65,7 +71,7 @@ function pickSeclusionEvents(yearsTarget) {
     return events.sort((a, b) => a.year - b.year);
 }
 
-function applySeclusionYearGains(yearFraction = 1, partial = false, support) {
+function applySeclusionYearGains(yearFraction = 1, partial = false, support, track) {
     if (typeof runCultivateSession !== 'function') return;
     // Quiet growth — a fraction of a normal cultivate, no spam logs
     const prevDefer = G._deferringLogs;
@@ -76,13 +82,14 @@ function applySeclusionYearGains(yearFraction = 1, partial = false, support) {
         runCultivateSession({
             extraMult: 0.22,
             yieldScale: yearFraction,
+            track,
             sectCultivationMult: support?.sectMult,
             circulationOnly: partial,
             logPrefix: 'Seclusion',
             silent: true
         });
         if (typeof applySeclusionYearBandProgress === 'function') {
-            applySeclusionYearBandProgress(yearFraction, support?.mult);
+            applySeclusionYearBandProgress(yearFraction, support?.mult, track);
         }
     } finally {
         G._deferringLogs = prevDefer;
@@ -126,83 +133,173 @@ function openSeclusionPicker() {
 }
 
 function startSeclusionProject(years) {
+    if (!canMutateGame()) return false;
     const block = getSeclusionBlockReason();
     if (block) {
         addLog(`🗻 ${block}`);
         fullRender();
-        return;
+        return false;
     }
     years = Math.max(1, Math.floor(years || 10));
     const remain = typeof getYearsRemaining === 'function' ? getYearsRemaining() : Infinity;
     if (remain !== Infinity) years = Math.min(years, Math.max(1, remain - 1));
 
-    const startAge = G.ageMonths || 0;
-    const events = pickSeclusionEvents(years);
+    const activity = {
+        id: 'long_seclusion',
+        label: 'Long seclusion',
+        target: getFocusTrack(),
+        runId: typeof ensureRunId === 'function' ? ensureRunId() : G.runId ?? null,
+        leaderGeneration: G.sect?.leaderGeneration || 1,
+        status: 'running',
+        startedAtMonths: G.ageMonths,
+        durationMonths: years * SECLUSION_MONTHS_PER_YEAR,
+        elapsedMonths: 0,
+        settledMonths: 0,
+        yearsDone: 0,
+        cultivationSupport: {},
+        events: pickSeclusionEvents(years)
+    };
+    checkpointCalendarSettlement(() => {
+        clearWorldClockStance(true);
+        setWorldClockPaused(true);
+        G.seclusionActivity = activity;
+        return true;
+    });
+    restoreTimePlaybackOverlay();
+    scheduleNextPlaybackTick();
+    return true;
+}
 
-    if (typeof startTimePlayback !== 'function') {
-        addLog('🗻 Time playback unavailable.');
+function isSeclusionOwner(activity) {
+    return activity.runId === (G.runId ?? null)
+        && activity.leaderGeneration === (G.sect?.leaderGeneration || 1);
+}
+
+function getSeclusionHighlights(activity) {
+    return activity.events.filter(event => event.year <= activity.yearsDone).map(event => ({
+        ...event,
+        ageMonths: activity.startedAtMonths + event.year * SECLUSION_MONTHS_PER_YEAR
+    }));
+}
+
+function recoverLoadedSeclusion() {
+    const activity = G.seclusionActivity;
+    if (!activity) return;
+    const { id, target, durationMonths, startedAtMonths, elapsedMonths, settledMonths,
+        yearsDone, status, cultivationSupport, events } = activity;
+    const unsettled = elapsedMonths - settledMonths;
+    const sampled = cultivationSupport?.months ?? 0;
+    if (id !== 'long_seclusion' || !isSeclusionOwner(activity)
+        || !['dantian', 'vessel', 'spirit'].includes(target) || !['paused', 'running'].includes(status)
+        || ![startedAtMonths, elapsedMonths, settledMonths, durationMonths].every(Number.isFinite)
+        || !Number.isInteger(yearsDone) || yearsDone < 0 || settledMonths !== yearsDone * SECLUSION_MONTHS_PER_YEAR
+        || unsettled < 0 || unsettled >= SECLUSION_MONTHS_PER_YEAR || elapsedMonths >= durationMonths
+        || durationMonths % SECLUSION_MONTHS_PER_YEAR !== 0
+        || Math.abs(G.ageMonths - startedAtMonths - elapsedMonths) > SECLUSION_TIME_EPSILON
+        || !Number.isFinite(sampled) || Math.abs(sampled - unsettled) > SECLUSION_TIME_EPSILON
+        || (sampled > 0 && !['weighted', 'sect', 'combined'].every(key => Number.isFinite(cultivationSupport[key])))
+        || !Array.isArray(events) || events.some(event => !Number.isInteger(event?.year)
+            || typeof event.text !== 'string' || typeof event.emoji !== 'string')
+        || G.worldClock?.project || G.playerActivity) {
+        G.seclusionActivity = null;
         return;
     }
+    activity.status = 'paused';
+    G.worldClock.paused = true;
+    const interruption = getPlayerTimeAttentionDetails()[0];
+    if (interruption) {
+        checkpointCalendarSettlement(() => finishSeclusionActivity(activity, 'interrupted', interruption));
+    }
+}
 
-    startTimePlayback({
-        years,
-        activity: 'Long seclusion',
-        events,
-        speed: 1,
-        recordCultivationSupport: true,
-        onYear: (_year, _state, support) => applySeclusionYearGains(1, false, support),
-        onPartialYear: (fraction, support) => applySeclusionYearGains(fraction, true, support),
-        onComplete: (snap) => finishSeclusionProject(snap, startAge)
+function advanceSeclusionActivity(activity, budgetMonths = SECLUSION_MONTHS_PER_YEAR) {
+    if (!canMutateGame() || G.seclusionActivity !== activity || activity.status !== 'running'
+        || !isSeclusionOwner(activity) || !(budgetMonths > 0)) return;
+    checkpointCalendarSettlement(() => {
+        const toYearEnd = SECLUSION_MONTHS_PER_YEAR - (activity.elapsedMonths - activity.settledMonths);
+        const months = Math.min(budgetMonths, toYearEnd);
+        const result = advanceSharedWorldTime(months, activity.label, {
+            quiet: true,
+            skipPassiveCirculation: true,
+            seclusionActivity: activity,
+            onInterval: elapsed => recordCultivationSupport(activity.cultivationSupport, elapsed)
+        });
+        activity.elapsedMonths += result.elapsed;
+        if (G.gameOver || G.sectSuccessionActive || !isSeclusionOwner(activity)) {
+            return finishSeclusionActivity(activity, 'death', result.reason);
+        }
+        if (!result.complete) return finishSeclusionActivity(activity, 'interrupted', result.reason);
+        if (months >= toYearEnd) {
+            const support = getRecordedCultivationSupport(activity.cultivationSupport);
+            applySeclusionYearGains(1, false, support, activity.target);
+            activity.yearsDone++;
+            activity.settledMonths = activity.yearsDone * SECLUSION_MONTHS_PER_YEAR;
+            activity.elapsedMonths = activity.settledMonths;
+            activity.cultivationSupport = {};
+            if (activity.settledMonths >= activity.durationMonths) return finishSeclusionActivity(activity, 'complete');
+        }
+        return result.elapsed > 0;
     });
 }
 
-function finishSeclusionProject(snap, startAgeMonths) {
-    const yearsDone = snap.yearsDone || 0;
-    const elapsed = snap.elapsedMonths ?? yearsDone * 12;
-    const duration = formatDuration(elapsed);
-    const startY = Math.floor((startAgeMonths || 0) / 12);
+function finishSeclusionActivity(activity, reason, interruption) {
+    if (G.seclusionActivity !== activity) return false;
+    const unsettled = activity.elapsedMonths - activity.settledMonths;
+    if (reason !== 'death' && unsettled > SECLUSION_TIME_EPSILON) {
+        const support = getRecordedCultivationSupport(activity.cultivationSupport);
+        applySeclusionYearGains(Math.min(1, unsettled / SECLUSION_MONTHS_PER_YEAR), true, support, activity.target);
+    }
+    G.seclusionActivity = null;
+    clearTimePlaybackTimer();
+    hideTimePlaybackOverlay();
+    if (typeof updatePhoneOverlayBack === 'function') updatePhoneOverlayBack();
+    finishSeclusionProject(activity, reason, interruption);
+    return true;
+}
+
+function finishSeclusionProject(activity, reason, interruption) {
+    const duration = formatDuration(activity.elapsedMonths);
+    const startY = Math.floor(activity.startedAtMonths / 12);
     const endY = Math.floor((G.ageMonths || 0) / 12);
-    const reason = snap.reason || 'complete';
-    const events = snap.shownEvents || [];
+    const events = getSeclusionHighlights(activity);
 
     let subtitle = `${duration} in seclusion (Age ${startY}–${endY}).`;
     if (reason === 'stopped') subtitle += ' You emerged early.';
     if (reason === 'death') subtitle += ' Lifespan ended in the grotto.';
     if (reason === 'interrupted') subtitle += ' An interruption ended your retreat.';
 
-    const saveDiary = () => {
-        if (typeof appendQuestJournalEntry === 'function') {
-            const beats = events.length
-                ? events.map(e => `Year ${e.year}: ${e.text}`).join(' ')
-                : 'The years passed without a mark worth carving.';
-            appendQuestJournalEntry({
-                kind: 'seclusion',
-                emoji: '🗻',
-                title: reason === 'complete' ? `Seclusion — ${duration}` : `Early emergence — ${duration}`,
-                objective: `Age ${startY}–${endY}. ${beats}`,
-                status: 'complete'
-            });
-        }
+    if (typeof appendQuestJournalEntry === 'function') {
+        const beats = events.length
+            ? events.map(e => `Year ${e.year}: ${e.text}`).join(' ')
+            : 'The years passed without a mark worth carving.';
+        appendQuestJournalEntry({
+            kind: 'seclusion',
+            emoji: '🗻',
+            title: reason === 'complete' ? `Seclusion — ${duration}` : `Early emergence — ${duration}`,
+            objective: `Age ${startY}–${endY}. ${beats}`,
+            status: 'complete',
+            endReason: reason,
+            interruption: interruption?.code ?? null
+        });
+    }
 
-        const logHtml = reason !== 'complete'
-            ? `<u><b>🗻 Seclusion ends after ${duration}</b></u> (Age ${startY}→${endY}).`
-            : `<u><b>🗻 Seclusion complete — ${duration}</b></u> (Age ${startY}→${endY}).`;
-        addLog({ html: logHtml, cls: 'log-seclusion-done' });
-
-        if ((reason === 'complete' || reason === 'stopped') && typeof triggerTutorial === 'function') triggerTutorial('first_cultivate');
-        fullRender();
-    };
+    const logHtml = reason !== 'complete'
+        ? `<u><b>🗻 Seclusion ends after ${duration}</b></u> (Age ${startY}→${endY}).`
+        : `<u><b>🗻 Seclusion complete — ${duration}</b></u> (Age ${startY}→${endY}).`;
+    addLog({ html: logHtml, cls: 'log-seclusion-done' });
 
     if ((reason === 'complete' || reason === 'stopped') && typeof showHighlightReelPopup === 'function') {
         showHighlightReelPopup({
             title: reason === 'stopped' ? '🗻 You emerge' : '🗻 Seclusion ends',
             subtitle,
             events,
-            onContinue: saveDiary
+            onContinue: () => {
+                if (typeof triggerTutorial === 'function') triggerTutorial('first_cultivate');
+                fullRender();
+            }
         });
-    } else {
-        saveDiary();
     }
+    fullRender();
 }
 
 function actionLongSeclusion() {

@@ -241,6 +241,26 @@ Quiet years still: felt in watch mode, not spam-written to the diary.
 - [ ] Sect tab: show sect age alongside player age?
 - [ ] True reincarnation / legacy: carry diary excerpts into next life?
 
+## Calendar remediation Phase 3
+
+Long seclusion stores its chosen cultivation focus, start date, duration,
+elapsed and settled time, current year's support, and chosen story beats.
+Remaining time comes from the duration and elapsed time. Reload opens the
+retreat paused with Resume and Emerge available. Closed time never advances.
+The playback timer and speed are presentation state and start fresh on load.
+
+Each yearly checkpoint includes the world changes and cultivation gains for
+that year. An attention event still ends the retreat and grants proportional
+circulation for the unfinished year. Death and succession end the retreat
+without that partial reward. Completion and early emergence write the diary
+receipt when they settle, so it survives a reload before the player dismisses
+the highlight reel. Old saves without a retreat record load with the gains
+already in the save.
+
+The author still owns which future interruptions could suspend an activity
+for later resumption and how competing deadlines should take precedence.
+The current order follows the [shared calendar](time-npc-state-consistency.md).
+
 ## Implementation crumbs
 
 - `world-scheduler.js` — `processWorldTime`, `appendWorldChronicle`, chronicle batching
