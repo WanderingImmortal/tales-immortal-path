@@ -8,6 +8,16 @@
 | **Chat / PR** | Owner 2026-09-28 — Celestial Avatar; Soul Root [PR #149](https://github.com/WanderingImmortal/tales-immortal-path/pull/149); body upper ladder [PR #148](https://github.com/WanderingImmortal/tales-immortal-path/pull/148) |
 | **Updated** | 2026-10-14 |
 
+## Author direction — 2026-12-05: Nascent Soul
+
+Source: author playtest/design conversation, 2026-12-05. Accepted direction, not implemented.
+
+The Golden Core transforms into a Nascent Soul: a Qi-born spiritual avatar, not an actual second soul or independently conscious person. It resides in the dantian and is fundamentally tied to the physical body. Limited externalisation is possible. If the body is destroyed, the avatar can temporarily sustain the cultivator's existence, but cannot sustain itself for long without a host. Possession of another body is possible as a desperate survival measure, not routine travel or a consequence-free second life.
+
+This clarifies the earlier Qi-born avatar distinction and preserves Soul cultivation as development of the actual soul. Exact survival duration, possession mechanics, compatibility, lifespan, injury and cultivation consequences, and Nascent Soul realm progression remain unresolved. The existing [Celestial Avatar design](celestial-avatar.md) already describes maturation, merging back into the cultivator and outward projection; retain it rather than treating today's discussion as a replacement. Reconcile its inheritance and progression details with the revised core design later. No changes to the ladder, names or lifespan bands are authorised by this entry.
+
+---
+
 ## Design ship readiness (owner 2026-10-14)
 
 **Question:** Can we treat nine realms as the scaffold everything else sketches against?

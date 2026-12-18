@@ -8,6 +8,20 @@
 | **Chat / PR** | Cloud agent planning chat, 2026-07-18 |
 | **Updated** | 2026-07-22 (cross-link: P2 nature stamp hooks today’s Seal; redesign integrates later) |
 
+## Author direction — 2026-12-05: liquid Qi and foundation quality
+
+Source: author playtest/design conversation, 2026-12-05. Accepted direction, not implemented.
+
+- Qi Condensation is gathering, purifying and compressing gaseous Qi. Preparation matters, but an established foundation does not yet exist. First successful drop of liquid Qi marks entry into Foundation Establishment.
+- FE is accumulation and purification of liquid Qi in preparation for forming a solid Golden Core. Foundation is the accumulated preparation, not a literal cradle or separate constructed organ. Its quality is folded into the resulting core.
+- Further purification has diminishing returns. Gathering more liquid Qi is legitimate; controlling larger quantities becomes harder. Time, resources, control and the requirements of the intended core formation method determine whether further preparation is worthwhile. Ordinary methods need not reward extreme preparation as exceptional methods do.
+- Remove arbitrary sacrifice of spare techniques for foundation refinement. Knowledge is useful through study, not destruction (see [manuals framework](cultivation-manuals-framework.md#author-direction--2026-12-05-study-and-breakthrough-methods)).
+- Root, Flow and Stability should not remain interchangeable foundation currencies merely because they exist today. Candidate mapping (not final mechanics): Root derived from accumulated essence quantity/quality rather than independently farmed; Flow acquired circulation efficiency; Stability control of essence and resistance to deviation. Exact measures and whether Root survives as a label remain open.
+
+Reconciliation: this direction replaces the literal pillar-building interpretation in the older journey below, but does not yet settle the FE seal's existence/timing, nature stamp or method lock, meridian gates, tribulation/limbo sequence, numerical thresholds, or migration of existing pillar values. Preserve those earlier decisions pending explicit reconciliation. Core outcomes are owned by [Golden Core journey](golden-core-cultivation-journey.md#author-direction--2026-12-05-core-formation-and-expansion).
+
+---
+
 ## Intent
 
 Foundation Establishment should feel like its own journey: gather qi, refine/condense quality, stabilise into a foundation, **seal** it — done. Leaving FE means **Initial Core Formation** — the cultivator forms their nascent golden core, which **triggers** heavenly tribulation. Until tribulation is survived, they occupy a **pseudo-realm** (core formed but not heaven-accepted). Success → officially **Golden Core** realm.

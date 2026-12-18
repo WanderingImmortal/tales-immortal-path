@@ -8,6 +8,14 @@
 | **Chat / PR** | [PR #55](https://github.com/WanderingImmortal/tales-immortal-path/pull/55); follow-up `cursor/technique-nature-manuals` |
 | **Updated** | 2026-07-25 (owner: test manuals for non-plain natures; sword sharper aura in NPC talk; skip meridian-wash; combat % playtest later) |
 
+## Author direction — 2026-12-05: reconciliation
+
+See the accepted direction in [FE redesign](qi-foundation-establishment-redesign.md#author-direction--2026-12-05-liquid-qi-and-foundation-quality), [Golden Core journey](golden-core-cultivation-journey.md#author-direction--2026-12-05-core-formation-and-expansion), and [manuals framework](cultivation-manuals-framework.md#author-direction--2026-12-05-study-and-breakthrough-methods).
+
+Foundation preparation is realised through core quality; element and variant are distinct from quality. Study is distinct from adopting a method. The earlier FE stamp and hard lock remain accepted rules whose placement and relationship to new core formation methods need explicit reconciliation. No casual method swapping, removal of meridian-wash, changes to energy infrastructure or grade ladder are authorised. No gameplay implementation is claimed.
+
+---
+
 ## Intent
 
 Cultivation runs **through** one primary **cultivation method**. At Foundation Establishment **Seal / Consolidate**, that method stamps a foundation **nature** (what kind of foundation you forged) and **locks** the path. Method **grade** (crude → peerless) is how well the road was taught — it owns **cultivate speed**, not a second hard realm cap (roots already hard-cap innate height).

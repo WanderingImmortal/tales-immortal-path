@@ -8,6 +8,21 @@
 | **Chat / PR** | Cloud agent brainstorm, 2026-07-21 |
 | **Updated** | 2026-07-21 |
 
+## Author direction — 2026-12-05: core formation and expansion
+
+Source: author playtest/design conversation, 2026-12-05. Accepted direction, not implemented.
+
+- The Golden Core resides in the dantian and is formed by condensing accumulated liquid Qi into solid form. FE preparation is expressed in the resulting core rather than retained as a parallel foundation grind.
+- Distinguish quality, element and variant. A high-quality conventional Fire Core can differ from a Phoenix Court legacy core; an exotic variant is not automatically higher quality. A suitable formation method enables its particular outcome, with preparation requirements that make pursuing extraordinary foundations worthwhile.
+- Expansion is the measure of realm progress. Refinement is optional quality investment, with diminishing returns and/or rising resource costs; refining solid essence is harder or more costly than purifying liquid essence. Maintaining high purity during expansion requires more work, particularly toward the end of the realm. Early preparation pays off.
+- Candidate future esoteric path: a formation master engraving formations on their own core, with serious risk of core damage. Preserve as an idea, not a required feature or approved ability list.
+
+Reconciliation: the older sketch below explicitly says the core is untagged and makes late purification a progression stage. Those aspects are superseded by elemental cores and expansion-driven progression. Exact grade scale, capacity/output formulas, damage and repair rules, variant effects (including the illustrative Phoenix Rebirth Core name), consolidation/capstone, tribulation and substage thresholds remain open or retain their existing status. Do not infer changes to lifespan, domain or combat scaling from this entry.
+
+Next transformation: see [Nascent Soul clarification](nine-realm-ladder.md#author-direction--2026-12-05-nascent-soul).
+
+---
+
 ## Intent
 
 Golden Core should feel as fleshed out as Foundation Establishment: named **substages** inside idx 2, a **core quality** ladder (not elemental typing), and a clear capstone before Nascent Soul. The core is **condensed qi** — spirit root carries affinity; techniques carry element; the golden core carries **grade and condition**.
