@@ -2,7 +2,7 @@ import { AUTHORITY, resolveEntityId } from './model.mjs';
 import { visibleCultivationArt } from './cultivation-art.mjs';
 import { createCultivationSurface } from './cultivation-surface.mjs';
 import {
-    cultivationBrief, cultivationProposal, cultivationView, REALM_FACETS, REVIEW, ROLE, ROUTE_FACETS
+    CHALLENGE, cultivationBrief, cultivationProposal, cultivationView, REALM_FACETS, REVIEW, ROLE, ROUTE_FACETS, STAGE_PRESENTATION
 } from './cultivation.mjs';
 
 const pathTypes = { contemporary: 'Contemporary', historical: 'Historical', theoretical: 'Theoretical', alternative: 'Alternative' };
@@ -10,7 +10,7 @@ const routeTypes = { breakthrough: 'Breakthrough', alternative: 'Alternative rou
 const proposalTypes = { realm: 'New realm', state: 'Transitional state', substage: 'Substage', route: 'Alternative route' };
 
 export function createCultivation(model, options) {
-    const { planning, escape, sourceLinks, buttonEntity, select, addFocus, openBrief, openWork, createLayer, announce } = options;
+    const { planning, escape, sourceLinks, buttonEntity, select, addFocus, openBrief, openWork, editIdea, createLayer, announce } = options;
     const main = document.getElementById('cultivation-view');
     const toolbar = document.getElementById('cultivation-tools');
     const canvas = document.getElementById('cultivation-surface');
@@ -24,7 +24,7 @@ export function createCultivation(model, options) {
         [path.path, ...path.members.map(row => row.entity), ...path.transitions.map(row => row.id)]
             .map(id => resolveEntityId(model, id))));
     let path = 'all', showHistory = false, issueType = '', showArt = true, zoom = 100;
-    let projected, focus, selected, layer, filters, showLocal, sync, openArtwork, panelProfile, art = new Map();
+    let projected, focus, selected, layer, filters, showLocal, sync, openArtwork, panelProfile, expandedMilestone, art = new Map();
     const failedArtwork = new Set();
     const expanded = new Set();
 
@@ -82,7 +82,7 @@ export function createCultivation(model, options) {
         art = visibleCultivationArt(model, projected, showArt);
         for (const [id, image] of art) if (failedArtwork.has(image.url)) art.delete(id);
         if (artworkDialog.open && !art.has(openArtwork)) artworkDialog.close();
-        surface.update({ paths, expanded, showLocal, selected, focused: new Set(focus.ids), view: projected, art, fit });
+        surface.update({ paths, expanded, expandedMilestone, showLocal, selected, focused: new Set(focus.ids), view: projected, art, fit });
         document.getElementById('cultivation-empty').hidden = Boolean(paths.length);
         document.getElementById('projection-count').textContent = showHistory ? 'Historical & alternative' :
             `${paths.reduce((total, item) => total + item.members.filter(member => member.runtimeIndex !== undefined).length, 0)} realm positions`;
@@ -151,6 +151,25 @@ export function createCultivation(model, options) {
             </section>`;
     }
 
+    function facetContent(key, heading, item, evidence, local, open, isRoute) {
+        const challenges = key === 'trial' ? item.challenges ?? [] : [];
+        const associated = new Set(challenges.flatMap(row => row.evidence.map(claim => claim.id)));
+        const detail = (evidence ?? []).filter(claim => !associated.has(claim.id));
+        const ideaRows = isRoute ? local.filter(row => row.breakthrough?.facet === key) : [];
+        return `<details class="cultivation-facet profile-section" data-cultivation-facet="${key}" ${open ? 'open' : ''}>
+            <summary>${heading}</summary>
+            ${challenges.map(row => `<div class="cult-challenge" data-challenge-kind="${row.kind}">
+                <h4>${CHALLENGE[row.kind]}</h4>${row.evidence.map(cardClaim).join('')}</div>`).join('')}
+            ${detail.map(cardClaim).join('')}
+            ${!challenges.length && !detail.length ? '<p class="missing">Unspecified in the available evidence.</p>' : ''}
+            ${ideaRows.map(row => `<div class="cult-facet-idea">
+                <small>Local idea${row.breakthrough.challenge ? ' · Proposed ' + escape(CHALLENGE[row.breakthrough.challenge]) : ''}</small>
+                ${buttonEntity(row.id, row.text.slice(0, 100))}</div>`).join('')}
+            ${isRoute ? `<button type="button" class="text-button cult-facet-attach" data-cultivation="facet-idea"
+                data-facet="${key}" data-id="${escape(item.id)}">Attach idea to this aspect</button>` : ''}
+        </details>`;
+    }
+
     function drawPanel() {
         const openFacets = panelProfile === selected && new Set([...panel.querySelectorAll('[data-cultivation-facet][open]')]
             .map(details => details.dataset.cultivationFacet));
@@ -178,15 +197,17 @@ export function createCultivation(model, options) {
         const local = layer.attached(item.id).filter(row => row.text || row.target ||
             layer.records.has(item.id));
         panel.innerHTML = `<header class="profile-header">${backToCanvas()}<span class="micro">${escape(isPath ? pathTypes[item.kind] :
-            isRoute ? routeTypes[item.kind] : ROLE[item.role])}</span>
+            isRoute ? routeTypes[item.kind] : STAGE_PRESENTATION[item.presentation?.kind] ?? ROLE[item.role])}</span>
             <h2 tabindex="-1">${escape(item.label)}</h2>
             ${isRoute ? `<div class="cultivation-route-endpoints">${pick(item.from, name(item.from))} → ${pick(item.to, name(item.to))}</div>` : ''}
             <div class="cultivation-tags">${tags(item)}${projected.watched.has(item.id) ? '<span class="tag">Sync review</span>' : ''}</div>
+            ${isRoute ? `<p class="cult-challenge-summary">${escape(item.challenges.map(row => CHALLENGE[row.kind]).join(' · ') || 'Challenge unspecified')}</p>` : ''}
             <div class="profile-actions">
                 ${button(isPath ? 'Focus path' : 'Add to focus', 'focus', item.id)}
                 ${adjacent?.length > 1 ? button('Focus adjacent realms', 'adjacent', item.id) : ''}
                 ${button('Discussion brief', 'brief', item.id)}
                 ${members.length ? button(expanded.has(item.id) ? 'Collapse details on canvas' : 'Expand details on canvas', 'expand', item.id) : ''}
+                ${isRoute ? button(expandedMilestone === item.id ? 'Collapse milestone on canvas' : 'Expand milestone on canvas', 'expand', item.id) : ''}
                 <button type="button" class="quiet compact" data-attach="${escape(item.id)}">Attach idea or context</button>
                 ${button('New proposal', 'proposal', item.id)}
             </div></header>
@@ -194,10 +215,8 @@ export function createCultivation(model, options) {
             ${item.description ? `<p class="cultivation-local cultivation-local-text">${escape(item.description)}</p>` : ''}
             ${isPath && item.coverage === 'unknown' ? '<p class="missing">Progression unspecified.</p>' : ''}
             ${isPath ? item.evidence.filter(claim => !Object.values(facetClaims).flat().some(row => row.id === claim.id)).map(cardClaim).join('') : ''}
-            ${Object.entries(groups).map(([key, heading]) => `<details class="cultivation-facet profile-section" data-cultivation-facet="${key}"
-                ${(openFacets ? openFacets.has(key) : key === 'nature' || key === 'commitment' || isRoute && key === 'requirements') ? 'open' : ''}>
-                <summary>${heading}</summary>${facetClaims[key]?.length ? facetClaims[key].map(cardClaim).join('') :
-                    '<p class="missing">Unspecified in the available evidence.</p>'}</details>`).join('')}
+            ${Object.entries(groups).map(([key, heading]) => facetContent(key, heading, item, facetClaims[key], local,
+                openFacets ? openFacets.has(key) : key === 'nature' || key === 'commitment' || isRoute && key === 'trial', isRoute)).join('')}
             ${connected.length ? `<section class="profile-section"><h3>Breakthroughs</h3>${connected.map(route => pick(route.id, route.label)).join('')}</section>` : ''}
             <section class="profile-section"><h3>Issues</h3>${issueButtons(issuesFor(item.id)) || '<p class="missing">No issues in this view.</p>'}</section>
             ${local.length ? `<section class="profile-section"><h3>Local proposals &amp; ideas</h3>${local.map(row => buttonEntity(row.id, row.text?.slice(0,100) || row.label)).join('')}</section>` : ''}
@@ -308,9 +327,11 @@ export function createCultivation(model, options) {
     }
 
     function expand(id) {
-        if (!expanded.delete(id)) expanded.add(id);
+        if (projected.routes.has(id)) expandedMilestone = expandedMilestone === id ? undefined : id;
+        else if (!expanded.delete(id)) expanded.add(id);
         drawCanvas();
         drawPanel();
+        if (expandedMilestone === id) surface.revealMilestone(id);
     }
 
     function onClick(event) {
@@ -329,6 +350,7 @@ export function createCultivation(model, options) {
         } else if (action === 'focus') addFocus([id]);
         else if (action === 'brief') openBrief(id);
         else if (action === 'proposal') openProposal(id);
+        else if (action === 'facet-idea') editIdea(id, control.dataset.facet);
         else if (action === 'enlarge-art') openIllustration(id);
         else if (action === 'adjacent') {
             const member = projected.profiles.get(id);

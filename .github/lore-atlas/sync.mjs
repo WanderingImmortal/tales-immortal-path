@@ -47,7 +47,8 @@ function affected(data, sourceIds, entityIds, claimIds) {
                 }
             }
             for (const route of ladder.transitions) {
-                if (touches(route.claimIds) || entities.has(route.id)) {
+                if (touches(route.claimIds) || route.challenges?.some(challenge => touches(challenge.claimIds)) ||
+                    entities.has(route.id)) {
                     profiles.add(route.id);
                     profiles.add(route.from);
                     profiles.add(route.to);

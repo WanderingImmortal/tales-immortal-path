@@ -1,8 +1,9 @@
 import { bindSurface, svg } from './graph.mjs';
-import { ROLE } from './cultivation.mjs';
+import { CHALLENGE, ROLE, STAGE_PRESENTATION } from './cultivation.mjs';
 
-const laneWidth = 366, lanePitch = 380;
-const cardWidth = 202, cardHeight = 52, stageHeight = 38;
+const laneWidth = 392, detailSpace = 316;
+const cardWidth = 202, cardHeight = 52, stageWidth = 170, stageHeight = 48;
+const milestonePreviewWidth = 236;
 const pathColors = { 'path.qi': '#e1bd7d', 'path.body': '#83c6ae', 'path.soul': '#beb0e4' };
 const routeColors = { ordinary: '#a3c8b9', alternative: '#e2bc79', provisional: '#bfb0e8',
     recovery: '#8cbbd6', local: '#87d8b2' };
@@ -40,16 +41,21 @@ function bounds(lanes) {
         h: Math.max(...lanes.map(lane => lane.bottom)) - y };
 }
 
-function layout(paths, expanded, showLocal) {
+function layout(paths, expanded, expandedMilestone, showLocal) {
     const lanes = [], cards = new Map(), anchors = new Map(), roots = new Map();
+    let nextLane = 0;
     paths.forEach((path, index) => {
-        const x = path.kind === 'contemporary' && paths.length > 1
-            ? (['path.qi', 'path.body', 'path.soul'].indexOf(path.id) + 1 || index + 1) * lanePitch
-            : index % 3 * lanePitch;
         const historical = path.kind !== 'contemporary';
+        if (historical && index % 3 === 0) nextLane = 0;
+        const x = nextLane;
         const base = historical ? 0 : ({ 'path.qi': 16, 'path.body': -21, 'path.soul': 43 }[path.id] ?? 0);
-        const step = ({ 'path.qi': 97, 'path.body': 99, 'path.soul': 92 }[path.id] ?? 86);
+        const step = ({ 'path.qi': 101, 'path.body': 103, 'path.soul': 96 }[path.id] ?? 90);
         const members = path.members.filter(member => !member.local || showLocal);
+        const openStages = members.some(member => member.parent && member.parent !== path.id &&
+            (expanded.has(member.parent) || member.local));
+        const showMilestone = path.routes.some(route => route.id === expandedMilestone && (!route.local || showLocal));
+        const extra = (openStages ? detailSpace : 0) + (showMilestone ? milestonePreviewWidth + 30 : 0);
+        nextLane += laneWidth + extra + 14;
         const children = new Map();
         for (const member of members) {
             const parent = member.parent ?? path.id;
@@ -57,36 +63,73 @@ function layout(paths, expanded, showLocal) {
             children.get(parent).push(member);
         }
         let y = base;
-        const lane = { path, x, top: base - 145, bottom: base + cardHeight + 47, w: laneWidth, cards: [] };
-        const put = (item, left, top, w, h, parent, level, count = 0) => {
-            const card = { item, x: left, y: top, w, h, parent, level, count };
+        const lane = { path, x, top: base - 145, bottom: base + cardHeight + 47, w: laneWidth + extra,
+            cards: [], details: [], groups: [] };
+        const put = (item, left, top, w, h, level, count = 0) => {
+            const card = { item, x: left, y: top, w, h, level, count };
             cards.set(item.id, card);
             lane.cards.push(card);
             return card;
         };
+        const presentation = member => member.presentation?.kind ??
+            (member.role === 'threshold' ? 'threshold' : member.role === 'transitional_state' ? 'transition' : 'alternative');
+
         function placeChildren(parent, nearest, top, depth = 0, open = true) {
-            for (const member of children.get(parent) ?? []) {
-                const visible = open || member.local && cards.has(parent);
-                anchors.set(member.id, visible ? member.id : nearest);
-                if (visible) {
-                    put(member, x + 12 + Math.min(depth, 4) * 8, top, 144 - Math.min(depth, 4) * 8, stageHeight,
-                        nearest, depth + 1, children.get(member.id)?.length ?? 0);
-                    top -= stageHeight + 7;
+            const items = children.get(parent) ?? [];
+            const visible = items.filter(item => open || item.local && cards.has(parent));
+            for (const item of items) anchors.set(item.id, visible.includes(item) ? item.id : nearest);
+            const byPosition = new Map();
+            const sequenced = visible.filter(item => presentation(item) === 'sequence')
+                .sort((a, b) => (a.presentation.group ?? '').localeCompare(b.presentation.group ?? '') ||
+                    a.presentation.position - b.presentation.position);
+            const associated = visible.filter(item => presentation(item) !== 'sequence');
+            const stepY = stageHeight + 13;
+            let sequenceTop = top, associatedTop = top, exceptionalTop = top;
+            for (const [index, item] of sequenced.entries()) {
+                const { group = '', position } = item.presentation;
+                const left = x + 186 + Math.min(depth, 3) * 7;
+                put(item, left, sequenceTop, stageWidth, stageHeight, depth + 1, children.get(item.id)?.length ?? 0);
+                const previous = byPosition.get(JSON.stringify([group, position - 1]));
+                lane.details.push({ from: previous ?? nearest, to: item.id, kind: previous ? 'sequence' : 'component' });
+                byPosition.set(JSON.stringify([group, position]), item.id);
+                sequenceTop -= stepY;
+                // Print the account once, above its highest shown step.
+                const next = sequenced[index + 1];
+                if (group && next?.presentation.group !== group) {
+                    lane.groups.push({ x: left, y: sequenceTop + 3, text: group });
+                    sequenceTop -= 12;
                 }
-                top = placeChildren(member.id, visible ? member.id : nearest, top, depth + 1,
-                    visible && expanded.has(member.id));
             }
-            return top;
+            for (const item of associated) {
+                const kind = presentation(item);
+                const split = !sequenced.length && ['failure','recovery'].includes(kind);
+                const sequencePosition = item.presentation?.position;
+                const predecessor = sequencePosition && byPosition.get(JSON.stringify([item.presentation?.group ?? '', sequencePosition - 1]));
+                if (predecessor) associatedTop = Math.min(associatedTop, cards.get(predecessor).y - stepY);
+                const left = x + (sequenced.length || split ? 12 : 186) + Math.min(depth, 3) * 7;
+                put(item, left, split ? exceptionalTop : associatedTop, stageWidth, stageHeight,
+                    depth + 1, children.get(item.id)?.length ?? 0);
+                lane.details.push({ from: predecessor || nearest, to: item.id, kind });
+                if (split) exceptionalTop -= stepY;
+                else associatedTop -= stepY;
+            }
+            let next = Math.min(sequenceTop, associatedTop, exceptionalTop);
+            for (const item of items) {
+                const shown = visible.includes(item);
+                next = placeChildren(item.id, shown ? item.id : nearest, next, depth + 1, shown && expanded.has(item.id));
+            }
+            return next;
         }
+
         const ordered = [...children.get(path.id) ?? []].sort((a, b) =>
             (a.order ?? Infinity) - (b.order ?? Infinity) || a.label.localeCompare(b.label));
         for (const item of ordered) {
             const descendants = children.get(item.id) ?? [];
-            put(item, x + 63, y, cardWidth, cardHeight, undefined, 0, descendants.length);
+            put(item, x + 63 + (openStages ? detailSpace : 0), y, cardWidth, cardHeight, 0, descendants.length);
             if (!roots.has(path.id)) roots.set(path.id, item.id);
             anchors.set(item.id, item.id);
-            const top = placeChildren(item.id, item.id, y - stageHeight - 9, 0, expanded.has(item.id));
-            y = Math.min(y - step, top - 21);
+            const top = placeChildren(item.id, item.id, y - stageHeight - 10, 0, expanded.has(item.id));
+            y = Math.min(y - step, top - 24);
         }
         lane.top = Math.min(lane.top, y - 13);
         lanes.push(lane);
@@ -100,7 +143,9 @@ function layout(paths, expanded, showLocal) {
             for (const lane of row) {
                 lane.top += offset;
                 lane.bottom += offset;
+
                 for (const card of lane.cards) card.y += offset;
+                for (const group of lane.groups) group.y += offset;
             }
             bottom = Math.max(...row.map(lane => lane.bottom));
         }
@@ -119,11 +164,22 @@ function layout(paths, expanded, showLocal) {
             const slot = slots.get(key) ?? 0;
             if (!straight) slots.set(key, slot + 1);
             const geometry = routeGeometry(from, to, straight, slot);
-            edges.push({ ...geometry, route, kind });
-            lane.w = Math.max(lane.w, geometry.x - lane.x + 18);
+            const previewX = Math.max(from.x + from.w, to.x + to.w, geometry.x) + 57;
+            edges.push({ ...geometry, route, kind, previewX });
+            lane.w = Math.max(lane.w, geometry.x - lane.x + 20,
+                route.id === expandedMilestone ? previewX + milestonePreviewWidth - lane.x + 12 : 0);
         }
     }
     return { lanes, cards, edges, roots };
+}
+
+function stageConnection(from, to, kind) {
+    if (kind === 'sequence') {
+        const x = to.x + to.w / 2;
+        return `M${x} ${from.y}V${to.y + to.h + 1}`;
+    }
+    const x = to.x + to.w * (kind === 'failure' ? .25 : .72), y = to.y + to.h;
+    return `M${from.x} ${from.y + from.h / 2}H${x}V${y}`;
 }
 
 function routeGeometry(from, to, straight, slot) {
@@ -131,7 +187,7 @@ function routeGeometry(from, to, straight, slot) {
         const x = from.x + from.w / 2, y = (from.y + to.y + to.h) / 2;
         return { d: `M${x} ${from.y}V${to.y + to.h + 1}`, x, y };
     }
-    if (Math.abs(from.x - to.x) > laneWidth / 2) {
+    if (from.item.path !== to.item.path) {
         const left = from.x < to.x;
         const start = left ? from.x + from.w : from.x;
         const end = left ? to.x : to.x + to.w;
@@ -141,7 +197,7 @@ function routeGeometry(from, to, straight, slot) {
     }
     const a = from.x + from.w, b = to.x + to.w;
     const y1 = from.y + from.h / 2, y2 = to.y + to.h / 2;
-    const bend = Math.max(a, b) + 24 + slot * 22;
+    const bend = Math.max(a, b) + 24 + slot * 28;
     const y = (y1 + y2) / 2 + (slot % 2 ? 7 : -7);
     return { d: `M${a} ${y1}C${bend} ${y1} ${bend} ${y1} ${bend} ${y1 + (y2 - y1) / 3}
         V${y2 - (y2 - y1) / 3}C${bend} ${y2} ${bend} ${y2} ${b + 1} ${y2}`, x: bend, y };
@@ -187,9 +243,11 @@ function drawCard(card, lane, options) {
     const { selected, focused, expanded, art, view } = options;
     const marks = indicators(item, view);
     const label = (item.local ? 'Local proposal · ' : '') + item.label;
-    const role = ROLE[item.role];
+    const presentation = item.presentation?.kind;
+    const role = STAGE_PRESENTATION[presentation] ?? ROLE[item.role];
     const group = svg('g', { transform: `translate(${x} ${y})`, 'data-entity': item.id,
         'data-cultivation-card': item.id, 'data-role': item.role, 'data-local': Boolean(item.local),
+        ...(presentation && { 'data-presentation': presentation }),
         'aria-label': label, 'aria-pressed': item.id === selected, tabindex: 0, role: 'button', class: 'cult-node' });
     group.append(svg('title', {}, [label, role, ...marks.values()].join(' · ')),
         svg('rect', { width: w, height: h, rx: level ? 6 : 9, class: 'cult-node-box' }),
@@ -197,11 +255,12 @@ function drawCard(card, lane, options) {
     const image = art.get(item.id);
     const availableWidth = w - (image ? 64 : count ? 43 : 26);
     const words = lines(item.label, availableWidth, level ? '610 13px system-ui' : '650 17px system-ui');
-    const start = words.length === 1 ? h / 2 + (level ? 4 : 3) : h / 2 - 4;
+    const start = level ? (words.length === 1 ? 21 : 14) : words.length === 1 ? h / 2 + 3 : h / 2 - 4;
     const captions = svg('g');
     words.forEach((value, i) => captions.append(text(13, start + i * (level ? 13 : 16), value,
         level ? 'cult-stage-label' : 'cult-node-label')));
     group.append(captions);
+    if (presentation) group.append(text(13, h - 6, role, 'cult-stage-detail'));
     if (!level && words.length === 1 && (item.role !== 'realm' || item.local)) {
         group.append(text(13, h - 7, item.local ? 'Local proposal' : role, 'cult-node-detail'));
     }
@@ -232,34 +291,75 @@ function drawCard(card, lane, options) {
     return group;
 }
 
+
+const challengeSymbols = { heavenly: 'ϟ', transformation: '◈', mental: '◉', dao: '✦', other: '•', none: '−' };
+
 function drawEdge(edge, options) {
     const { route, kind, d, x, y } = edge;
     const marks = indicators(route, options.view);
+    const types = route.challenges.map(row => CHALLENGE[row.kind]);
+    const challengeLabel = types.length ? types.join(' · ') : 'Challenge unspecified';
     const label = `${route.label} · ${routeNames[kind]}`;
     const group = svg('g', { 'data-edge': route.id, 'data-kind': kind, 'aria-pressed': route.id === options.selected,
-        'aria-label': label, class: 'cult-route', tabindex: 0, role: 'button' });
-    group.append(svg('title', {}, [label, ...marks.values()].join(' · ')),
+        'aria-label': label, 'aria-description': challengeLabel, class: 'cult-route', tabindex: 0, role: 'button' });
+    group.append(svg('title', {}, [label, challengeLabel, ...marks.values()].join(' · ')),
         svg('path', { d, class: 'cult-route-hit' }),
         svg('path', { d, class: 'cult-route-line', stroke: routeColors[kind], 'marker-end': `url(#cultivation-arrow-${kind})` }),
-        svg('circle', { cx: x, cy: y, r: 11, class: 'cult-route-port-hit' }),
-        svg('circle', { cx: x, cy: y, r: 3.9, class: 'cult-route-port', stroke: routeColors[kind] }));
-    drawMarks(group, marks, x + 13, y - 7, -8);
-    const [short] = lines(route.label, 136, '600 10px system-ui', 1);
-    const w = Math.ceil(m.measureText(short).width) + 12;
-    const caption = svg('g', { class: 'cult-route-caption', transform: `translate(${x} ${y})` });
-    caption.append(svg('rect', { x: 9, y: -8, width: w, height: 16, rx: 4 }), text(15, 3.7, short, 'cult-route-label'));
-    group.append(caption);
+        svg('circle', { cx: x, cy: y, r: 13, class: 'cult-route-port-hit' }),
+        svg('path', { d: `M${x} ${y - 11}l12 11-12 11-12-11Z`, class: 'cult-milestone',
+            stroke: routeColors[kind] }));
+    const symbol = types.length > 1 ? '⁺' : challengeSymbols[route.challenges[0]?.kind];
+    if (symbol) group.append(text(x, y + 3.5, symbol, 'cult-milestone-symbol', { 'text-anchor': 'middle' }));
+    drawMarks(group, marks, x + 15, y - 10, -8);
+    if (route.id !== options.expandedMilestone) {
+        const [short] = lines(route.label, 138, '650 11px system-ui', 1);
+        const w = Math.ceil(m.measureText(short).width) + 13;
+        const caption = svg('g', { class: 'cult-route-caption', transform: `translate(${x} ${y})` });
+        caption.append(svg('rect', { x: 13, y: -9, width: w, height: 18, rx: 4 }),
+            text(19, 4, short, 'cult-route-label'));
+        group.append(caption);
+    }
+    return group;
+}
+
+function drawMilestoneToggle(edge, options) {
+    if (edge.route.id !== options.selected && edge.route.id !== options.expandedMilestone) return null;
+    const { x, y, route } = edge;
+    const expanded = route.id === options.expandedMilestone;
+    const toggle = svg('g', { 'data-stage-toggle': route.id, tabindex: 0, role: 'button', 'aria-expanded': expanded,
+        'aria-label': `${expanded ? 'Collapse' : 'Expand'} milestone ${route.label}`, class: 'cult-node-toggle cult-milestone-toggle' });
+    toggle.append(svg('rect', { x: x - 11, y: y + 13, width: 22, height: 18, rx: 4 }),
+        text(x, y + 27, expanded ? '−' : '+', 'cult-toggle-label', { 'text-anchor': 'middle' }));
+    return toggle;
+}
+
+function drawMilestonePreview(edge, options) {
+    const { route, x, y, previewX } = edge;
+    const group = svg('g', { 'data-milestone-preview': route.id, class: 'cult-milestone-preview' });
+    const categories = route.challenges.length ? route.challenges.map(row => CHALLENGE[row.kind]) : ['Challenge unspecified'];
+    const commitment = options.view.facets(route.id).commitment?.[0]?.object.value;
+    const body = commitment ? lines(commitment, milestonePreviewWidth - 28, '12px system-ui', 3) : [];
+    const height = 41 + categories.length * 19 + body.length * 15 + (body.length ? 12 : 0);
+    const top = y - height / 2;
+    group.append(svg('path', { d: `M${x + 14} ${y}H${previewX}`, class: 'cult-detail-line' }),
+        svg('rect', { x: previewX, y: top, width: milestonePreviewWidth, height, rx: 8 }));
+    group.append(text(previewX + 13, top + 22, lines(route.label, milestonePreviewWidth - 27, '650 14px system-ui', 1)[0],
+        'cult-preview-title'));
+    categories.forEach((category, index) => group.append(text(previewX + 13, top + 44 + index * 19,
+        category, 'cult-preview-detail')));
+    body.forEach((line, index) => group.append(text(previewX + 13, top + 48 + categories.length * 19 + index * 15,
+        line, 'cult-preview-detail')));
     return group;
 }
 
 export function createCultivationSurface(surface, handlers) {
     const scene = svg('g', { class: 'cult-scene' });
-    const backdrop = svg('g'), connectors = svg('g'), cards = svg('g');
-    scene.append(backdrop, connectors, cards);
+    const backdrop = svg('g'), connectors = svg('g'), cards = svg('g'), overlays = svg('g');
+    scene.append(backdrop, connectors, cards, overlays);
     surface.append(markerDefs(), scene);
     let drawing, options, camera = { x: 0, y: 0, scale: 1 };
     let size = { w: 0, h: 0 }, frame, pendingView = 'initial';
-    let things = new Map();
+    let things = new Map(), milestones = new Map();
 
     function transform() {
         frame = undefined;
@@ -321,11 +421,13 @@ export function createCultivationSurface(surface, handlers) {
     function update(next) {
         const active = surface.contains(document.activeElement) ? document.activeElement : null;
         options = next;
-        drawing = layout(next.paths, next.expanded, next.showLocal);
+        drawing = layout(next.paths, next.expanded, next.expandedMilestone, next.showLocal);
         things = new Map();
+        milestones = new Map();
         backdrop.replaceChildren();
         connectors.replaceChildren();
         cards.replaceChildren();
+        overlays.replaceChildren();
         for (const lane of drawing.lanes) {
             const { path, x, top, bottom, w } = lane;
             const color = pathColors[path.id] ?? '#adbdc3';
@@ -340,13 +442,14 @@ export function createCultivationSurface(surface, handlers) {
             else if (path.kind === 'contemporary') heading.append(text(x + w - 22, bottom - 15, '↑ ASCENSION', 'cult-lane-note', { 'text-anchor': 'end' }));
             things.set(path.id, { x: x + w / 2, y: top + 36 });
             cards.append(heading);
+            for (const detail of lane.details) {
+                const from = drawing.cards.get(detail.from), to = drawing.cards.get(detail.to);
+                backdrop.append(svg('path', { d: stageConnection(from, to, detail.kind),
+                    'data-stage-from': detail.from, 'data-stage-to': detail.to, 'data-stage-connection': detail.kind,
+                    class: 'cult-detail-line', ...(detail.kind === 'sequence' && { 'marker-end': 'url(#cultivation-arrow-ordinary)' }) }));
+            }
+            for (const group of lane.groups) cards.append(text(group.x, group.y, group.text, 'cult-stage-group'));
             for (const card of lane.cards) {
-                const parent = drawing.cards.get(card.parent);
-                if (parent) {
-                    const sx = parent.x + 8, sy = parent.y + parent.h / 2;
-                    const tx = card.x + card.w / 2, ty = card.y + card.h;
-                    backdrop.append(svg('path', { d: `M${sx} ${sy}H${tx}V${ty}`, class: 'cult-detail-line' }));
-                }
                 cards.append(drawCard(card, lane, options));
                 things.set(card.item.id, { x: card.x + card.w / 2, y: card.y + card.h / 2 });
             }
@@ -354,6 +457,13 @@ export function createCultivationSurface(surface, handlers) {
         for (const edge of drawing.edges) {
             connectors.append(drawEdge(edge, options));
             things.set(edge.route.id, edge);
+            const toggle = drawMilestoneToggle(edge, options);
+            if (edge.route.id === options.expandedMilestone) {
+                const preview = drawMilestonePreview(edge, options);
+                overlays.append(preview);
+                milestones.set(edge.route.id, preview);
+            }
+            if (toggle) overlays.append(toggle);
         }
         if (active) {
             const key = ['stageToggle', 'entity', 'edge'].find(key => active.dataset[key]);
@@ -382,5 +492,15 @@ export function createCultivationSurface(surface, handlers) {
         ignores: target => Boolean(target.closest('[data-stage-toggle]')),
         handlers: { select: handlers.select, toggleFocus: handlers.toggleFocus, edge: handlers.select }
     });
-    return { update, zoom, fit, reset, reveal };
+    function revealMilestone(id) {
+        const preview = milestones.get(id);
+        if (!preview || !size.w || !size.h) return;
+        const box = preview.getBBox();
+        const right = camera.x + (box.x + box.width) * camera.scale;
+        if (right > size.w - 24) {
+            camera.x -= right - size.w + 24;
+            schedulePaint();
+        }
+    }
+    return { update, zoom, fit, reset, reveal, revealMilestone };
 }

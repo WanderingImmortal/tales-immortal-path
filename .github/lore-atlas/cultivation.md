@@ -9,22 +9,33 @@ Open **Cultivation** in the local Lore Atlas. Qi, Body and Soul each ascend from
 - Collapse or reopen **Explorer** and **Inspector** independently for more canvas space. Inspecting a realm or route preserves the canvas camera. On a phone, **Back to canvas** returns to the map with the same zoom and pan.
 - Choose **Historical & alternative** to see the archived and proposed traditions. The canvas shows Dharma as a profile with unspecified progression and the raw Chaos proposal as a scoped record.
 
-## Inspect the evidence
+## Inspect realms, milestones and challenges
 
-- Select a realm card to see its nature. Expand inspector sections for development, abilities, limitations, lifespan and associated profiles. Select a card’s **+** to show its substages, thresholds and transitional states. The Inspector can also expand them on the canvas.
-- Select a line or its small junction dot to inspect that breakthrough. Solid arrows show advancement. Branches distinguish alternatives, provisional routes, recovery and local proposals. **Break Through** commits Core Formation before trial. **Condense Core** commits only after a passing trial. Both branches remain selectable when Peak Foundation is collapsed.
-- Open **Map key** for the route styles and markers. Select a marked realm or route for its evidence and issues. Use **Review issues** to filter the full list or the current path. **Depends on** links to prerequisites and **Needed by** shows the decisions they support. The confirmed latent Soul Mass loss and the open design of birth quality, conversion and recovery have separate records.
-- Use the Explorer’s **Lore authority** and **Information visibility** controls to narrow claims, connections, issue markers, illustrations and briefs. Evidence links open the pinned passage. **Sync** flags the affected profiles, routes and issues when a pinned source changes.
+- Select a realm card for its evidence. Select **+** to open its internal development. Solid arrows connect the sourced sequential substages from bottom to top. Branches show associated states, including optional refinement, readiness and seal quality, attainment thresholds, alternatives, and failure or recovery. Realm inspectors can also expand the canvas.
+- Select a breakthrough diamond or its connecting line to inspect that route. Expand the selected milestone to see its challenge types and available commitment summary on the canvas. **Break Through** commits Core Formation before trial. **Condense Core** forms a pending core and commits after a passing trial. **Initial Core Formation** appears as a transitional state. **Broken Core** appears as an exceptional failure outcome from the older proposal.
+- **Tribulation or challenge** lists attributed challenge types and opens their evidence. A route can have multiple challenges. **No distinct tribulation** is a sourced finding about the ordinary Soul runtime dispatch. **Challenge unspecified** means the visible evidence has no classified challenge for that route. The proposed Heart Demon scenario remains a separate Soul Birth milestone. Shared runtime lightning and authored challenges can appear together with their own authority.
+- Use the Explorer’s **Lore authority** and **Information visibility** controls to narrow claims, connections, challenge types, issue markers, illustrations and briefs. Follow the pinned evidence or use **Sync** to review source changes.
+- Open **Map key** for the routes and markers or **Review issues** for the filterable list. Open **Depends on** and **Needed by** links in an issue to follow the decisions it affects.
+
+## Substage audit
+
+| Path | Indexed result |
+| --- | --- |
+| Qi | The live Qi Condensation bands are Early, Mid, Late and optional Peak. Extremity remains a proposed alternative. Foundation’s Settled, Peak and Perfect describe seal quality. The older Core sequence and optional refinement in the December direction are shown as separate accounts. The Avatar and v1 law mastery bands retain their documented order. Void Refinement groups Early / mid as one sourced band, with entry and peak on either side. Nascent Soul has no established named internal bands in the audit. |
+| Body | Skin, Flesh, Bones, Organs, Blood and Nerves are training components. Seal the Shell and Peak shell are readiness or quality states. The older Early, Mid and Late soak account with optional Peak is displayed against Inner Tempering with the open mapping question about the earlier brace and current layer order. Higher Body has no documented ordinary bands to add. Closed Cycle remains optional, and Demi-Saint remains a threshold. |
+| Soul | Spirit Foundation is a prelude measure, and latent Soul Mass is optional preparation. Palace layers, Soul Mass ratings, and inherited Settled seals run alongside progression and are scoped in the underlying evidence. No uniform named internal bands are established by them. Pseudo God is a threshold and the three Godhood outcomes are alternatives. |
+
+The audit and pinned runtime sources establish the scope of these placements. The older Core and Body accounts retain their existing review questions. [Merged progression audit](../../docs/audits/cultivation-progression/README.md)
 
 ## Develop ideas and start a Focus session
 
-1. Use **Attach idea or context** on a realm, substage or transition for a question, replacement description, proposed transformation or related profiles. The idea editor can attach existing characters, factions, events, techniques and relationships.
+1. Use **Attach idea or context** for a general note. In a milestone, open a specific aspect, such as **Realm commitment point**, **Recovery & retry**, or **Resulting quality & lasting effects**, and choose **Attach idea to this aspect**. For a challenge idea you can also propose a type. The idea editor can attach existing profiles and relationships. Multiple local ideas can develop separate or competing challenges.
 2. Use **New proposal** to sketch a realm, transitional state, substage or alternative route. A working name or a sentence is enough for a new concept. Give a route a start and destination. **Show local work** displays the proposed nodes and routes. Edit them from the local inspector or Inbox.
 3. Add a profile or issue to **Focus**. Use **Focus adjacent realms** on a realm or **Focus path** on a path profile. A shared question can anchor a cross-path session. Open **Focus** to add objectives and notes. Choose **Discussion brief** for the selected item or **Discussion prompts → Current focus** to copy the complete selection.
 
 ## Back up the workspace
 
-Cultivation proposals use the same browser-local workspace v3 entities, connections and ideas as the Inbox. Open **Workspace JSON** under Cultivation or Inbox. Choose **All authority levels** and **All recorded knowledge** for a full workspace export. Use the same dialog to restore the file. Focus sessions use **Export notes** in Focus. Keep the normal Atlas browser profile and address, **http://127.0.0.1:4176/**, to reopen local work.
+Cultivation proposals and aspect-specific notes use the browser-local workspace v3 entities, connections and ideas in Inbox. Existing v3 backups open in the updated Atlas, and new exports preserve each breakthrough idea’s aspect and any proposed challenge type. Open **Workspace JSON** under Cultivation or Inbox. Choose **All authority levels** and **All recorded knowledge** for a full workspace export. Use the same dialog to restore the file. Focus sessions use **Export notes** in Focus. Keep the normal Atlas browser profile and address, **http://127.0.0.1:4176/**, to reopen local work.
 
 ## Artwork convention
 
@@ -44,5 +55,7 @@ The canvas uses the existing cultivation projection for all 27 runtime positions
 
 - All paths [With artwork](screenshots/cultivation-ladders.png) · [Without artwork](screenshots/cultivation-overview-structural.png)
 - Qi path [With artwork](screenshots/cultivation-path-illustrated.png) · [Without artwork](screenshots/cultivation-path-structural.png)
+- Internal development [Qi Condensation](screenshots/cultivation-substages-qi.png) · [Foundation outcomes](screenshots/cultivation-core-states.png) · [Older Body stages](screenshots/cultivation-substages-body.png)
+- Breakthrough [Expanded Core milestone](screenshots/cultivation-breakthrough-milestone.png)
 - Inspector [Realm](screenshots/cultivation-realm.png) · [Core-route contradiction](screenshots/cultivation-core-contradiction.png) · [Enlarged illustration](screenshots/cultivation-artwork.png) · [Local proposal](screenshots/cultivation-proposed-realm.png)
 - Phone [Canvas](screenshots/cultivation-phone-ladder.png) · [Inspector](screenshots/cultivation-phone-inspector.png)

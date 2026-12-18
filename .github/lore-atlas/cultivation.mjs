@@ -24,8 +24,22 @@ export const REALM_FACETS = {
 };
 
 export const ROUTE_FACETS = {
-    requirements: 'Requirements', costs: 'Costs', transformation: 'Transformation', trial: 'Trial',
-    commitment: 'Commitment point', failure: 'Failure', recovery: 'Recovery'
+    requirements: 'Prerequisites & readiness', method: 'Breakthrough method', transformation: 'Internal transformation',
+    costs: 'Resource & time costs', trial: 'Tribulation or challenge', origin: 'Origin of the challenge',
+    success: 'Success conditions', commitment: 'Realm commitment point', failure: 'Failure outcomes',
+    recovery: 'Recovery & retry', quality: 'Resulting quality & lasting effects'
+};
+
+export const CHALLENGE = {
+    heavenly: 'Heavenly tribulation', transformation: 'Internal transformation challenge',
+    mental: 'Heart or mental tribulation', dao: 'Dao-related challenge', other: 'Other or custom challenge',
+    none: 'No distinct tribulation'
+};
+
+export const STAGE_PRESENTATION = {
+    sequence: 'Substage', optional: 'Optional refinement or preparation', threshold: 'Attainment threshold',
+    transition: 'Transitional state', alternative: 'Alternative development', failure: 'Failure outcome',
+    recovery: 'Recovery state', component: 'Training component', quality: 'Seal quality', preparation: 'Readiness preparation'
 };
 
 const LOCAL_LINKS = {
@@ -70,7 +84,11 @@ export function cultivationView(model, filters, layer, sync) {
             const id = resolve(route.id), from = resolve(route.from), to = resolve(route.to);
             const evidence = claims(route.claimIds);
             if (!evidence.length || !profiles.has(from) || !profiles.has(to) || !model.entities.has(id)) continue;
-            const item = { ...route, id, from, to, path: path.id, label: label(id), evidence };
+            const challenges = (route.challenges ?? []).flatMap(challenge => {
+                const supporting = claims(challenge.claimIds);
+                return supporting.length === challenge.claimIds.length ? [{ ...challenge, evidence: supporting }] : [];
+            });
+            const item = { ...route, id, from, to, path: path.id, label: label(id), evidence, challenges };
             path.routes.push(item);
             routes.set(id, item);
             profiles.set(id, item);
@@ -101,7 +119,7 @@ export function cultivationView(model, filters, layer, sync) {
         const path = paths.get(parent.path ?? parent.id);
         if (type === 'route') {
             if (!profiles.has(row.target) || row.subject === row.target) continue;
-            const item = { ...row, kind: 'alternative', from: row.subject, to: row.target, path: path.id, evidence: [] };
+            const item = { ...row, kind: 'alternative', from: row.subject, to: row.target, path: path.id, evidence: [], challenges: [] };
             path.routes.push(item);
             routes.set(row.id, item);
             profiles.set(row.id, item);
@@ -224,7 +242,10 @@ export function cultivationBrief(model, view, focus, ids, mode, includeNotes) {
         const profile = view.profiles.get(id);
         if (profile.local) continue;
         lines.push(`- ${label(id)}${profile.from ? ` · ${label(profile.from)} → ${label(profile.to)}` : ''}`);
-        lines.push(...[...profile.evidence, ...Object.values(view.facets(id)).flat()].flatMap(cite));
+        const challenges = profile.challenges ?? [];
+        if (challenges.length) lines.push(`  Challenges: ${challenges.map(row => CHALLENGE[row.kind]).join(', ')}`);
+        lines.push(...[...profile.evidence, ...Object.values(view.facets(id)).flat(),
+            ...challenges.flatMap(row => row.evidence)].flatMap(cite));
     }
     lines.push('', 'Review questions and dependencies');
     for (const issue of issues) {
@@ -244,7 +265,11 @@ export function cultivationBrief(model, view, focus, ids, mode, includeNotes) {
         lines.push('', 'Local proposals and ideas');
         for (const row of attached) {
             const refs = row.attachments ?? (row.target ? [row.subject, row.target] : []);
-            lines.push(`- ${row.text ?? [row.label, row.description].filter(Boolean).join(' · ')}${refs.length ? ` (attached to ${refs.map(label).join(', ')})` : ''}`);
+            const topical = row.breakthrough ? [
+                label(row.breakthrough.route), ROUTE_FACETS[row.breakthrough.facet],
+                row.breakthrough.challenge && 'Proposed challenge: ' + CHALLENGE[row.breakthrough.challenge]
+            ].filter(Boolean).join(' · ') : '';
+            lines.push(`- ${topical ? topical + ' — ' : ''}${row.text ?? [row.label, row.description].filter(Boolean).join(' · ')}${refs.length ? ` (attached to ${refs.map(label).join(', ')})` : ''}`);
         }
     }
     if (includeNotes) {

@@ -121,6 +121,37 @@
                       },
                       "uniqueItems": true,
                       "minItems": 1
+                    },
+                    "presentation": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "kind": {
+                          "enum": [
+                            "sequence",
+                            "optional",
+                            "threshold",
+                            "transition",
+                            "alternative",
+                            "failure",
+                            "recovery",
+                            "component",
+                            "quality",
+                            "preparation"
+                          ]
+                        },
+                        "position": {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        "group": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      },
+                      "required": [
+                        "kind"
+                      ]
                     }
                   },
                   "required": [
@@ -164,6 +195,38 @@
                       },
                       "uniqueItems": true,
                       "minItems": 1
+                    },
+                    "challenges": {
+                      "type": "array",
+                      "uniqueItems": true,
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "kind": {
+                            "enum": [
+                              "heavenly",
+                              "transformation",
+                              "mental",
+                              "dao",
+                              "other",
+                              "none"
+                            ]
+                          },
+                          "claimIds": {
+                            "type": "array",
+                            "items": {
+                              "$ref": "#/$defs/id"
+                            },
+                            "uniqueItems": true,
+                            "minItems": 1
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "claimIds"
+                        ]
+                      }
                     }
                   },
                   "required": [
@@ -300,6 +363,38 @@
                 "minItems": 1
               },
               "recovery": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/id"
+                },
+                "uniqueItems": true,
+                "minItems": 1
+              },
+              "method": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/id"
+                },
+                "uniqueItems": true,
+                "minItems": 1
+              },
+              "origin": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/id"
+                },
+                "uniqueItems": true,
+                "minItems": 1
+              },
+              "success": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/id"
+                },
+                "uniqueItems": true,
+                "minItems": 1
+              },
+              "quality": {
                 "type": "array",
                 "items": {
                   "$ref": "#/$defs/id"

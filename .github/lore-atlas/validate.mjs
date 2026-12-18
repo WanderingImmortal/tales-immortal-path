@@ -46,7 +46,7 @@ function validateCultivation(model) {
         const path = entity(ladder.path);
         unique(profiles, path);
         support(ladder.claimIds, path);
-        const order = new Set(), runtime = new Set(), members = new Map();
+        const order = new Set(), runtime = new Set(), members = new Map(), stagePositions = new Set();
         for (const member of ladder.members) {
             const id = entity(member.entity);
             unique(profiles, id);
@@ -64,6 +64,16 @@ function validateCultivation(model) {
         for (const [id, member] of members) {
             if (member.parent) assert.ok(members.has(entity(member.parent)) && member.order === undefined,
                 `Invalid cultivation parent for ${id}`);
+            if (member.presentation) {
+                const { kind, position, group } = member.presentation;
+                assert.ok(member.parent, `Stage presentation requires a parent: ${id}`);
+                if (kind === 'sequence') assert.ok(position, `Sourced sequence requires a position: ${id}`);
+                if (position) {
+                    assert.ok(['sequence','optional'].includes(kind), `Unordered stage type cannot have a position: ${id}`);
+                    unique(stagePositions, JSON.stringify([entity(member.parent), group ?? '', position]));
+                }
+                if (group) assert.ok(position, `Sequence group requires a position: ${id}`);
+            }
             if (['substage', 'threshold', 'transitional_state'].includes(member.role)) assert.ok(member.parent,
                 `Missing cultivation parent for ${id}`);
         }
@@ -76,6 +86,13 @@ function validateCultivation(model) {
             const from = entity(route.from), to = entity(route.to);
             assert.ok(members.has(from) && members.has(to) && from !== to, `Invalid cultivation endpoints for ${id}`);
             support(route.claimIds, id);
+            for (const challenge of route.challenges ?? []) {
+                support(challenge.claimIds);
+                for (const claimId of challenge.claimIds) {
+                    assert.ok([id, path, from, to].includes(entity(model.claimsById.get(claimId).subject)),
+                        `Challenge evidence is outside this route: ${claimId}`);
+                }
+            }
             if (['recovery', 'failure'].includes(route.kind)) continue;
             const start = anchors(from), end = anchors(to);
             const fromOrder = members.get(start).order, toOrder = members.get(end).order;

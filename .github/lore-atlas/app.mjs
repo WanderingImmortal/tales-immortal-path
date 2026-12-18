@@ -1051,6 +1051,7 @@ try {
         },
         openBrief: () => actions['prompt-dialog'](null, true),
         openWork() { showLocal = true; },
+        editIdea: (route, facet) => development.edit('idea', { attachments: [route], breakthrough: { route, facet } }),
         createLayer: work => workshop(model, work, filters, syncReport)
     });
     development = createDevelopment({
