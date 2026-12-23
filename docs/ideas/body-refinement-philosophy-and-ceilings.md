@@ -105,6 +105,16 @@ Incompatible combinations should generally need **extra effort, comprehension, m
 
 ---
 
+### 1.6 Body Dao practice and Saints
+
+**Author direction.** A cultivator practises and embodies the Body Dao through physical refinement. Knowledge can guide that work, and comprehension alone cannot do the work of transforming the body. Body cultivation follows its own principles of progression. The [Iron Crucible](forbidden-grounds.md#iron-crucible) shows what a lost tradition might have achieved through those principles. The idea of a physical piece or manifestation of the Body Dao at the Crucible is explicitly deferred.
+
+Qi cultivators primarily wield Qi arts, Dao laws and spiritual abilities, which can include large-scale attacks. Body cultivators refine their bodies into weapons and armour and express the Body Dao through those bodies. Saints are extraordinarily hard to kill permanently. That resilience carries no inherent offensive penalty, and Immortality carries no inherent offensive advantage. Physiques, bloodlines, innate abilities, cultivation methods, tempering and refinement choices, techniques, attainments, experience and the circumstances of a fight determine the outcome. Treating the earlier short-reach containment suggestion as a general limit on Saints needs author review. [Saint containment proposals](heaven-cycle-and-apexes.md#saints-body)
+
+Saints were more common in the golden era than today, while still less numerous than Immortals. Da Chi's attainment remains exceptional, and comparisons with ancient practitioners depend on the individual. How Body cultivation progressed beyond Sainthood remains undecided. [Ancient Saints](lore-scratchpad.md#saints-and-gods) · [Da Chi](body-path-sect.md#sect-spine--the-mad-arhat-疯罗汉-owner-lean--2026-08-02)
+
+---
+
 ## 2. Ceiling philosophy — realms are not stat caps
 
 ### 2.1 No arbitrary realm-based stat caps (owner lock)
