@@ -1,6 +1,6 @@
 # Alchemists Guild — founder, independence and professional advancement
 
-Status: working design capture, 2026-12-27. Owner-directed decisions and explicitly provisional proposals below; not an implementation specification. No names, dates or new historical events are finalized beyond the described concepts. Reconcile with the design authority map, existing guild/Alchemy documents and Lore Atlas before implementation or promoting conflicting entries.
+Status: working design capture, 2026-12-27. Owner-directed decisions and explicitly provisional proposals below; not an implementation specification. Names and character decisions below reflect the latest owner direction; exact dates and explicitly provisional mechanics remain open. Reconcile with the design authority map, existing guild/Alchemy documents and Lore Atlas before implementation or promoting conflicting entries.
 
 ## Professional progression and alchemy
 
@@ -12,7 +12,7 @@ Professional ability is not rigidly gated by cultivation realm. Skill, comprehen
 
 ## Founder and current Guild Head
 
-Owner direction: the unnamed male founder remains Guild Head today and is an accomplished Alchemy Grandmaster. He participated in the Dao Wars, personally founded, fought for and defended the Guild. Among the oldest active cultivators, with access to exceptional longevity medicines. Exact age, realm, name, epithet, lineage and founding date are open; 35–50k years was a discussion suggestion only, not a fixed age. Do not conflate him with the sanctuary city's charismatic Dao Manifestation alchemist, whose Guild ties remain open.
+Owner direction: Lu Changming (陆长明), the Tranquil Furnace, remains Guild Head today and is an accomplished Alchemy Grandmaster. He participated in the Dao Wars, personally founded, fought for and defended the Guild. Among the oldest active cultivators, with access to exceptional longevity medicines. Exact age, realm, detailed lineage mechanics and founding date are open; 35–50k years was a discussion suggestion only, not a fixed age. Do not conflate him with the sanctuary city's charismatic Dao Manifestation alchemist, whose Guild ties remain open.
 
 His gravitas is the weight of age, not simply prestige. A faint smile, penetrating eyes, immense experience with plots and people. In youth he was hot-blooded, ambitious and battle-hungry; in age he has attained exceptionally difficult-to-break serenity/equanimity. He lives and observes his journey without becoming a passive observer. He understands schemes intimately but is done with scheming, preferring openness and above-board dealings. He is a player at the table, often sitting in the background and forgotten, not a pawn or omniscient hidden mastermind. He can still act decisively, experience emotion and be surprised. His main present ambition is to see how far the Alchemy Dao goes. Researching a pill to facilitate ascension is a promising owner suggestion, not a finalized recipe, capability or bypass of existing Immortal tribulation rules.
 
@@ -54,6 +54,48 @@ Owner wants one or two founding-era examples of the Guild intervening militarily
 
 ## Resume point
 
-Name and title the founder next. Then determine realm/age, personal alchemical lineage and achievements, and develop founding history as desired. Preserve deliberate mysteries and avoid inventing details to fill gaps.
+Founder and Knight are now named. Next develop founding history, wider Guild military strength, remaining Grandmasters, and unresolved character and lineage details as desired. Preserve deliberate mysteries and avoid inventing details to fill gaps.
 
 Related existing documents: [creation-path guilds](creation-path-guilds.md), [Forgers Guild](forgers-guild.md), [Longcheng](imperial-city-tianjing.md), [sanctuary city](independent-sanctuary-city-state.md), [forbidden grounds](forbidden-grounds.md). Earlier audit also identified Ashen Garden's unnamed ancient alchemist, provisional Ironscar Situ and House of Ye as separate leads; no affiliations or Ancestor status are assigned here.
+
+## Peace-era professional culture and Grandmaster distribution
+
+Owner direction: distinguish Combat Alchemists (Lu is an example, personally fought) and Pure Alchemists, increasingly viable in the Peace Era, who concentrate on alchemy and employ protection. These are informal approaches, not ranks. Some may rely on pills to accelerate cultivation at the expense of foundation; do not assume all Pure Alchemists have poor foundations or that combat experience determines alchemical superiority. Combat experience and time devoted to research offer different advantages.
+
+Working distribution, not a finalized census: Guild 5–6 Grandmasters; Imperial Clan one of its own and potentially a second through contract, e.g. an external Grandmaster hired to tutor the genius who became its own alchemist; Jade Lotus has one or access to one; Mad Monks potentially possess the only contemporary specialist Body Path alchemy Grandmaster; Heavenly Demon Cult sometimes has one or “half has one” (meaning deliberately unresolved); independent Sanctuary City's existing alchemist may be a Grandmaster. Other factions and independent practitioners remain open. Count distinct people, not affiliations or contracts; Guild membership does not preclude service elsewhere. No global total fixed.
+
+## Pill Knights
+
+Owner direction: two broad forms. Contracted Pill Knights exchange protection/service for money or cultivation resources. Raised Pill Knights receive sustained personal investment from an alchemist from early cultivation, potentially creating an exceptionally refined warrior and deep loyalty. Relationships vary; manipulation and dependency are possible but not inherent. Exact contractual terms, institutional organization and wider Guild military strength remain open.
+
+## Lu Changming's original alchemical achievement
+
+Working owner direction: his Grandmaster achievement concerns igniting or facilitating states of comprehension, allowing a cultivator to peek through the keyhole of the door barring them, rather than handing them a Dao. Medicines and deliberately prepared environments can improve opportunities to comprehend; talent, prior understanding, interpretation and personal effort still matter. No manufactured insight, guaranteed breakthrough or bypass of tribulations. A broader original methodology/lineage rather than merely a single invented pill is the working framing. Exact techniques, limitations, reproducibility and connection to his possible ascension-pill research remain open.
+
+## Lu Mingxin (陆明心) — the Guild's hidden spine
+
+Owner direction: male orphan taken in and raised personally by Lu Changming over roughly ten thousand years of peace. Exact circumstances and initial motivation remain open: compassion, curiosity about what alchemy could accomplish on a fresh slate, or both. Lu treated him openly and honestly, not through manipulation. Their relationship is paternal and Mingxin regards himself as part of Lu's legacy. His name means clear/illuminated heart. No public epithet established.
+
+Lu invested extraordinary resources, tailored medicines, training opportunities and environments conducive to comprehension. Access to wealth and specialist expertise removes many avoidable constraints but does not substitute for Mingxin's talent, diligence or personal comprehension. Lu seeks to ensure the Guild can uphold its principles, safety and independence after his death if he cannot ascend. Mingxin is a person, not a manufactured weapon; his loyalty is earned. The hidden spine is defensive, not a mandate to expand Guild influence.
+
+Settled cultivation: Half-Step Immortal (Qi) and Demi Saint (Body). Exact personal Dao, combat style, techniques, relative combat standing, public identity, age and interests outside cultivation remain open. No claim of Immortal or Saint equivalence or guaranteed victory against either.
+
+Temperament: usually a relatively neutral facial expression; when he smiles it is like a peaceful daybreak, illuminating. Warm toward his Guild and home without constantly expressing it. Exceptionally diligent and patient when required; his achievement took immense effort even with every advantage. Da Chi may have planted a seed of competitive enjoyment. His loyalty to Lu and his legacy cannot be overstated: it burns within him and drives him forward. Fiercely honest; taught about schemes but has not needed or experienced them himself in the relevant sense, and does not concern himself with them. Freely expresses what he thinks without intending harm or trouble; may speak diplomatically but never deliberately leaves his meaning confused or misunderstood. Do not equate honesty with inability to understand deception; vulnerability to sophisticated schemes is a possible consequence, not a fixed trait. Independent judgment and interests beyond protection are useful directions, not additional finalized traits. Unlike his father's hard-won equanimity, his reserve contains a strong driving passion.
+
+## Concealed breakthroughs and privileged knowledge
+
+Owner direction: formations concealed a portion of the local fanfare of Mingxin's Half-Step Immortal tribulation and protected his identity, not the fundamental event. Existing Half-Step Immortals and Immortals felt the tides shift and know another has begun touching immortality, but do not automatically know who, where or which faction. Investigation remains possible. Ordinary observers and lesser cultivators may have incomplete or no knowledge; no universal sensing rule beyond the stated apex recognition is finalized.
+
+Contemporary vignette, preserve owner's dialogue: the Tian Emperor receives a report and visits his brother.
+
+> “It seems like someone's broken through and started to touch upon immortality”
+>
+> *chuckles* “It does appear that Old Lu really raised a Monster, send my congratulations”
+
+The Tian Immortal's remark subtly implies more than an ordinary Half-Step Immortal. Given the Guild headquarters' proximity to the Imperial Clan, his experience and perception let him discern that the body enduring the tribulation was not merely a Qi-refined Half-Step body. He need not know the precise Body realm or full capabilities. The Emperor may miss the implication. The Tian Immortal can connect the event to Lu without omniscience or unrestricted divination; exact prior knowledge and how he identified the connection remain open. Private congratulations are a proposed staging detail, not a finalized delivery method. Do not infer all imperial officials know the secret or that other apex figures cannot investigate.
+
+Lu and Mingxin may have made secret visits to the Mad Monks for specialist pills. Da Chi may know Mingxin personally and have influenced his competitive temperament. Proposed vignette: Da Chi becomes solemn for a brief moment upon sensing Mingxin's Demi Saint breakthrough. Whether and how Demi Saint breakthroughs produce tribulations or outward resonance is not established here; develop with the wider Body Path, not solely to justify this scene. Saint sanctification's severe tribulation is distinct. Exact chronology of the two breakthroughs, Da Chi's involvement and knowledge, and wider awareness remain open.
+
+## Follow-up reconciliation
+
+This is an owner-directed lore capture, not a gameplay implementation or an exhaustive authority/Atlas update. Reconcile character profiles, faction relationships, contemporary timeline, professional progression and existing Body/Qi breakthrough rules before promoting to canonical registries. Preserve distinctions between public knowledge, privileged knowledge and author knowledge.
