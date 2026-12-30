@@ -42,3 +42,34 @@ What would actually make him leave seclusion? Confidence against Tian alone, con
 
 ## Reconciliation handoff
 Read existing Cult, Inner Court, Blood Sealing Gorge, Devouring Intent, Body Ward, apex ascension, War Legends, timeline and current cosmology/realm documents. Historical July draft eed4ee8 (heavenly-demon-cult.md) records innate blood genius and Scripture origin blend; August consolidation removed the passage. Current Inner Court explicitly uses 'Immortal (restricted)' and records first disciple, clone and specimens. Update conflicting restrictions only after scoped authority and Atlas reconciliation; preserve unrelated established details. Check newer Peace Era duration against older 3,000-year anchor. War Legends current path returned 404 during discussion; locate current source before claiming corpse linkage. No runtime changes, tests, authority-map edits or Atlas refresh performed in this capture.
+
+
+## Follow-up design discussion — 2026-12-30
+
+### Cult history and the Demon's interests
+- Extraordinary new power, a genuinely interesting phenomenon, or the opportunities of another continental war could draw the founder out of voluntary exile. He need not announce his return. These are possible triggers, not scripted events.
+- The Cult's Dao Wars participation was primarily resource acquisition for the Cult: battlefields offer abundant prey. Do not assume the campaign was an Immortality breakthrough project or a territorial conquest programme like the Phoenix Court.
+- Working late-Warring-States placement: the Demon was Dao Manifestation, Mo Xuan possibly Dao Seeking, with Mo Xuan reaching Manifestation shortly after the Dao Wars began. The Cult could already be a substantial regional menace without expanding its territory or ignoring the prevailing restrictions on Manifestation intervention. Exact establishment date, size and campaigns remain open.
+- The founder made one or two appearances demonstrating the Cult's strength; Mo Xuan and/or the Blood General largely led armies. Asura was deployed to important smaller engagements and apparent suicide missions. Exact command arrangements remain open.
+- Follow-up for Phoenix Court history: establish when it began absorbing other factions and how that fits the Warring States restrictions on Dao Manifestation intervention.
+
+### Combat, relationships and Tianjing
+- The founder enjoys practical testing of theories and techniques, not necessarily fighting peers for its own sake. Once satisfied with the experiment, his combat approach may change dramatically. Patient experimentation followed by efficient resolution is an illustrative interpretation, not a mandatory combat pattern.
+- His appreciation of Mo Xuan remains understated: a new technique appearing on his desk or a passing comment. Acknowledgement does not make the founder warm, sentimental or less ruthless.
+- Tian is an obstacle on a path the Demon is not presently pursuing, not a personal obsession or object of revenge. At Tianjing, the Blood Clone confrontation was an opportunity to test a new realm's capabilities and obtain a convincing false death. The Demon did not expect to win; the destruction of the clone was an anticipated possible outcome and the resulting concealment an excellent bargain. Tian's genuine military achievement remains intact.
+- Working decision: both true body and expended clone were peak Dao Manifestation at Tianjing. Do not make the Demon another concealed Half-Step contemporary of Tian's breakthrough. His Half-Step and Immortal crossings occur later in the Peace Era; dates and ascension method remain open.
+- Keep the roughly 12–15k-year Peace Era for now. Contemporary Immortals generally need exceptional prior foundations, potentially long residence at the absolute limits of Manifestation, or monstrous talent. Spread major breakthroughs through history rather than clustering them around Tianjing. No universal duration or chronology rewrite approved.
+
+### Half-Step Immortal as a transitional realm
+Owner direction: retain Half-Step Immortal as a recognised realm, but understand it as entry into the transition from mortal to Immortal cultivation rather than necessarily a full independent ladder.
+- Entry threshold: first acquisition and retention of Origin Essence within the dantian, not merely sensing it.
+- Origin Essence provisionally functions as a retained catalyst enabling production/refinement of Immortal Qi from ordinary Qi, rather than being consumed as fuel. Access to Immortal Qi explains the qualitative power increase of Half-Step.
+- An initial Immortal has a complete integrated Immortal circulatory network and can wield Immortal Qi as naturally as a mortal wields ordinary Qi.
+- Prior working tribulation design: attempting complete circulation triggers heavenly intervention; stabilisation closes the intervention window; abandoning the circulation scatters essence and damages internals. Exact failure outcomes and integration mechanics still need reconciliation.
+- Half-Step may take comparatively little time relative to the long preparation at Manifestation, but no fixed duration, stage structure, minimum essence quantity or guarantee of advancement is approved. Finite Half-Step lifespan remains the existing baseline.
+- The older [Qi apex ascension audit](../audits/apex-ascension/qi.md) already records a mortal second peak and sense/grip/refine model. Its older World Fortune, Mandate and stolen-stock proposals must not be silently imported into the newer Origin Essence model. In particular the founder's former restricted/continual-feeding premise is retired by the voluntary-exile direction above.
+
+### Next design discussion: Origin Essence
+Dedicated follow-up needed before locking further ascension mechanics. Resolve its nature, generation/replenishment, role in ordered reality, natural distribution, acquisition routes, quantity versus production capacity, possible quality differences, extraction and fate after death, Golden Era abundance versus modern scarcity, and relevance beyond Immortal. The catalyst premise is provisionally reaffirmed by the owner; detailed world-resource accounting is not settled. Reconcile prior discussions and repository records before adopting further mechanics.
+
+This addendum is a design capture only, not a runtime change or completed authority-map/Lore Atlas reconciliation. No tests run.
