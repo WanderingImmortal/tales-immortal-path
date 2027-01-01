@@ -121,7 +121,7 @@ test('restricted and authority-filtered records stay out of visible work, confli
     assert.equal(workingView(model,all,work).conflicts.length,1);
     const brief = workingBrief(model,publicView,emptyFocus(),[hidden,'event.tian-breakthrough'],'audit',true);
     assert.doesNotMatch(brief,/privately Ascends|void-ascension/);
-    const approved = workingView(model,{ ...filters,authority: 'approved' },add(first,'after',third));
+    const approved = workingView(model,{ ...filters,authority: 'approved' },add(second,'after',third));
     assert.deepEqual(approved.proposals,[]);
     assert.deepEqual(approved.conflicts,[]);
     assert.deepEqual(view(emptyWork()).edges.filter(e => e.claim.disposition === 'superseded'),[]);
