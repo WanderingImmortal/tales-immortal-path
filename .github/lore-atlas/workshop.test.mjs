@@ -109,7 +109,7 @@ test('joint briefs include only related work, conflicts, indexed gaps and citati
 
 test('a filtered reference suppresses its whole local chain from the graph, inbox, brief and export', () => {
     for (const [restriction,subject,claim] of [[{knowledge:'public'},'person.demon-blood-clone','claim.clone-cult'],
-        [{authority:'approved'},'event.first-cascade','claim.dustbone-second-sequence']]) {
+        [{authority:'approved'},'event.second-cascade','claim.dustbone-second-sequence']]) {
         const records = [local,{...bond,subject,target:local.id},idea];
         if (model.claims.find(c => c.id === claim).object.entity) records.push({...idea,id:'idea.secret',attachments:[claim]});
         const work = build(...records);
@@ -119,6 +119,6 @@ test('a filtered reference suppresses its whole local chain from the graph, inbo
         assert.equal(view.layer.records.has(idea.id),false);
         assert.deepEqual(portableWork(view,work).ideas,[]);
         assert.ok(!overlay(project(model,limited),view.layer,limited).edges.some(e => e.local));
-        assert.doesNotMatch(brief(view,[bond.id,idea.id,'idea.secret']),/Whose seal|Via the river|Demon Blood Clone|First Cascade/);
+        assert.doesNotMatch(brief(view,[bond.id,idea.id,'idea.secret']),/Whose seal|Via the river|Demon Blood Clone|Second Cascade/);
     }
 });

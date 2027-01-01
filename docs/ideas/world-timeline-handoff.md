@@ -40,6 +40,18 @@ Establish **when** major setting beats happened relative to each other (Seal →
 - [ ] **Blood Sealing Gorge** — natural seal **before** Tian names Heartlands; optional “older war” camp legend
 - [ ] **Void Watch** binds **prisoner** — **before** Dao Wars great sects; centuries of maintenance
 
+### Dustbone and Early Heaven
+
+- [x] **Pinwright's birth** — near the beginning of Early Heaven, after Heaven's creation.
+- [x] **Relative sequence** — First Dynasty experiment and First Cascade, followed by
+  the Second and Third Dynasties and their cascades. The Pinwright vanished after the
+  destruction of his empire. The Third Cascade predates the Dao Wars.
+- [ ] **First and Second Dynasty chronology** — date the Pinwright's known activity and
+  disappearance separately from his birth. Place both dynasties in relation to the
+  Golden Era when its boundaries and the dynasties' chronology are decided.
+
+[Author spine](world-timeline-author-spine.md#before-warring-states--early-heaven-not-chaos-era) · [Dustbone chronology](dustbone-dynasties-entropy-lore.md#timeline)
+
 ### Heavenly Demon Cult
 
 - [ ] Gorge **scab camp** → **Bloodrift swells** (Dao Wars?)

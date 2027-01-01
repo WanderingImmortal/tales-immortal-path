@@ -76,6 +76,22 @@ Companion: [`world-timeline-handoff.md`](world-timeline-handoff.md) (dated event
 
 **Parked:** one early-heaven era vs 2–3 named sub-eras before Warring States slides into cold DM deterrence.
 
+**Author-approved working anchors.** Chaos cultivation was initially more prevalent.
+Less available raw Chaos, increasing suppression by Heaven, and falling natural
+compatibility across generations encouraged the rise of Qi, Body, and Soul cultivation.
+Survivors from before Heaven should generally be exceptionally ancient and significant.
+Exceptional Chaos cultivators still survived into the Golden Era. The Golden Era's
+placement and boundaries remain provisional. [Cosmology working record](cosmology-and-orthodox-ascension-working-record.md#early-heaven-and-chaos-cultivation) · [Golden Era draft](https://github.com/WanderingImmortal/tales-immortal-path/blob/94471abf6fd44080fe8e4701fb7f800a312ce54e/docs/ideas/lore-scratchpad.md#provisional-historical-spine)
+
+| Dustbone anchor | Placement |
+|-----------------|-----------|
+| Pinwright's birth | Near the beginning of Early Heaven, after Heaven's creation. |
+| Known activity | First Dynasty; conducted the Anchor experiment on the site now called Threshold. The First Cascade destroyed his empire. |
+| Disappearance | After the empire's destruction. His ultimate fate, elapsed time since birth, and the era of these later events remain open. |
+| Dynasty sequence | First, Second, then Third; Third and its Cascade precede the Dao Wars. Exact chronology of the First and Second Dynasties, including their relation to the Golden Era, remains open. |
+
+[Dustbone dynasty chronology](dustbone-dynasties-entropy-lore.md#timeline)
+
 ---
 
 ## Power & population (author rules)

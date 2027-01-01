@@ -32,6 +32,13 @@
 
 Authored faction HQs and great powers are untouched.
 
+**Later author-approved lore.** A substantial land bridge joins the continental-scale
+Dustbone landmass to Azure Sky. The regional influence of Dust diminishes along the
+bridge and then ends abruptly at a boundary left by ancient resistance. This answers
+the physical-connection question raised in [geography audit #298](https://github.com/WanderingImmortal/tales-immortal-path/pull/298).
+The table above records the live navigation. Exact crossing routes and the mechanism
+of the gradient remain open. [Dustbone geographical scope](dustbone-dynasties-entropy-lore.md#geographical-scope)
+
 ## What shipped in this PR
 
 1. `WORLD_GEOGRAPHY` + map tabs **World → Region → Local → Sect**

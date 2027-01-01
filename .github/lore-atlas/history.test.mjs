@@ -46,8 +46,17 @@ test('local order uses recorded anchors and leaves unknown eras and dates open',
     const view = historyView(model, filters, sequence('dustbone-cascades'));
     assert.deepEqual(view.groups.chains, [[event('first-cascade'), event('second-cascade'), event('third-cascade')]]);
     assert.deepEqual(view.events.get(event('first-cascade')).eras, []);
+    assert.equal(view.events.get(event('first-cascade')).hasDate, false);
     assert.deepEqual(view.events.get(event('second-cascade')).eras, []);
     assert.equal(view.events.get(event('second-cascade')).hasDate, false);
+    const birth = model.claims.find(claim => claim.id === 'claim.pinwright-era-of-birth');
+    assert.equal(birth.disposition, 'approved');
+    assert.equal(birth.object.entity, 'era.early-heaven');
+    assert.equal(birth.time.era, 'era.early-heaven');
+    assert.equal(birth.time.date, undefined);
+    const fate = model.claims.find(claim => claim.id === 'claim.fate-pinwright');
+    assert.equal(fate.time.era, undefined);
+    assert.equal(fate.time.date, undefined);
     const capital = historyView(model, filters, sequence('capital-turn'));
     const chain = capital.groups.chains.find(ids => ids.includes(event('seven-days')));
     assert.ok(chain.indexOf(event('garden-walk')) < chain.indexOf(event('seven-days')));
