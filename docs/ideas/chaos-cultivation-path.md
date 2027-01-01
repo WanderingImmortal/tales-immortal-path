@@ -22,7 +22,13 @@ It sits **beyond** the false Immortal Ascension watershed: long, difficult, tran
 
 ### Mortal-world link (Dustbone)
 
-First-era **Pinwright** — pre-peak chaos walker who **legislated Return-to-Dust** and **pinned** Bone Crossroads oasis — is **local history**, not this path’s full curriculum. Lore: [`dustbone-dynasties-entropy-lore.md`](dustbone-dynasties-entropy-lore.md) (includes **parked question**: why he couldn’t *wield* Law of Dust effectively). Life-sim hub: [`mortal-life-sim-cluster.md`](mortal-life-sim-cluster.md).
+The **Pinwright** was born near the beginning of Early Heaven. He practiced Chaos
+cultivation and later manipulated the True Law of Dust in the First Dynasty at
+the site now called Threshold. His realm and the thresholds for True Law remain
+open. Chaos cultivation was more widely practiced in Early Heaven, and exceptional
+practitioners survived into the Golden Era. The endgame entry and realm ladder below
+remain provisional modern-era player design and need future expansion.
+[Dustbone history](dustbone-dynasties-entropy-lore.md#first--pinwright) · [Early Heaven working direction](cosmology-and-orthodox-ascension-working-record.md#early-heaven-and-chaos-cultivation)
 
 ## How Chaos plugs into mandate / true immortality
 

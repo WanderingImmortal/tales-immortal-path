@@ -12,9 +12,37 @@
 - Expression of True Dao within modern Heaven is a breach warranting intervention. Heaven may suppress the expression first, escalating to targeting the cultivator for sufficiently dangerous or repeated breaches. Comprehension alone is not the same as expression. Historical restrictions and exact detection remain open.
 - Heaven acts at qualifying junctures rather than continually punishing cultivators. A breach can itself create a juncture. The Immortal crossing below provides a concrete example. Broader timing rules still require reconciliation.
 
+## Early Heaven and Chaos cultivation
+
+**Author-approved working direction from the Dustbone and Early Heaven consolidation.**
+Chaos cultivation was more prevalent at the beginning of Early Heaven. Three changes
+contributed to its gradual decline: raw Chaos became less available in the environment,
+Heaven increasingly suppressed Chaos cultivation, and successive generations born
+under Heaven had progressively less natural compatibility with Chaos.
+
+Those conditions encouraged the development and adoption of Qi, Body, and Soul
+cultivation. Exceptional Chaos cultivators survived into the Golden Era. Any cultivator
+surviving from before Heaven should generally be an exceptionally ancient and
+significant figure. The Pinwright was born near the beginning of Early Heaven, after
+Heaven's creation. That birth anchor leaves his First Dynasty activity and disappearance
+undated. The Golden Era's boundaries and the timing and means of Heaven's suppression
+remain open. [Historical spine](world-timeline-author-spine.md#before-warring-states--early-heaven-not-chaos-era) · [Chaos cultivation proposal](chaos-cultivation-path.md#mortal-world-link-dustbone)
+
 ## Historical questions preserved
 
-Pinwright's persistent Law of Dust and failure of balance, the Void Prisoner's true Samsara and cycle interference, and the Void Seeker's departure are important tests of the new vocabulary. Do not infer that True Law automatically establishes a persistent statute. Exact mechanisms, jurisdiction, and the Seeker's possible later True Dao attainment remain open. Earlier access may differ from modern access. Golden Era restrictions, apex prevalence and catastrophe chronology remain undecided. The Life/Heaven creation paradox remains unexplained. Ordinary Foundation Establishment tribulation (decision 8 of #292) remains unresolved.
+The Pinwright's experiment displaced entropy and left a lasting environmental law after
+the First Cascade. Dustbone is a test case for the distinction between comprehending
+True Law, wielding it, and establishing a persistent effect. The thresholds for all
+three and the exact relationship between True Law of Dust, entropy, and the regional
+law remain open. The survivors' greater compatibility gives no guarantee of access
+or attainment. [Dustbone history and open questions](dustbone-dynasties-entropy-lore.md#open-questions)
+
+The Void Prisoner's true Samsara and cycle interference and the Void Seeker's departure
+are other tests of the new vocabulary. Exact mechanisms, jurisdiction, and the Seeker's
+possible later True Dao attainment remain open. Earlier access may differ from modern
+access. Golden Era restrictions, apex prevalence, and catastrophe chronology remain
+undecided. The Life/Heaven creation paradox remains unexplained. Ordinary Foundation
+Establishment tribulation (decision 8 of #292) remains unresolved.
 
 ## Qi: common direction
 

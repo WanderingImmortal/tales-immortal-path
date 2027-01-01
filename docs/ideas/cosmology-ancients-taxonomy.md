@@ -37,7 +37,7 @@ Same **continuity** from Chaos seal → Dao Wars → mandate. No official settin
                               |
         ┌─────────────┬───────┴───────┬─────────────┐
         |             |               |             |
-   GROTTO MASTER   SEALED ANCIENT   UNCLASSIFIED   MORTAL LEGEND
+   GROTTO MASTER   SEALED ANCIENT   UNCLASSIFIED   REGIONAL LEGEND
    (this era,      (this era,       (pre-taxonomy   (Pinwright,
     chose hide)      oath/site)      / outside)      Dustbone, etc.)
         |             |               |             |
@@ -50,7 +50,7 @@ Same **continuity** from Chaos seal → Dao Wars → mandate. No official settin
 | **A — Grotto master** | **This** heaven, **this** ladder | Peak cultivator (often DM/VR+) who **entered a grotto-heaven** — self-sealed, wounded, or **refuses** the post–Dao Wars board | Hidden mentor, wrong manual, time-skewed hermit | Forbidden-ground “Watcher”; future grotto NPCs — **not** Void prisoner |
 | **B — Sealed ancient** | **This** heaven | Immortal or near-immortal **bound by oath, site, or tribulation failure**; **can** be killed in fiction with effort | Dungeon boss, lore drop, seal quest | Sealed ancients in explore; observatory shards |
 | **C — Ante-law apex** | **Before heaven’s law** binds **their method** | **One** pre-heaven **cultivator** — person, not epoch roster | Mandate dread, Void prison | **Void Prisoner** only at apex |
-| **D — Mortal-scale legend** | **This** era, **local** law | Chaos-touched **mortal** history, not continent ceiling | Dustbone entropy, oasis pin | Pinwright / Return-to-Dust |
+| **D — Regional legend** | Origin within Heaven, regional legacy | The Pinwright was born in Early Heaven. His realm is open. | Dustbone entropy, oasis pin | Pinwright / Return-to-Dust |
 
 **Grotto masters vs Void prisoner (owner confusion resolved):**
 
@@ -75,6 +75,10 @@ So: grotto masters **do** belong to **this time of heaven** — that **makes sen
 | **Pre-heaven cultivator** (Void doc shorthand) | Walks **Pre-Ledger Way** — heaven’s law **does not close the book** on them the normal way | A cultivator who maxed the old ladder |
 
 **Void Prisoner (locked v2 — owner 2026-07-28):** **Human pre-heaven cultivator** — began the **Pre-Ledger Way** before the Seal and kept walking it after; **tribulation and orthodox execution do not finish him**; **one** full peer. Detail: [`void-temple-sect.md`](void-temple-sect.md).
+
+Surviving cultivators from before Heaven should generally be exceptionally ancient
+and significant. The Pinwright belongs to the first generations born under Heaven
+and was a Chaos cultivator. [Early Heaven working direction](cosmology-and-orthodox-ascension-working-record.md#early-heaven-and-chaos-cultivation)
 
 > **Superseded:** firmament-leak / chaos-remnant hybrid and § *One face, two origins* — archived below for git history; **do not** use in new writing.
 

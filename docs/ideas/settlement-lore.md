@@ -39,7 +39,14 @@ Full v1 inventory (bazaar, Inn, courtyard, seats, fields): [`redwell-starter-cit
 
 ### History
 
-Three dynasties fell under the **Law of Dust** (cascades). **Pinwright** (late First — same ruler, two acts) tried an unending city; pinned spring + ward; basin paid in sand. Second built **towering sandstone walls** + Registry on pin. Third garrison collapsed fast. City = **shrunken shell** inside walls built for millions — organised chaos to stay under the cascade **threshold**. Full cosmology: [`dustbone-dynasties-entropy-lore.md`](dustbone-dynasties-entropy-lore.md).
+The site now called **Threshold** was the heart of the Pinwright's empire.
+The original capital likely had another name. His attempt to preserve his civilisation
+displaced entropy and caused the First Cascade. The Order Anchor protected the
+immediate epicentre. Subsequent cascades originate at Threshold. The Second Dynasty
+built the **towering sandstone walls** and Registry, and the Third garrison collapsed
+in the Third Cascade. Today's city occupies a **shrunken shell** inside walls built
+for millions, with dispersed settlement to keep beneath the cascade threshold.
+[Dustbone dynasty lore](dustbone-dynasties-entropy-lore.md#three-dynasties-successive)
 
 ### Empty wards (owner lock 2026-07-31)
 
@@ -69,7 +76,9 @@ Capital lodging later; **QC rent/buy lives in Redwell** ([`redwell-starter-city.
 
 **Not the same as basin sand strata** — see [`dustbone-dynasties-entropy-lore.md`](dustbone-dynasties-entropy-lore.md).
 
-First spring/channels · Second sandstone towers · Third iron scars · Bone totems = oath-road law.
+Earlier settlement notes identify spring and channels as First Dynasty fabric.
+Their precise relationship to the original Anchor remains open. Second sandstone
+towers, Third iron scars, and the bone totems of oath-road law are separate layers.
 
 ### Market
 

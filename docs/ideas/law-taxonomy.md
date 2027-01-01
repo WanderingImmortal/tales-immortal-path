@@ -34,7 +34,7 @@ Related: [`frostbite-origin.md`](frostbite-origin.md), [`realm-claims.md`](realm
 | Phrase in docs | Sounds like | Actually is (today) |
 |----------------|-------------|---------------------|
 | “Yin law supreme” | Same as Phoenix flame dao | **Axis-level rule** at a geographic point |
-| “Law of Dust” | Primordial entropy | **Completed basin legislation** (Pinwright) |
+| “Law of Dust” | Primordial entropy | The persistent **regional environmental law** after the First Cascade. Its relationship to entropy and True Law of Dust is open. |
 | “Wear a law” @ Dao Manifestation | Environmental physics | **One cultivator’s embodied dao** |
 | “Charter law” | Cosmic | **Imperial politics** |
 | “Vessel Rule” | Cosmic | **Self-imposed body oath** (player) |
@@ -161,9 +161,12 @@ Cosmic vertical is 0–3 above. These sit **beside** that column — geographic 
 | **Examples** | Law of Dust / Return-to-Dust ([`dustbone-dynasties-entropy-lore.md`](dustbone-dynasties-entropy-lore.md)) |
 | **Player verb** | **Live under threshold** — different fantasy from standing in absolute yin |
 
-**Why it confuses:** also called “law,” also reshapes landscape — but it’s **authored + basin-scoped**, not axis primordial. Pinwright **wrote** a statute; the mirror **anchors** an axis.
-
-*Do not resolve Pinwright / chaos here — parked elsewhere.*
+The older taxonomy explained Dustbone as completed basin legislation. The current
+working account establishes that the Pinwright manipulated the True Law of Dust,
+displaced entropy, and left a persistent environmental law after the First Cascade.
+“Regional statute” describes the older account and remains useful for discussing
+regional scope. The actual mechanism and thresholds are open.
+[`Dustbone working direction`](dustbone-dynasties-entropy-lore.md#open-questions)
 
 ### **Embodied dao** (worn law) — cosmic layer 3
 
@@ -225,9 +228,9 @@ Cosmic vertical is 0–3 above. These sit **beside** that column — geographic 
 
 | Piece | Layer |
 |-------|-------|
-| **Law of Dust** | **Regional statute** (basin completed) |
-| **Pinwright** | Author of statute, not axis |
-| **Sand** | **Discharge** of statute + cascade, not primordial sand |
+| **Law of Dust** | **Regional environmental law**. Its relationship to the underlying True Law and entropy remains open. |
+| **Pinwright** | Manipulated the True Law of Dust in the Anchor experiment. |
+| **Sand** | Much of the basin's sand comes from the cascades and the terrain they consumed. |
 
 ## Chaos path × taxonomy (pointer)
 
