@@ -2,14 +2,16 @@
 
 | Field | Value |
 |-------|-------|
-| **Status** | Author-approved working lore. The Second Dynasty proposals and open questions are marked below. |
+| **Status** | Author-approved working lore, with provisional geography and Second Dynasty proposals marked below. |
 | **Blocked on** | none for lore |
 | **Issue** | none yet |
-| **Chat / PR** | Author-approved Dustbone and Early Heaven consolidation, following [geography audit #298][geography-audit] |
+| **Chat / PR** | Author-approved present-era macro geography, following the [geography audit #298][geography-audit] and [First Cascade consolidation #299][first-cascade-pr] |
 
 ## Intent
 
-Authoritative record: **why Dustbone is a desert**, three **successive** dynasties, the **Law of Dust**, **Threshold City** oasis, **Sandveil Tribunal**. For agents; players get hints only.
+Owning note for Dustbone's present geography, three successive dynasties, the Law of
+Dust, the Threshold City oasis, and the Sandveil Tribunal. Players learn this history
+through hints.
 
 **Hub:** [`mortal-life-sim-cluster.md`](mortal-life-sim-cluster.md)  
 **City detail:** [`settlement-lore.md`](settlement-lore.md)  
@@ -24,18 +26,73 @@ Authoritative record: **why Dustbone is a desert**, three **successive** dynasti
 
 ## Geographical scope
 
-**Author-approved working direction.** Dustbone is a continental-scale landmass connected to
-Azure Sky by a substantial land bridge. The bridge is relatively narrow at continental scale
-and enormous at human scale. Along it, the environmental dominance of the Law of Dust
-gradually diminishes until it reaches an abrupt boundary left by ancient resistance.
-A conceptual profile would fall from 100 to 60, then drop sharply to zero. The numbers
-illustrate the shape of the change and carry no gameplay units. The underlying True Dao
-need not weaken with the local environment. The mechanism of the gradient remains open.
+**Author-approved working direction.** Azure Sky is the greater continent, comprising
+several continental-scale geographical regions. Dustbone forms its western landmass.
+At its eastern end, a substantial land bridge connects it to the rest of Azure Sky.
+At its western extremity, Dustbone meets an ocean. The ocean's name, extent, other
+landmasses, and the reach of the Law of Dust offshore remain undecided.
 
-This answers the physical connection raised in [geography audit #298][geography-audit].
-The [live map classification](living-world-geography-audit.md#lore-classification-provisional)
-records how the game groups regions. The bridge leaves the exact crossing, bearings, and
-historical routes open.
+The eastern bridge is relatively narrow at continental scale and enormous at human
+scale. Along it, the environmental dominance of the Law of Dust gradually diminishes
+until it reaches an abrupt boundary left by ancient resistance. A conceptual profile
+would fall from 100 to 60, then drop sharply to zero. The numbers illustrate the shape
+of the change and carry no gameplay units. The underlying True Dao need not weaken
+with the local environment. The mechanism of the gradient and the exact crossing and
+historical routes remain open.
+
+This refines the land-bridge decision in the First Cascade consolidation and answers
+the question of continental membership raised by the geography audit. **Dustbone
+Continent** is the label of a separate card in the current game interface.
+[Geography audit #298][geography-audit] · [First Cascade consolidation #299][first-cascade-pr] · [Live map classification](living-world-geography-audit.md#lore-classification-provisional)
+
+### Provisional macro regions
+
+These five subdivisions are a working geographical sketch. The labels are descriptive
+and in-world names are open. Exact coastlines, proportions, elevations, and boundaries
+remain undecided.
+
+| Working label | Terrain and character |
+|---------------|-----------------------|
+| Northern mountain ridge | An ancient range that survived the cascades despite substantial erosion. |
+| Central desert | Extensive sand seas, isolated mountain remnants, ancient ruins, and buried geographical features. |
+| Southern highlands | Rocky elevated terrain with plateaus and canyons. |
+| Western coast | A comparatively hospitable coast with potential for maritime settlements, fishing, coastal vegetation, and economic activity. |
+| Eastern corridor | The land connection to the rest of Azure Sky, where Dust influence wanes toward the abrupt boundary left by ancient resistance. |
+
+### Terrain after the cascades
+
+**Author-approved working direction.** The First Cascade affected both living and
+nonliving matter. Whether and how Qi participated in propagation remains open.
+The cascades caused catastrophic surface erosion and geological destruction.
+Parts of the ancient terrain survived, and the extent of change to the underlying
+continental structure remains open. Present-day Dustbone includes surviving ancient
+terrain, features altered by the cascades, and features that recovered or developed
+over subsequent eras.
+
+Spiritual resources may have been destroyed, degraded, exposed, or formed later under
+the altered environmental conditions. Dustbone as a whole is comparatively impoverished
+and harsh, with areas that can sustain habitation and economic activity.
+
+### The Mountain That Shouldn't Be There
+
+**Provisional landmark.** An anomalous solitary mountain may have formed after the
+First Cascade through Golden Era activity. It could be the deliberate work or an
+incidental consequence of the actions of an ancient powerhouse. Its precise location,
+origin, properties, purpose, and associated characters are undecided. Its classification
+is open, including whether it has any association with a Forbidden Ground, inheritance,
+or Sealed Site.
+
+### Deferred waterways and resources
+
+The First Dynasty may have extensively engineered Dustbone's waterways through
+cultivation and infrastructure. Esoteric or deliberately shaped river networks are a
+proposal, with the pattern still open. Ancient dry channels may inform the future
+placement of ruins and present-day caravan routes.
+
+Future geography should distinguish extinct ancient waterways, surviving or recovered
+natural water sources, and artificially maintained water sources. Resource distribution,
+settlement placement, population centres, trade routes, and Tribunal areas of influence
+remain deferred.
 
 ## The thing — Law of Dust (formal) / Return-to-Dust (speech)
 
@@ -81,10 +138,11 @@ beyond it. His exact cultivation attainment remains open.
 
 He sought immortality for his civilisation through the preservation of its lands,
 infrastructure, and people across generations. He pursued the continuity of society
-rather than eternal life for each citizen. At the heart of his empire, on the site now
-known as Threshold, he attempted to remove entropy by manipulating the True Law of Dust.
-The First Dynasty capital likely had a different name, still undecided. The experiment
-partially succeeded by displacing entropy.
+rather than eternal life for each citizen. He attempted to remove entropy by manipulating
+the True Law of Dust in the First Dynasty's greatest city, the heart and symbol of his
+empire. Its site is now known as Threshold. Its original name and whether it was the
+dynasty's original capital or its first settlement remain open. The experiment partially
+succeeded by displacing entropy.
 
 #### The First Cascade
 
@@ -138,6 +196,8 @@ those explanations or settle how that account fits the live buried court.
 
 ## Threshold City & tribes
 
+- Threshold occupies a broadly central position within Dustbone, on the site of the
+  First Dynasty's greatest city. [Settlement lore](settlement-lore.md#threshold-city-p0-capital--id-bone_crossroads)
 - Oasis + oversized walls on **pin**; Registry inside; tribes **outside** (truce, fear, economics).
 - Player-facing name: **Threshold City** (lives under cascade threshold on purpose). Data id may remain `bone_crossroads` until rename pass.
 - **1st-tier** civic scale ([`city-tiers.md`](city-tiers.md)) with thin stationed apex — joint **Sandveil Tribunal**, not one City Lord.
@@ -174,7 +234,7 @@ First Dynasty + Anchor experiment → First Cascade → Second Dynasty + Second 
 2. What precise mechanism establishes the geographical gradient of Dust influence?
 3. What is the exact relationship between the True Law of Dust, entropy, and the regional environmental law?
 4. What cultivation thresholds permit comprehension, wielding, and persistent establishment of True Law?
-5. What was the original capital called?
+5. What was Threshold's predecessor called? Was it the original capital or first settlement?
 6. What ultimately happened to the Pinwright?
 7. What is the exact chronology of the First and Second Dynasties, including their placement relative to the Golden Era?
 
@@ -201,5 +261,6 @@ Pinwright's realm and the thresholds for True Law open. See the
 - `data.js` — `ZONES.dustbone`, `WORLD_LOCATIONS.bone_crossroads` (display **Threshold City**), `ZONE_FACTION_MECHANICS.dustbone`
 
 [geography-audit]: https://github.com/WanderingImmortal/tales-immortal-path/blob/6626fe4a1d75c4175dce11e538192d10a0267ed4/docs/audits/world-geography/README.md#decisions-for-author-review
+[first-cascade-pr]: https://github.com/WanderingImmortal/tales-immortal-path/pull/299
 [sovereign]: https://github.com/WanderingImmortal/tales-immortal-path/blob/94471abf6fd44080fe8e4701fb7f800a312ce54e/docs/ideas/lore-scratchpad.md#the-dune-sovereign
 [older-dust]: https://github.com/WanderingImmortal/tales-immortal-path/blob/4b8b87a4006eb7174dcf99073efb4fc430272015/docs/ideas/dustbone-dynasties-entropy-lore.md

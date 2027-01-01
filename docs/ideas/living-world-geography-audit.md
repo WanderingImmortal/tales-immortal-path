@@ -22,22 +22,23 @@
 
 ### Lore classification (provisional)
 
-| Name in repo | Role in hierarchy |
+| Name in repo | Role in live navigation |
 |--------------|-------------------|
 | **Mortal Realm** | World (`WORLD_GEOGRAPHY.worldName`) |
-| **Azure Sky Continent** | Continent — frostbite, heartlands, jade, emberwild |
-| **Dustbone Continent** | Continent — holds the **Dustbone Desert** region (zone id `dustbone`) |
+| **Azure Sky Continent** | World card for Frostbite, Heartlands, Jade, and Emberwild |
+| **Dustbone Continent** | World card for the **Dustbone Desert** region (zone id `dustbone`) |
 | **Dustbone Desert** | Region (`ZONES.dustbone`) — starter play space |
 | **Threshold City** | Authored location (`bone_crossroads`) — not renamed |
 
 Authored faction HQs and great powers are untouched.
 
-**Later author-approved lore.** A substantial land bridge joins the continental-scale
-Dustbone landmass to Azure Sky. The regional influence of Dust diminishes along the
-bridge and then ends abruptly at a boundary left by ancient resistance. This answers
-the physical-connection question raised in [geography audit #298](https://github.com/WanderingImmortal/tales-immortal-path/pull/298).
-The table above records the live navigation. Exact crossing routes and the mechanism
-of the gradient remain open. [Dustbone geographical scope](dustbone-dynasties-entropy-lore.md#geographical-scope)
+**Present-era lore.** Azure Sky is the greater continent. Dustbone forms its western
+landmass, with an ocean to the west and a substantial land bridge to the rest of Azure
+Sky in the east. Dust influence wanes along the bridge before ending abruptly at a
+boundary left by ancient resistance. The separate Dustbone card described above is
+evidence of the live navigation checked in the geography audit. The owning Dustbone
+note records the terminology, the provisional terrain subdivisions, and the questions
+that remain open. [Geography audit #298](https://github.com/WanderingImmortal/tales-immortal-path/pull/298) · [Dustbone geographical scope](dustbone-dynasties-entropy-lore.md#geographical-scope)
 
 ## What shipped in this PR
 

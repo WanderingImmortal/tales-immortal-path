@@ -37,6 +37,10 @@ three and the exact relationship between True Law of Dust, entropy, and the regi
 law remain open. The survivors' greater compatibility gives no guarantee of access
 or attainment. [Dustbone history and open questions](dustbone-dynasties-entropy-lore.md#open-questions)
 
+The First Cascade affected living and nonliving matter. The present terrain records
+catastrophic surface erosion alongside survival and later recovery. The role of Qi
+in propagation remains open. [Dustbone terrain after the cascades](dustbone-dynasties-entropy-lore.md#terrain-after-the-cascades)
+
 The Void Prisoner's true Samsara and cycle interference and the Void Seeker's departure
 are other tests of the new vocabulary. Exact mechanisms, jurisdiction, and the Seeker's
 possible later True Dao attainment remain open. Earlier access may differ from modern

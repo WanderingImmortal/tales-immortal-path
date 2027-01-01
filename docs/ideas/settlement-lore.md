@@ -39,9 +39,11 @@ Full v1 inventory (bazaar, Inn, courtyard, seats, fields): [`redwell-starter-cit
 
 ### History
 
-The site now called **Threshold** was the heart of the Pinwright's empire.
-The original capital likely had another name. His attempt to preserve his civilisation
-displaced entropy and caused the First Cascade. The Order Anchor protected the
+**Threshold** lies broadly in the centre of Dustbone. Its predecessor was the First
+Dynasty's greatest city and the heart and symbol of the Pinwright's empire. Its name
+and whether it was the dynasty's original capital or first settlement remain open.
+The Pinwright's attempt to preserve his civilisation displaced entropy and caused
+the First Cascade. The Order Anchor protected the
 immediate epicentre. Subsequent cascades originate at Threshold. The Second Dynasty
 built the **towering sandstone walls** and Registry, and the Third garrison collapsed
 in the Third Cascade. Today's city occupies a **shrunken shell** inside walls built
