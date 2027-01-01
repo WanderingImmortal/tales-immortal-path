@@ -77,8 +77,8 @@ So: grotto masters **do** belong to **this time of heaven** — that **makes sen
 **Void Prisoner (locked v2 — owner 2026-07-28):** **Human pre-heaven cultivator** — began the **Pre-Ledger Way** before the Seal and kept walking it after; **tribulation and orthodox execution do not finish him**; **one** full peer. Detail: [`void-temple-sect.md`](void-temple-sect.md).
 
 Surviving cultivators from before Heaven should generally be exceptionally ancient
-and significant. The Pinwright belongs to the first generations born under Heaven
-and was a Chaos cultivator. [Early Heaven working direction](cosmology-and-orthodox-ascension-working-record.md#early-heaven-and-chaos-cultivation)
+and significant. The Pinwright was born near the beginning of Early Heaven and
+was a Chaos cultivator. [Early Heaven working direction](cosmology-and-orthodox-ascension-working-record.md#early-heaven-and-chaos-cultivation)
 
 > **Superseded:** firmament-leak / chaos-remnant hybrid and § *One face, two origins* — archived below for git history; **do not** use in new writing.
 

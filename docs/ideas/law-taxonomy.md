@@ -158,7 +158,7 @@ Cosmic vertical is 0–3 above. These sit **beside** that column — geographic 
 | **What** | A **finished legislative act** in a **bounded region** — environmental rule **after** someone (or something) **completed** a dao in that basin |
 | **Who runs it** | The **land itself** once complete — triggers, thresholds, discharge (cascades) |
 | **Feel** | “This desert has a receipt” — **Law of Dust** lives here, **not** in layer 1 vocabulary |
-| **Examples** | Law of Dust / Return-to-Dust ([`dustbone-dynasties-entropy-lore.md`](dustbone-dynasties-entropy-lore.md)) |
+| **Historical example** | The earlier classification of Law of Dust / Return-to-Dust ([`dustbone-dynasties-entropy-lore.md`](dustbone-dynasties-entropy-lore.md)) |
 | **Player verb** | **Live under threshold** — different fantasy from standing in absolute yin |
 
 The older taxonomy explained Dustbone as completed basin legislation. The current
