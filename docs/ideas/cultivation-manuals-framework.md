@@ -8,6 +8,22 @@
 | **Chat / PR** | P0 [PR #51](https://github.com/WanderingImmortal/tales-immortal-path/pull/51); P1 [PR #53](https://github.com/WanderingImmortal/tales-immortal-path/pull/53); P2 design 2026-07-22 |
 | **Updated** | 2026-07-22 (P2 design lock-in — see technique-driven doc) |
 
+## Author direction — 2026-12-05: study and breakthrough methods
+
+Source: author playtest/design conversation, 2026-12-05. Accepted direction, not implemented.
+
+Cultivation techniques describe ways of gathering, circulating and refining Qi, with different effects. Breakthrough methods describe how to accomplish a specific realm transformation; they may be standalone or part of a technique. Sect Canons can contain coherent realm-specific layers and breakthrough methods. Standalone and incomplete manuals should remain useful; completeness is distinct from grade.
+
+- Separate studying a manual from practising its method. Study takes time, does not adopt the method, and does not consume the manual.
+- Studying even incompatible elemental breakthrough methods can grant insight into the relevant transition. A Fire cultivator may learn from Earth and Water methods without changing their path.
+- Keep the initial implementation simple: a record of distinct studied methods and an additive transition-specific breakthrough insight bonus. Each distinct method grants its bonus once; repeated copies should not create unlimited insight. Illustrative author example: +4 percentage points per method, raising a 5% unassisted chance toward 20–30% or higher. These are examples, not balance constants.
+- Breakthrough without a suitable method remains possible but substantially harder. Studying an exotic formation method does not unlock its exotic core; actually following a suitable method is needed for that outcome.
+- NPCs should ultimately use the same knowledge mechanics. Manuals deposited in a sect Manual Hall can benefit disciples even if incompatible with their active methods. NPC attendance and scheduling are future work, not initial scope.
+
+Open: study duration, compatibility weighting, stacking/caps, knowledge persistence and cross-life rules, method prerequisites and conversion, relationship between standalone breakthrough methods and existing FE nature stamp/lock. Do not silently remove the older path commitment rules below. No synthesis, principle trees, or comprehension minigames required for the first slice. See [technique-driven cultivation](technique-driven-cultivation.md#author-direction--2026-12-05-reconciliation) and [FE redesign](qi-foundation-establishment-redesign.md#author-direction--2026-12-05-liquid-qi-and-foundation-quality).
+
+---
+
 ## Intent
 
 **Cultivation methods** (manuals for *how you cultivate*) are a separate system from **combat techniques** (manuals for *how you fight*). A cultivator follows **one primary method** — it shapes meridians, foundation, and **cultivation path** for that life. This is **not** an equippable slot you swap when loot drops something better.
