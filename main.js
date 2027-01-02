@@ -853,6 +853,7 @@ function initGame() {
         if (typeof sanitizeOrphanedUiLocks === 'function') {
             sanitizeOrphanedUiLocks({ log: true });
         }
+        if (typeof restoreTimePlaybackOverlay === 'function') restoreTimePlaybackOverlay();
         addLog(`📜 Welcome back, ${G.name}. Your journey continues.`);
         if (G.ancients?.pendingBargain && typeof openAncientBargainPopup === 'function') {
             setTimeout(() => openAncientBargainPopup(G.ancients.pendingBargain), 600);
@@ -1143,8 +1144,12 @@ document.addEventListener('DOMContentLoaded', () => {
         }, true);
     }
 
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') checkpointCalendarOnExit();
+    });
     window.addEventListener('pagehide', () => {
         const owned = saveOwnership.canWrite();
+        if (owned) checkpointCalendarOnExit();
         saveOwnership.release();
         if (owned) {
             document.body.classList.remove('save-owner');

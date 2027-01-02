@@ -104,6 +104,9 @@ function advanceSharedWorldTime(months, activity, options = {}) {
         return { elapsed: 0, batch: [], complete: false, reason: { code: 'read_only', message: 'This tab does not own the save.' } };
     }
     if (typeof assertWorldTimeAvailable === 'function') assertWorldTimeAvailable();
+    if (G.seclusionActivity && options.seclusionActivity !== G.seclusionActivity) {
+        return { elapsed: 0, batch: [], complete: false, reason: { code: 'busy', message: 'Seclusion takes your full attention.' } };
+    }
     const initialAge = G.ageMonths;
     const initialAttention = options.allowCurrentAttention ? getPlayerTimeAttentionDetails().map(reason => reason.code) : [];
     const note = () => {

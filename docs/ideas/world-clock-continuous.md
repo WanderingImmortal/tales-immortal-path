@@ -111,6 +111,19 @@ forbidden time modifier applies once to billed actions. Applying it to quiet
 time or live projects remains an open design question. See the
 [shared time handoff](time-npc-state-consistency.md).
 
+## Calendar remediation Phase 3 checkpoints
+
+While a short project, focused session, cultivation routine, or Explore stance
+is active, each settled live week can write one save. That write includes the
+calendar date, project and cultivation progress, costs, rewards, and events.
+Saves requested during a week settle together at its end. Idle Play keeps the
+monthly checkpoint. Hiding or leaving the page also attempts to save elapsed
+time or retry a failed write while the tab still holds the save lock. A failed
+write leaves the preceding complete snapshot available. Reload starts paused.
+
+Seclusion uses the same checkpoint guard with its existing yearly steps.
+See [seclusion recovery](chronicle-and-projects.md#calendar-remediation-phase-3).
+
 ## Prerequisites
 
 - [x] Owner Phase 1 locks

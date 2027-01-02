@@ -391,7 +391,19 @@ function renderWorldClockBar() {
 }
 
 function flushWorldClockWeek() {
-    if (!isWorldClockLive()) return false;
+    if (!canMutateGame() || !isWorldClockLive()) return false;
+    let keepPlaying = false;
+    checkpointCalendarSettlement(() => {
+        const from = G.ageMonths;
+        const activeWork = getWorldClockProject() || getWorldClockStance()
+            || (typeof getPlayerActivity === 'function' && getPlayerActivity());
+        keepPlaying = settleWorldClockWeek();
+        return !!activeWork && G.ageMonths > from;
+    });
+    return keepPlaying;
+}
+
+function settleWorldClockWeek() {
     const activity = getWorldClockActivityLabel() || 'Living calendar';
     // A legacy save may contain a project already due at the current age.
     tickWorldClockProjectAfterAdvance();
@@ -423,7 +435,9 @@ function worldClockFrame(ts) {
     if (!canMutateGame()) return;
     _worldClockTimer = requestAnimationFrame(worldClockFrame);
     const attention = getPlayerTimeAttention();
-    if (attention && (getWorldClockBusyReason() || getWorldClockStance())) interruptPlayerTime(attention);
+    if (attention && (getWorldClockBusyReason() || getWorldClockStance())) {
+        checkpointCalendarSettlement(() => interruptPlayerTime(attention));
+    }
     if (!isWorldClockLive()) {
         _worldClockLastTs = 0;
         _worldClockAccumMs = 0;

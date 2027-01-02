@@ -250,7 +250,7 @@ function boot() {
     assert(ctx.awards.n === 0, 'quiet time alone does not grant a focused session');
     const seclusion = fs.readFileSync(path.join(root, 'seclusion-project.js'), 'utf8');
     const passive = fs.readFileSync(path.join(root, 'passive-cultivation.js'), 'utf8');
-    assert(seclusion.includes('advanceTimeQuiet') || seclusion.includes('startTimePlayback'), 'seclusion still uses playback');
+    assert(seclusion.includes('advanceSharedWorldTime'), 'seclusion still uses the shared calendar');
     assert(passive.includes('advanceTime('), 'paused focused cultivation still has the direct action path');
     assert(passive.includes('startCommittedFocusedCultivation'), 'a live calendar uses the committed activity');
 }
